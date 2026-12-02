@@ -175,12 +175,12 @@ def _ws_user(ws: WebSocket) -> dict[str, Any] | None:
 @router.websocket("/ws")
 async def live_ws(ws: WebSocket) -> None:
     claims = _ws_user(ws)
+    await ws.accept()  # accept first so browsers see the 4401 close code instead of a bare HTTP 403
     if claims is None:
-        await ws.close(code=4401)
+        await ws.close(code=4401, reason="kimlik doğrulama gerekli")
         return
     hub: LiveHub = ws.app.state.live
     hub.start()
-    await ws.accept()
     client = Client(ws, str(claims["org"]))
     hub.clients.add(client)
 

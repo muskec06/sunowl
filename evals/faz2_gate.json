@@ -1,0 +1,18 @@
+{
+  "sites": 10,
+  "inverters": 35,
+  "duration_s": 60,
+  "measured_s": 60.5,
+  "measurements": 3490,
+  "matrix_checks": 71,
+  "matrix_failures": [],
+  "ws_clients": 11,
+  "ws_devices_seen": 350,
+  "ws_deltas": 7380,
+  "live_latency_p50_s": 1.027,
+  "live_latency_p95_s": 1.041,
+  "live_latency_max_s": 1.044,
+  "e2e_latency_p50_s": 2.096,
+  "e2e_latency_p95_s": 2.96,
+  "passed": true
+}
