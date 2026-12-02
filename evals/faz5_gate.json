@@ -1,0 +1,56 @@
+{
+  "fleet": {
+    "sites": 10,
+    "inverters": 350,
+    "fast_s": 10,
+    "seed": 5
+  },
+  "faults": 50,
+  "by_kind": {
+    "alarm": {
+      "n": 20,
+      "detected": 20,
+      "max_s": 9.13
+    },
+    "unresponsive": {
+      "n": 12,
+      "detected": 12,
+      "max_s": 19.22
+    },
+    "underperform": {
+      "n": 15,
+      "detected": 15,
+      "max_s": 10.13
+    },
+    "gateway_down": {
+      "n": 3,
+      "detected": 3,
+      "max_s": 5.06
+    }
+  },
+  "detected": 50,
+  "on_time": 50,
+  "budget_s": {
+    "alarm": 12.0,
+    "underperform": 12.0,
+    "gateway_down": 12.0,
+    "unresponsive": 22.0
+  },
+  "latency_s": {
+    "p50": 8.1,
+    "max": 19.22
+  },
+  "cleared": 50,
+  "alarms_opened": 50,
+  "false_alarms": 0,
+  "false_pct": 0.0,
+  "false_examples": [],
+  "events_alarm_rows": 50,
+  "notifications": {
+    "rows": 100,
+    "pending": 0,
+    "sent_messages": 100
+  },
+  "warmup_alarms": 0,
+  "pass": true
+}
