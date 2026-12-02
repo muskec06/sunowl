@@ -24,4 +24,11 @@ describe("stringGrid", () => {
     const rows = stringGrid({ s1: 8, s2: 0, s3: 0, s5: 0 }, MAP, open);
     expect(rows[0]!.cells.map((c) => c.level)).toEqual(["ok", "open", "idle", "idle"]);
   });
+
+  it("groups multi-digit MPPTs in numeric order", () => {
+    const map = { "2A": "a", "10A": "b", "10B": "c", "1A": "d" };
+    const rows = stringGrid({ a: 5, b: 5, c: 5, d: 5 }, map, new Set());
+    expect(rows.map((r) => r.mppt)).toEqual(["1", "2", "10"]);
+    expect(rows[2]!.cells.map((c) => c.name)).toEqual(["10A", "10B"]);
+  });
 });

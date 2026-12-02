@@ -32,10 +32,10 @@ function median(xs: number[]): number | null {
  */
 export function stringGrid(values: Record<string, unknown>, map: Record<string, string>, openAlarms: Set<string>): MpptRow[] {
   const rows = new Map<string, StringCell[]>();
-  for (const [name, point] of Object.entries(map).sort(([a], [b]) => a.localeCompare(b))) {
+  for (const [name, point] of Object.entries(map).sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }))) {
     const v = values[point];
     const current = typeof v === "number" && Number.isFinite(v) ? v : null;
-    const mppt = name.slice(0, 1);
+    const mppt = /^\d+/.exec(name)?.[0] ?? name.slice(0, 1);
     rows.set(mppt, [...(rows.get(mppt) ?? []), { name, current, pct: null, level: "idle" }]);
   }
   return [...rows.entries()].map(([mppt, cells]) => {

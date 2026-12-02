@@ -9,6 +9,7 @@ protocol (0-based) addresses.
 
 from __future__ import annotations
 
+import re
 from enum import StrEnum
 from pathlib import Path
 from typing import Annotated, Literal
@@ -210,6 +211,7 @@ class SimControl(_M):
     limit_enable: int | None = None
     revert_s: int | None = None
     connect: int | None = None  # 0 = disconnected (remote off), 1 = connected
+    limit_scale: float = 1.0  # limit register unit in percent (e.g. 0.1 for a 0.1 % register)
 
 
 class SimHints(_M):
@@ -218,6 +220,7 @@ class SimHints(_M):
     states: dict[Condition, dict[str, int]] = {}
     holding_defaults: dict[int, int] = {}
     control: SimControl = SimControl()
+    strings_always: bool = False  # strings measured by the inverter itself (no optional board)
 
 
 Severity = Literal["info", "warning", "critical"]
@@ -249,7 +252,12 @@ class Strings(_M):
     status_points: tuple[str, ...] = ()
 
     def mppt(self, string: str) -> str:
-        return string[:1]
+        """MPPT of a string name: its leading digits ("10B" -> "10")."""
+        m = re.match(r"\d+", string)
+        return m.group() if m else string[:1]
+
+    def mppts(self) -> list[str]:
+        return sorted({self.mppt(s) for s in self.currents}, key=int)
 
 
 class Profile(_M):

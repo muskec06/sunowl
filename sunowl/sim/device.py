@@ -112,14 +112,13 @@ class SimInverter:
                     self.regs[3].setdefault(prof.protocol_address(addr), 0)
         for addr, val in prof.sim.holding_defaults.items():
             self.regs[3][prof.protocol_address(addr)] = val
-        for ident in prof.identity:
-            self.regs[prof.fc_of(ident)][prof.protocol_address(ident.address)] = ident.equals
         statics: dict[str, Value] = {
             "slave_address": self.slave_id,
             "serial_number": f"SIM{self.slave_id:03d}{stable_seed(self.name) % 100000:05d}",
             "part_number": "SIM",
             "x_manufacturer": prof.meta.vendor,
             "x_model": prof.meta.models[0] if prof.meta.models else "",
+            "x_model_name": prof.meta.models[0] if prof.meta.models else "",
         }
         for p in prof.points:
             if p.name in statics:
@@ -128,6 +127,8 @@ class SimInverter:
                 self._put(p, next(iter(prof.enums[p.enum])))
             elif p.type is PointType.ASCII:
                 self._put(p, "")
+        for ident in prof.identity:  # last: identity registers may overlap static text points
+            self.regs[prof.fc_of(ident)][prof.protocol_address(ident.address)] = ident.equals
 
     # ---- physics ---------------------------------------------------------
     def ac_power_w(self, t: datetime) -> float:
@@ -136,7 +137,8 @@ class SimInverter:
         return min(self._dc_power_w(t) * 0.975 * self.underperform, self.nominal_w * self.limit_pct / 100.0)
 
     def used_strings(self) -> list[str]:
-        return [s for s in self.profile.strings.currents if "ABCDEFGH".index(s[1:2] or "A") < STRINGS_PER_MPPT]
+        st = self.profile.strings
+        return [s for s in st.currents if "ABCDEFGH".index(s[len(st.mppt(s)) :][:1] or "A") < STRINGS_PER_MPPT]
 
     def string_share(self) -> float:
         """Share of the array still delivering (open strings lose their power, board or not)."""
@@ -207,22 +209,29 @@ class SimInverter:
             "dc_power_w": dc_total,
             "heartbeat": int((now - self.start).total_seconds()) & 0xFFFF,
         }
-        for ch, share in ((1, self.dc_split), (2, 1 - self.dc_split)):
+        st = self.profile.strings
+        mppts = [int(m) for m in st.mppts()] or [1, 2]
+        n = len(mppts)
+        shares = [self.dc_split, 1 - self.dc_split] if n == 2 else [1 / n] * n
+        for ch, share in zip(mppts, shares, strict=True):
             p = dc_total * share
             v = self.vmp if p > 0 else 0.0
             truth[f"dc{ch}_power_w"] = p
             truth[f"dc{ch}_voltage_v"] = v
             truth[f"dc{ch}_current_a"] = p / v if v else 0.0
         truth["x_fuse_board_present"] = int(self.fuse_board)
-        if self.fuse_board:
+        if self.fuse_board or self.profile.sim.strings_always:
             used = set(self.used_strings())
-            for ch in (1, 2):
-                names = [s for s in self.profile.strings.currents if s.startswith(str(ch))]
+            for ch in mppts:
+                names = [s for s in st.currents if st.mppt(s) == str(ch)]
                 w = {s: self.string_weight[s] * self.string_factor.get(s, 1.0) if s in used else 0.0 for s in names}
                 total = sum(w.values())
                 i_ch = float(truth[f"dc{ch}_current_a"] or 0.0)  # type: ignore[arg-type]
                 for s in names:
-                    truth[self.profile.strings.currents[s]] = i_ch * w[s] / total if total else 0.0
+                    point = st.currents[s]
+                    truth[point] = i_ch * w[s] / total if total else 0.0
+                    if point.endswith("_current_a"):  # string voltage = its MPPT voltage
+                        truth[point.removesuffix("_current_a") + "_voltage_v"] = truth[f"dc{ch}_voltage_v"]
             for name, v in zip(self.profile.strings.status_points, self.fuse_status, strict=True):
                 truth[name] = v
         truth.update(self.profile.sim.states.get(cond, {}))
@@ -275,7 +284,7 @@ class SimInverter:
         c = self.profile.sim.control
         if c.limit_pct is not None and plc in (c.limit_pct, c.limit_enable, c.revert_s):
             if self._reg(c.limit_enable, 1) == 1:
-                pct = self._reg(c.limit_pct) * 10.0 ** _i16(self._reg(c.limit_sf, 0))
+                pct = _i16(self._reg(c.limit_pct)) * c.limit_scale * 10.0 ** _i16(self._reg(c.limit_sf, 0))
                 self.cmd_mode = "dynamic" if self._reg(c.revert_s, 0) > 0 else "permanent"
                 self.cmd_pct, self.cmd_t = max(0.0, min(100.0, pct)), now
             else:
