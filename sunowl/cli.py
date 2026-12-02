@@ -244,6 +244,54 @@ def collect_status(
 
 
 @app.command()
+def notify(
+    config: Path = typer.Option(Path("data/fleet.yaml"), help="Fleet config path (notify: rules)"),
+    url: str | None = typer.Option(None, help="DB URL override"),
+    poll: float = typer.Option(5.0, help="Outbox poll period (s)"),
+    test: bool = typer.Option(False, "--test", help="Test mode: log messages instead of sending them"),
+    send_test: bool = typer.Option(False, "--send-test", help="Send one test message per rule and exit"),
+) -> None:
+    """Send alarm notifications (Telegram / e-mail) from the outbox; secrets from .env."""
+    import asyncio
+    import logging
+    import signal
+
+    from sunowl.alarms.channels import ChannelError, NotifySecrets, build_channels
+    from sunowl.alarms.notify import Notifier
+    from sunowl.core.fleet import load_fleet
+    from sunowl.db.engine import database_url, make_engine, session_factory
+
+    logging.basicConfig(level=logging.INFO if test else logging.WARNING, format="%(asctime)s %(levelname)s %(message)s")
+    fleet = load_fleet(config)
+    channels = build_channels(NotifySecrets(), test=test)
+
+    async def run() -> None:
+        if send_test:
+            for r in fleet.notify.rules:
+                ch = channels.get(r.channel)
+                try:
+                    if ch is None:
+                        raise ChannelError(f"{r.channel} not configured (.env)")
+                    for to in r.to:
+                        await ch.send(to, "[SunOwl] Test", f"SunOwl test mesajı ({r.name})")
+                    typer.echo(f"{r.name}: ok")
+                except ChannelError as e:
+                    typer.echo(f"{r.name}: {e}")
+            return
+        eng = make_engine(database_url(url))
+        stop = asyncio.Event()
+        loop = asyncio.get_running_loop()
+        for sig in (signal.SIGINT, signal.SIGTERM):
+            loop.add_signal_handler(sig, stop.set)
+        try:
+            await Notifier(fleet.org.id, fleet.notify, channels, session_factory(eng)).run(stop, poll)
+        finally:
+            await eng.dispose()
+
+    asyncio.run(run())
+
+
+@app.command()
 def api(
     host: str | None = typer.Option(None, help="Bind host (default: $SUNOWL_HOST or 127.0.0.1)"),
     port: int | None = typer.Option(None, help="Port (default: $SUNOWL_PORT or 8000)"),

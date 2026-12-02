@@ -144,11 +144,38 @@ class AlarmPolicy(_Model):
     night_elevation_deg: float = Field(default=3, ge=-18, le=30)  # sun below this: only gateway alarms
 
 
+HHMM = r"^([01]\d|2[0-3]):[0-5]\d$"
+Window = Annotated[str, Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d-([01]\d|2[0-3]):[0-5]\d$")]
+
+
+class NotifyRule(_Model):
+    """Who gets which alarm messages (Faz 5/03). Secrets (bot token, SMTP password) live in .env, not here."""
+
+    name: str = Field(min_length=1)
+    channel: Literal["telegram", "email", "fake"]
+    to: tuple[str, ...] = Field(min_length=1)  # Telegram chat ids or e-mail addresses
+    min_severity: Literal["info", "warning", "critical"] = "warning"
+    sites: tuple[str, ...] = ()  # site codes; empty = all
+    hours: Window | None = None  # local "HH:MM-HH:MM" (may wrap midnight); None = all day
+    on_clear: bool = True
+    summary: bool = True  # gets the daily summary
+
+
+class NotifyPolicy(_Model):
+    rules: tuple[NotifyRule, ...] = ()
+    quiet_hours: Window | None = "22:00-07:00"  # local; only quiet_min_severity and above go out
+    quiet_min_severity: Literal["info", "warning", "critical"] = "critical"
+    summary_at: Annotated[str, Field(pattern=HHMM)] | None = "08:00"  # local daily summary; None = off
+    tz: str = "Europe/Istanbul"
+    max_attempts: int = Field(default=5, ge=1)
+
+
 class Fleet(_Model):
     org: Org
     polling: Polling = Polling()
     control: ControlPolicy = ControlPolicy()
     alarms: AlarmPolicy = AlarmPolicy()
+    notify: NotifyPolicy = NotifyPolicy()
     sites: tuple[Site, ...] = ()
 
     @model_validator(mode="after")

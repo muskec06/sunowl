@@ -15,7 +15,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from sunowl.alarms.engine import AlarmKey, Change
-from sunowl.db.schema import DeviceRow, EventRow, GatewayRow, SiteRow
+from sunowl.db.schema import DeviceRow, EventRow, GatewayRow, NotificationRow, SiteRow
 
 KIND = "alarm"
 
@@ -54,7 +54,10 @@ class AlarmStore:
         )
 
     async def apply(self, s: AsyncSession, changes: Iterable[Change]) -> dict[str, int]:
-        """Write changes in the caller's transaction; returns counts (opened, reopened, cleared)."""
+        """Write changes in the caller's transaction; returns counts (opened, reopened, cleared).
+
+        Each change also queues a ``notifications`` outbox row in the same transaction (Faz 5/03).
+        """
         await self._maps(s)
         n = {"opened": 0, "reopened": 0, "cleared": 0}
         for ch in changes:
@@ -62,6 +65,7 @@ class AlarmStore:
             if ch.kind == "clear":
                 if row is not None and row.cleared_at is None:
                     row.cleared_at = ch.ts
+                    self._queue(s, row, "clear", ch)
                     n["cleared"] += 1
                 continue
             if row is not None and row.cleared_at is None:
@@ -72,24 +76,29 @@ class AlarmStore:
                 row.data = {**prev, **data, "repeats": int(prev.get("repeats", 0)) + 1, "last_open": ch.ts.isoformat()}
                 row.cleared_at, row.ack_at, row.ack_by = None, None, None
                 row.severity, row.message = ch.severity, ch.message
+                self._queue(s, row, "reopen", ch)
                 n["reopened"] += 1
                 continue
-            s.add(
-                EventRow(
-                    org_id=self.org_id,
-                    ts=ch.ts,
-                    site_id=self._sites.get(ch.key.site),
-                    device_id=self._devs.get(ch.key.source),
-                    kind=KIND,
-                    severity=ch.severity,
-                    code=ch.key.code,
-                    message=ch.message,
-                    data={**data, "repeats": 0},
-                )
+            new = EventRow(
+                org_id=self.org_id,
+                ts=ch.ts,
+                site_id=self._sites.get(ch.key.site),
+                device_id=self._devs.get(ch.key.source),
+                kind=KIND,
+                severity=ch.severity,
+                code=ch.key.code,
+                message=ch.message,
+                data={**data, "repeats": 0},
             )
+            s.add(new)
+            await s.flush()
+            self._queue(s, new, "open", ch)
             n["opened"] += 1
         await s.flush()
         return n
+
+    def _queue(self, s: AsyncSession, row: EventRow, change: str, ch: Change) -> None:
+        s.add(NotificationRow(org_id=self.org_id, event_id=row.id, change=change, ts=ch.ts, attempts=0))
 
     async def load_active(self, s: AsyncSession) -> list[AlarmKey]:
         rows = await s.execute(

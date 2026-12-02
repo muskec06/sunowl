@@ -204,6 +204,33 @@ class EventRow(Base):
 Index("ix_events_org_ts", EventRow.org_id, EventRow.ts.desc())
 
 
+class NotificationRow(Base):
+    """Notification outbox (Faz 5/03): written with the alarm change, sent by ``sunowl notify``.
+
+    ``change``: open | reopen | clear | summary. ``key`` makes the daily summary idempotent across restarts.
+    ``result`` holds the per-rule outcome ("sent", "skipped:<why>", "error:<msg>").
+    """
+
+    __tablename__ = "notifications"
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    org_id: Mapped[str] = mapped_column(String(32))
+    event_id: Mapped[int | None] = mapped_column(ForeignKey("events.id", ondelete="CASCADE"))
+    change: Mapped[str] = mapped_column(String(16))
+    ts: Mapped[datetime] = mapped_column(TS)
+    key: Mapped[str | None] = mapped_column(String(64), unique=True)
+    sent_at: Mapped[datetime | None] = mapped_column(TS)
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    result: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+
+
+Index(
+    "ix_notifications_pending",
+    NotificationRow.org_id,
+    NotificationRow.id,
+    postgresql_where=NotificationRow.sent_at.is_(None),
+)
+
+
 class CommandRow(Base):
     """Every write goes through here (D-012). State machine: sunowl/control/commands.py; transitions -> audit_log."""
 
