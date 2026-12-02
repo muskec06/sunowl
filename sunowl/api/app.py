@@ -64,12 +64,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
         return response
 
+    from sunowl.api import auth, users
+
+    app.include_router(auth.router)
+    app.include_router(users.router)
+
     @app.get("/version", tags=["system"])
     async def version() -> dict[str, str]:  # pyright: ignore[reportUnusedFunction]
         return {"version": __version__}
 
     @app.get("/health", tags=["system"])
-    async def health(session: AsyncSession = Depends(get_session)) -> dict[str, str]:  # noqa: B008  # pyright: ignore[reportUnusedFunction]
+    async def health(session: AsyncSession = Depends(get_session)) -> dict[str, str]:  # pyright: ignore[reportUnusedFunction]
         await session.execute(text("SELECT 1"))
         return {"status": "ok", "db": "ok"}
 

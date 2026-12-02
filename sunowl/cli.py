@@ -323,6 +323,41 @@ def config_sync(
     typer.echo(f"config sync: {asyncio.run(run())}")
 
 
+user_app = typer.Typer(help="Users.", no_args_is_help=True)
+app.add_typer(user_app, name="user")
+
+
+@user_app.command("add")
+def user_add(
+    email: str = typer.Option(..., help="E-mail (login)"),
+    org: str = typer.Option(..., help="Org id (created if missing; first user becomes admin)"),
+    role: str = typer.Option("viewer", help="viewer|operator|admin"),
+    name: str = typer.Option("", help="Display name"),
+    password: str = typer.Option(..., prompt=True, hide_input=True, confirmation_prompt=True),
+    url: str | None = typer.Option(None, help="DB URL override"),
+) -> None:
+    """Create a user."""
+    import asyncio
+
+    from sunowl.api.admin import add_user
+    from sunowl.db.engine import make_engine, session_factory
+
+    async def run() -> str:
+        engine = make_engine(url)
+        try:
+            async with session_factory(engine)() as s, s.begin():
+                u = await add_user(s, email=email, password=password, org_id=org, role=role, name=name)
+                return f"{u.email} ({u.role}, org {u.org_id}) id={u.id}"
+        finally:
+            await engine.dispose()
+
+    try:
+        typer.echo(f"kullanıcı eklendi: {asyncio.run(run())}")
+    except ValueError as e:
+        typer.echo(f"hata: {e}", err=True)
+        raise typer.Exit(code=1) from None
+
+
 @app.callback()
 def main() -> None:
     """SunOwl CLI."""

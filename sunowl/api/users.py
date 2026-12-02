@@ -1,0 +1,68 @@
+"""User administration within the caller's org (admin only)."""
+
+from __future__ import annotations
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from sunowl.api.auth import CurrentUser, UserOut, current_user, require_role
+from sunowl.api.deps import get_session
+from sunowl.api.security import Role
+from sunowl.db.schema import UserRow
+
+router = APIRouter(prefix="/users", tags=["users"])
+admin_only = require_role(Role.ADMIN)
+
+
+class RoleIn(BaseModel):
+    role: str
+
+
+def _out(u: UserRow) -> UserOut:
+    return UserOut(id=u.id, org_id=u.org_id, email=u.email, name=u.name, role=u.role)
+
+
+async def _get_in_org(session: AsyncSession, user_id: int, org_id: str) -> UserRow:
+    row = await session.get(UserRow, user_id)
+    if row is None or row.org_id != org_id:  # other orgs' resources do not exist for the caller
+        raise HTTPException(404, "kullanıcı bulunamadı")
+    return row
+
+
+@router.get("")
+async def list_users(
+    user: CurrentUser = Depends(admin_only), session: AsyncSession = Depends(get_session)
+) -> list[UserOut]:
+    rows = await session.scalars(select(UserRow).where(UserRow.org_id == user.org_id).order_by(UserRow.id))
+    return [_out(r) for r in rows]
+
+
+@router.get("/{user_id}")
+async def get_user(
+    user_id: int,
+    user: CurrentUser = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+) -> UserOut:
+    row = await _get_in_org(session, user_id, user.org_id)
+    if user.role < Role.ADMIN and row.id != user.id:
+        raise HTTPException(403, "yetki yetersiz")
+    return _out(row)
+
+
+@router.put("/{user_id}/role")
+async def set_role(
+    user_id: int,
+    body: RoleIn,
+    user: CurrentUser = Depends(admin_only),
+    session: AsyncSession = Depends(get_session),
+) -> UserOut:
+    try:
+        role = Role.parse(body.role)
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from None
+    row = await _get_in_org(session, user_id, user.org_id)
+    row.role = role.name.lower()
+    await session.commit()
+    return _out(row)
