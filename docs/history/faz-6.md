@@ -27,3 +27,10 @@
 - Çalıştır: uv run pytest -q tests/test_scheduler.py ; uv run sunowl schedule --config data/fleet.yaml
 - Karar: D-062
 - Açık/sorun: plan önizleme uç noktası (24/48 saat) yok — 04'te; tatil düzenleme API'si yok
+
+### 04-plan-ekrani — tamam (6f0a5a1)
+- Ne var: GET /curtail/plan (api/curtail.py), curtail/fleet_db.py (fleet_from_db), schedule.site_bands/Band; web apps/web/src/plan/ (PlanPage, RuleEditor, toBody, api.ts: usePlan/useRules/useRuleAction/parseTiers/setpointSteps), /plan rotası + menü
+- Sonraki adımın kullanacağı: fleet_from_db(s, org_id); build_plan + price_windows + site_bands; /curtail/plan yanıt biçimi
+- Çalıştır: pnpm -C apps/web exec vitest run src/plan ; uv run pytest -q tests/test_scheduler.py
+- Karar: D-063
+- Açık/sorun: tatil listesi için arayüz yok (orgs.settings.holidays elle)
