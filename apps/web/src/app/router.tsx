@@ -8,12 +8,22 @@ import {
 } from "@tanstack/react-router";
 import { useMe } from "../auth/useAuth";
 import { OverviewPage } from "../fleet/OverviewPage";
-import { InverterPage } from "../device/InverterPage";
-import { ChartsPage, parseSearch } from "../history/ChartsPage";
-import { SitePage } from "../site/SitePage";
+import { parseSearch } from "../history/search";
+import { Suspense, lazy } from "react";
+import { useTranslation } from "react-i18next";
 import { LoginPage } from "../pages/LoginPage";
 import { Placeholder } from "../pages/Placeholder";
 import { AppShell } from "./AppShell";
+
+// Screens with charts (ECharts) load on demand so the first paint ships only the shell + overview.
+const SitePage = lazy(() => import("../site/SitePage").then((m) => ({ default: m.SitePage })));
+const InverterPage = lazy(() => import("../device/InverterPage").then((m) => ({ default: m.InverterPage })));
+const ChartsPage = lazy(() => import("../history/ChartsPage").then((m) => ({ default: m.ChartsPage })));
+
+function Loading({ children }: { children: React.ReactNode }) {
+  const { t } = useTranslation();
+  return <Suspense fallback={<p className="text-muted">{t("common.loading")}</p>}>{children}</Suspense>;
+}
 
 const rootRoute = createRootRoute({ component: Outlet });
 
@@ -33,7 +43,11 @@ const siteRoute = createRoute({
   path: "/sites/$siteId",
   component: function SiteRoute() {
     const { siteId } = siteRoute.useParams();
-    return <SitePage key={siteId} siteId={Number(siteId)} />;
+    return (
+      <Loading>
+        <SitePage key={siteId} siteId={Number(siteId)} />
+      </Loading>
+    );
   },
 });
 const deviceRoute = createRoute({
@@ -41,7 +55,11 @@ const deviceRoute = createRoute({
   path: "/devices/$deviceId",
   component: function DeviceRoute() {
     const { deviceId } = deviceRoute.useParams();
-    return <InverterPage key={deviceId} deviceId={Number(deviceId)} />;
+    return (
+      <Loading>
+        <InverterPage key={deviceId} deviceId={Number(deviceId)} />
+      </Loading>
+    );
   },
 });
 const chartsRoute = createRoute({
@@ -51,7 +69,11 @@ const chartsRoute = createRoute({
   component: function ChartsRoute() {
     const search = chartsRoute.useSearch();
     const navigate = chartsRoute.useNavigate();
-    return <ChartsPage search={search} onChange={(s) => void navigate({ search: s, replace: true })} />;
+    return (
+      <Loading>
+        <ChartsPage search={search} onChange={(s) => void navigate({ search: s, replace: true })} />
+      </Loading>
+    );
   },
 });
 const eventsRoute = createRoute({ getParentRoute: () => appRoute, path: "/events", component: placeholder("nav.events") });

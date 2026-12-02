@@ -1,0 +1,38 @@
+{
+  "smoke_ok": true,
+  "smoke_errors": [],
+  "steps_ms": {
+    "login_page": 94,
+    "login": 361,
+    "overview_reload": 250,
+    "site": 841,
+    "inverter": 825,
+    "charts": 821
+  },
+  "login_paint": {
+    "fcp_ms": 88,
+    "lcp_ms": 88
+  },
+  "overview_paint": {
+    "fcp_ms": 52,
+    "lcp_ms": 88
+  },
+  "overview_power": "Anlık güç\n\n9,08 MW\n\nKurulu güç 9,66 MW · %94",
+  "lighthouse_mobile": {
+    "score": 93,
+    "fcp_ms": 1524,
+    "lcp_ms": 2364,
+    "tbt_ms": 213,
+    "cls": 0.072,
+    "final_url": "http://127.0.0.1:14173/"
+  },
+  "lighthouse_desktop": {
+    "score": 100,
+    "fcp_ms": 450,
+    "lcp_ms": 649,
+    "tbt_ms": 14,
+    "cls": 0.005,
+    "final_url": "http://127.0.0.1:14173/"
+  },
+  "passed": true
+}

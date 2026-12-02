@@ -30,8 +30,11 @@ export function AppShell() {
 
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
-      <nav aria-label="main" className="flex shrink-0 flex-col gap-1 border-border bg-surface p-3 md:w-56 md:border-r">
-        <p className="mb-3 px-2 text-xl font-bold text-accent">{t("app.name")}</p>
+      <nav
+        aria-label="main"
+        className="flex shrink-0 flex-row items-center gap-1 overflow-x-auto border-b border-border bg-surface p-2 whitespace-nowrap md:w-56 md:flex-col md:items-stretch md:overflow-visible md:border-r md:border-b-0 md:p-3"
+      >
+        <p className="px-2 text-lg font-bold text-accent md:mb-3 md:text-xl">{t("app.name")}</p>
         {NAV.map((n) => (
           <Link
             key={n.to}
@@ -42,8 +45,8 @@ export function AppShell() {
             {t(n.key)}
           </Link>
         ))}
-        <div className="mt-auto space-y-1 pt-4 text-sm">
-          <p className="px-2 text-muted">
+        <div className="flex items-center gap-1 text-sm md:mt-auto md:block md:space-y-1 md:pt-4">
+          <p className="hidden px-2 text-muted md:block">
             {me.data.email} · {t(`role.${me.data.role}`)}
           </p>
           <button type="button" className="block px-2 text-muted hover:text-fg" onClick={toggleTheme}>

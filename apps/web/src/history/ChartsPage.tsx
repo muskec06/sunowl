@@ -5,11 +5,14 @@ import { api } from "../api/client";
 import type { Device } from "../api/types";
 import { EChart, token } from "../charts/EChart";
 import { formatNum, formatSi, formatTime } from "../components/format";
-import { RANGE_KINDS, type RangeKind, localDate, isoDate, rangeFor, shiftDate } from "../components/time";
+import { RANGE_KINDS, localDate, isoDate, rangeFor, shiftDate } from "../components/time";
 import { unitOf } from "../device/points";
 import { useSites } from "../fleet/hooks";
 import { TIME_ZONE, locale } from "../i18n";
 import { downloadText, toCsv } from "./csv";
+import type { ChartsSearch } from "./search";
+
+export { parseSearch, type ChartsSearch } from "./search";
 import type { Series, SeriesResponse } from "./types";
 
 export const POINTS = [
@@ -25,26 +28,6 @@ export const POINTS = [
 export const MAX_DEVICES = 8;
 // Okabe-Ito, colour-blind safe series colours.
 const SERIES_COLORS = ["#E69F00", "#56B4E9", "#009E73", "#F0E442", "#0072B2", "#D55E00", "#CC79A7", "#999999"];
-
-export interface ChartsSearch {
-  site?: number;
-  devices?: string; // comma separated ids
-  point?: string;
-  range?: RangeKind;
-  date?: string; // YYYY-MM-DD (local)
-}
-
-export function parseSearch(raw: Record<string, unknown>): ChartsSearch {
-  const out: ChartsSearch = {};
-  const site = Number(raw.site);
-  if (Number.isInteger(site) && site > 0) out.site = site;
-  if (typeof raw.devices === "string" && /^\d+(,\d+)*$/.test(raw.devices)) out.devices = raw.devices;
-  if (typeof raw.devices === "number") out.devices = String(raw.devices);
-  if (typeof raw.point === "string" && /^[a-z0-9_]+$/.test(raw.point)) out.point = raw.point;
-  if (typeof raw.range === "string" && (RANGE_KINDS as string[]).includes(raw.range)) out.range = raw.range as RangeKind;
-  if (typeof raw.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(raw.date)) out.date = raw.date;
-  return out;
-}
 
 function today(): string {
   const { y, m, d } = localDate(new Date());
