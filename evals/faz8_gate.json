@@ -1,0 +1,93 @@
+{
+  "devices": 26,
+  "data": {
+    "offline": [],
+    "missing_points": {},
+    "power_err_max_pct": 0.57,
+    "site_power_kw": 1226.5,
+    "truth_power_kw": 1233.3,
+    "export_kw": 1208.2,
+    "irradiance_w_m2": 900.9000000000001
+  },
+  "control_dynamic": {
+    "status": "partial",
+    "seconds": 37.0,
+    "targets": 24,
+    "ok_brands": [
+      "abb_trio_gt05",
+      "huawei_sun2000",
+      "solis_3p",
+      "sungrow_sg_cx",
+      "sunspec_sim"
+    ],
+    "refused": {
+      "growatt_max": "growatt_max: set_power desteklenmiyor ('uygun varyant yok (mode=dynamic, legacy=False)')",
+      "goodwe_dt": "goodwe_dt: set_power desteklenmiyor (<CapabilityName.SET_ACTIVE_POWER: 'set_active_power'>)"
+    },
+    "limits_ok": true
+  },
+  "reset_back_s": 36.2,
+  "control_followup": {
+    "growatt_permanent": "verified",
+    "reset": "partial",
+    "not_back_to_100": []
+  },
+  "alarm": {
+    "code": "alarm:2032",
+    "message": "GES01-G3-02: Şebeke kaybı",
+    "after_s": 8.0
+  },
+  "screens": {
+    "endpoints": {
+      "summary": 200,
+      "power": 200,
+      "gateways": 200,
+      "strings_huawei": 200,
+      "enums_sungrow": 200,
+      "analytics_sites": 200,
+      "analytics_energy": 200,
+      "report_pdf": 200,
+      "curtailments": 200
+    },
+    "series": {
+      "abb_trio_gt05": 200,
+      "janitza_umg": 200,
+      "irradiance_sensor": 200,
+      "sunspec_sim": 200,
+      "huawei_sun2000": 200,
+      "sungrow_sg_cx": 200,
+      "solis_3p": 200,
+      "growatt_max": 200,
+      "goodwe_dt": 200
+    },
+    "site_day": [
+      {
+        "site": "GES01",
+        "day": "2026-12-02",
+        "inverter_kwh": 20.558,
+        "export_kwh": 32.146,
+        "import_kwh": 0.0,
+        "loss_pct": -56.37,
+        "irradiation_kwh_m2": 0.0,
+        "pr": null
+      }
+    ]
+  },
+  "checks": {
+    "all_online": true,
+    "points_per_brand": true,
+    "power_within_3pct": true,
+    "site_power_is_inverter_sum": true,
+    "meter_export": true,
+    "dynamic_capable_verified": true,
+    "dynamic_refused_per_device": true,
+    "meter_sensor_not_targeted": true,
+    "growatt_permanent_verified": true,
+    "reset_all_back_to_100": true,
+    "vendor_alarm_label": true,
+    "screens_ok": true,
+    "site_day_has_meter": true
+  },
+  "pass": true,
+  "wall_s": 126
+}
