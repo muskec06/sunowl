@@ -13,6 +13,6 @@ def test_help() -> None:
 
 
 def test_stub_commands_say_not_yet() -> None:
-    result = runner.invoke(app, ["bench"])
+    result = runner.invoke(app, ["api"])
     assert result.exit_code == 1
     assert "henüz yok" in result.output

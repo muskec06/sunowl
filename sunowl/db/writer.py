@@ -92,6 +92,7 @@ class MeasurementWriter:
         self.retry_max_s = retry_max_s
         self.stats = WriterStats()
         self._buf: deque[Row] = deque()
+        self._inflight: list[Row] = []
         self._conn: asyncpg.Connection | None = None
         self._devices: dict[str, int] = {}
         self._kick = asyncio.Event()
@@ -117,7 +118,7 @@ class MeasurementWriter:
             self._spill()
 
     def buffered(self) -> int:
-        return len(self._buf) + self._spooled_rows()
+        return len(self._buf) + len(self._inflight) + self._spooled_rows()
 
     async def run(self, readings: asyncio.Queue[Reading]) -> None:
         """Consume readings forever, flushing periodically."""
@@ -131,6 +132,9 @@ class MeasurementWriter:
                 await flusher
 
     async def close(self) -> None:
+        if self._inflight:  # cancelled mid-write: keep the rows (replay is idempotent)
+            self._buf.extendleft(reversed(self._inflight))
+            self._inflight = []
         with contextlib.suppress(Exception):
             await self.flush()
         if self._buf and self.spool_dir is not None:
@@ -162,11 +166,13 @@ class MeasurementWriter:
                 await self._write_or_reject(conn, rows)
                 path.unlink()
             while self._buf:
-                batch = [self._buf[i] for i in range(min(self.batch_rows, len(self._buf)))]
-                await self._write_or_reject(conn, batch)
-                for _ in batch:
-                    self._buf.popleft()
+                # Take the batch out first: add() may spill the buffer to disk while we await.
+                self._inflight = [self._buf.popleft() for _ in range(min(self.batch_rows, len(self._buf)))]
+                await self._write_or_reject(conn, self._inflight)
+                self._inflight = []
         except (OSError, asyncpg.PostgresError, asyncpg.InterfaceError, TimeoutError) as e:
+            self._buf.extendleft(reversed(self._inflight))  # not written: back to the front
+            self._inflight = []
             self.stats.flush_failures += 1
             self.stats.db_up = False
             if self._conn is not None:

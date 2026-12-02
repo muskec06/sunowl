@@ -225,9 +225,46 @@ def api() -> None:
 
 
 @app.command()
-def bench() -> None:
-    """Run the performance benchmark."""
-    _not_yet("bench")
+def bench(
+    sites: int = typer.Option(10),
+    inverters: int = typer.Option(35),
+    duration_s: float = typer.Option(120, help="Real seconds per run"),
+    speed: float = typer.Option(60, help="Simulator time acceleration"),
+    runs: int = typer.Option(2, help="Runs to average (D-021)"),
+    start: str | None = typer.Option(None, help="Sim start (ISO 8601 with offset); 'night' = local midnight"),
+    out: Path = typer.Option(Path("evals/bench_last.json"), help="Result file"),
+    baseline: Path = typer.Option(Path("evals/bench_baseline.json"), help="Baseline to compare against"),
+    save_baseline: bool = typer.Option(False, help="Write the result as the new baseline"),
+    url: str | None = typer.Option(None, help="DB URL; a '<name>_bench' database is recreated next to it"),
+) -> None:
+    """End-to-end performance benchmark on the simulator fleet."""
+    import asyncio
+    import json
+    import logging
+    from dataclasses import asdict
+    from datetime import datetime
+
+    from sunowl.bench import average, compare, night_start, run_bench, save
+
+    logging.basicConfig(level=logging.ERROR)
+    t0 = night_start() if start == "night" else datetime.fromisoformat(start) if start else None
+    results = []
+    for i in range(runs):
+        r = asyncio.run(
+            run_bench(sites=sites, inverters=inverters, duration_s=duration_s, speed=speed, start=t0, url=url)
+        )
+        typer.echo(f"run {i + 1}: {json.dumps(asdict(r), ensure_ascii=False)}")
+        results.append(r)
+    avg = average(results)
+    save(out, avg)
+    if save_baseline:
+        save(baseline, avg)
+        typer.echo(f"baseline: {baseline}")
+    elif baseline.exists():
+        regressions = compare(avg, json.loads(baseline.read_text()))
+        typer.echo("temel ile kıyas: " + ("; ".join(regressions) if regressions else "gerileme yok"))
+    typer.echo(f"passed: {avg['passed']}")
+    raise typer.Exit(code=0 if avg["passed"] else 1)
 
 
 db_app = typer.Typer(help="Database migrations.", no_args_is_help=True)
