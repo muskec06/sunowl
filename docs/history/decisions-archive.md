@@ -1,0 +1,1 @@
+# Arşivlenmiş kararlar

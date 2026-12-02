@@ -1,0 +1,10 @@
+# SunOwl
+
+GES filoları için çok markalı izleme ve kontrol platformu: canlı izleme, alarm,
+güvenli aktif güç kısıtlama, zaman planı ve EPİAŞ PTF'ye göre otomatik kısıtlama.
+
+- Plan: [docs/PROJECT.md](docs/PROJECT.md)
+- Durum: [docs/STATUS.md](docs/STATUS.md) · Kararlar: [docs/DECISIONS.md](docs/DECISIONS.md)
+- Claude Code ile devam: [docs/DEVAM.md](docs/DEVAM.md)
+
+Durum: planlama tamam, Faz 0 bekliyor.
