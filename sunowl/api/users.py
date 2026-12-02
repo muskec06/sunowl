@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sunowl.api.auth import CurrentUser, UserOut, current_user, require_role
 from sunowl.api.deps import get_session
 from sunowl.api.security import Role
+from sunowl.db.audit import audit
 from sunowl.db.schema import UserRow
 
 router = APIRouter(prefix="/users", tags=["users"])
@@ -63,6 +64,10 @@ async def set_role(
     except ValueError as e:
         raise HTTPException(422, str(e)) from None
     row = await _get_in_org(session, user_id, user.org_id)
+    old = row.role
     row.role = role.name.lower()
+    audit(
+        session, user.org_id, user.email, "user.role_changed", f"user:{row.id}", email=row.email, old=old, new=row.role
+    )
     await session.commit()
     return _out(row)

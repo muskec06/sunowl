@@ -19,6 +19,7 @@ import { AppShell } from "./AppShell";
 const SitePage = lazy(() => import("../site/SitePage").then((m) => ({ default: m.SitePage })));
 const InverterPage = lazy(() => import("../device/InverterPage").then((m) => ({ default: m.InverterPage })));
 const ControlPage = lazy(() => import("../control/ControlPage").then((m) => ({ default: m.ControlPage })));
+const AuditPage = lazy(() => import("../audit/AuditPage").then((m) => ({ default: m.AuditPage })));
 const ChartsPage = lazy(() => import("../history/ChartsPage").then((m) => ({ default: m.ChartsPage })));
 
 function Loading({ children }: { children: React.ReactNode }) {
@@ -86,6 +87,15 @@ const controlRoute = createRoute({
     </Loading>
   ),
 });
+const auditRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/audit",
+  component: () => (
+    <Loading>
+      <AuditPage />
+    </Loading>
+  ),
+});
 const eventsRoute = createRoute({ getParentRoute: () => appRoute, path: "/events", component: placeholder("nav.events") });
 const settingsRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -95,7 +105,7 @@ const settingsRoute = createRoute({
 
 const routeTree = rootRoute.addChildren([
   loginRoute,
-  appRoute.addChildren([overviewRoute, sitesRoute, siteRoute, deviceRoute, chartsRoute, controlRoute, eventsRoute, settingsRoute]),
+  appRoute.addChildren([overviewRoute, sitesRoute, siteRoute, deviceRoute, chartsRoute, controlRoute, eventsRoute, auditRoute, settingsRoute]),
 ]);
 
 export function makeRouter(history?: RouterHistory) {

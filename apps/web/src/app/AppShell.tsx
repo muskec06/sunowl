@@ -11,6 +11,7 @@ export const NAV = [
   { to: "/charts", key: "nav.charts" },
   { to: "/control", key: "nav.control" },
   { to: "/events", key: "nav.events" },
+  { to: "/audit", key: "nav.audit", admin: true },
   { to: "/settings", key: "nav.settings" },
 ] as const;
 
@@ -36,7 +37,7 @@ export function AppShell() {
         className="flex shrink-0 flex-row items-center gap-1 overflow-x-auto border-b border-border bg-surface p-2 whitespace-nowrap md:w-56 md:flex-col md:items-stretch md:overflow-visible md:border-r md:border-b-0 md:p-3"
       >
         <p className="px-2 text-lg font-bold text-accent md:mb-3 md:text-xl">{t("app.name")}</p>
-        {NAV.map((n) => (
+        {NAV.filter((n) => !("admin" in n) || me.data?.role === "admin").map((n) => (
           <Link
             key={n.to}
             to={n.to}

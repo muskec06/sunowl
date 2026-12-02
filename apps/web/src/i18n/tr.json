@@ -9,7 +9,8 @@
     "events": "Olaylar",
     "settings": "Ayarlar",
     "charts": "Grafikler",
-    "control": "Kontrol"
+    "control": "Kontrol",
+    "audit": "Denetim"
   },
   "auth": {
     "title": "Giriş yap",
@@ -229,5 +230,25 @@
     "device": "İnverter",
     "refreshed": "Son yenileme",
     "history": "Komut geçmişi"
+  },
+  "audit": {
+    "title": "Denetim kaydı",
+    "adminOnly": "Denetim kaydını yalnız yöneticiler görebilir.",
+    "actor": "Kim",
+    "action": "İşlem",
+    "target": "Hedef",
+    "from": "Başlangıç",
+    "to": "Bitiş",
+    "csv": "CSV indir",
+    "time": "Zaman",
+    "details": "Ayrıntı",
+    "more": "Daha fazla",
+    "groups": {
+      "all": "Tümü",
+      "command": "Komutlar",
+      "keepalive": "Keepalive",
+      "auth": "Oturum",
+      "user": "Kullanıcılar"
+    }
   }
 }

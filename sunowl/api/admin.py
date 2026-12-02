@@ -6,11 +6,19 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from sunowl.api.security import Role, hash_password
+from sunowl.db.audit import audit
 from sunowl.db.schema import OrgRow, UserRow
 
 
 async def add_user(
-    session: AsyncSession, *, email: str, password: str, org_id: str, role: str = "viewer", name: str = ""
+    session: AsyncSession,
+    *,
+    email: str,
+    password: str,
+    org_id: str,
+    role: str = "viewer",
+    name: str = "",
+    actor: str = "cli",
 ) -> UserRow:
     """Create a user. The very first user of an org is always admin; a missing org is created."""
     r = Role.parse(role)
@@ -32,4 +40,5 @@ async def add_user(
     )
     session.add(user)
     await session.flush()
+    audit(session, org_id, actor, "user.created", f"user:{user.id}", email=email, role=user.role)
     return user

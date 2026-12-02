@@ -9,7 +9,8 @@
     "events": "Events",
     "settings": "Settings",
     "charts": "Charts",
-    "control": "Control"
+    "control": "Control",
+    "audit": "Audit"
   },
   "auth": {
     "title": "Sign in",
@@ -229,5 +230,25 @@
     "device": "Inverter",
     "refreshed": "Last refresh",
     "history": "Command history"
+  },
+  "audit": {
+    "title": "Audit log",
+    "adminOnly": "Only administrators can see the audit log.",
+    "actor": "Who",
+    "action": "Action",
+    "target": "Target",
+    "from": "From",
+    "to": "To",
+    "csv": "Download CSV",
+    "time": "Time",
+    "details": "Details",
+    "more": "Load more",
+    "groups": {
+      "all": "All",
+      "command": "Commands",
+      "keepalive": "Keepalive",
+      "auth": "Sign-in",
+      "user": "Users"
+    }
   }
 }

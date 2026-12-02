@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sunowl.api.deps import get_session
 from sunowl.api.security import Role, create_token, decode_token, verify_password
 from sunowl.api.settings import Settings
+from sunowl.db.audit import audit
 from sunowl.db.schema import UserRow
 
 ACCESS_COOKIE = "sunowl_access"
@@ -96,8 +97,14 @@ async def login(
     body: LoginIn, request: Request, response: Response, session: AsyncSession = Depends(get_session)
 ) -> UserOut:
     user = await session.scalar(select(UserRow).where(UserRow.email == body.email.strip().lower()))
+    ip = request.client.host if request.client else None
     if user is None or not user.active or not verify_password(user.password_hash, body.password):
+        if user is not None:  # unknown e-mails have no org to log under
+            audit(session, user.org_id, user.email, "auth.login_failed", f"user:{user.id}", ip=ip)
+            await session.commit()
         raise HTTPException(401, "e-posta veya şifre hatalı")
+    audit(session, user.org_id, user.email, "auth.login", f"user:{user.id}", ip=ip)
+    await session.commit()
     _set_cookies(response, _settings(request), user)
     return _out(user)
 
