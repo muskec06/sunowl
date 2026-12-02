@@ -13,7 +13,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 
 | Faz | Ad | Adım | Durum |
 | --- | --- | --- | --- |
-| 0 | Temel | 7 | aktif |
+| 0 | Temel | 8 | aktif |
 | 1 | Toplayıcı | 6 | bekliyor |
 | 2 | API | 5 | bekliyor |
 | 3 | Web arayüzü | 6 | bekliyor |
@@ -33,11 +33,16 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | [02-alan-modeli](steps/faz-0/02-alan-modeli.md) | bekliyor | |
 | [03-cihaz-profili](steps/faz-0/03-cihaz-profili.md) | bekliyor | |
 | [04-abb-trio-profil](steps/faz-0/04-abb-trio-profil.md) | bekliyor | |
-| [05-simulator](steps/faz-0/05-simulator.md) | bekliyor | |
+| [05a-simulator-okuma](steps/faz-0/05a-simulator-okuma.md) | bekliyor | |
+| [05b-simulator-kontrol](steps/faz-0/05b-simulator-kontrol.md) | bekliyor | |
 | [06-eski-config-aktarim](steps/faz-0/06-eski-config-aktarim.md) | bekliyor | |
 | [07-faz0-kapisi](steps/faz-0/07-faz0-kapisi.md) | bekliyor | |
 
 Durum değerleri: bekliyor · yarım · tamam · atlandı
+
+## Denenip alınmayanlar (en fazla 5 satır; eskiler history'ye)
+
+(henüz yok)
 
 ## Son devir notları (en fazla 3; eskiler docs/history/faz-0.md'ye)
 

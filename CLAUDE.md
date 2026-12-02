@@ -16,7 +16,7 @@ Ayrıntı: docs/PROJECT.md (baştan sona okunmaz, bkz. aşağı).
 ## Temel kurallar
 - Bir RS-485 hattında aynı anda tek istek: her gateway için tek bağlantı + tek kuyruk.
   Saha içinde paralellik yok, sahalar arası paralel.
-- Cihaz bilgisi koda gömülmez: register haritaları packages/drivers/profiles/*.yaml'da.
+- Cihaz bilgisi koda gömülmez: register haritaları sunowl/drivers/profiles/*.yaml'da.
   Yeni marka = yeni profil (+ gerekirse küçük bir codec), çekirdeğe dokunmadan.
 - Ölçü birimleri içeride SI (W, V, A, Hz, °C, Wh). Ölçek/word order profilde çözülür.
 - Zaman damgaları UTC ve timezone-aware; arayüzde Europe/Istanbul.
@@ -26,17 +26,20 @@ Ayrıntı: docs/PROJECT.md (baştan sona okunmaz, bkz. aşağı).
 - data/ commit edilmez. Gizli bilgiler (.env, EPİAŞ şifresi) repoya girmez.
 
 ## Araçlar
-- Python 3.12, uv workspace, ruff, pytest, pydantic v2, pymodbus 3.x (async);
-  pyright strict: packages/drivers, collector, control (D-015)
-- PostgreSQL 16 + TimescaleDB, SQLAlchemy 2 (async) + Alembic, FastAPI
+- Python 3.12, uv, tek paket `sunowl/` + alt paketler (D-019), ruff, pytest, pydantic v2,
+  pymodbus 3.x (async); pyright strict: sunowl/drivers, collector, control (D-015)
+- PostgreSQL 16 (+ TimescaleDB isteğe bağlı, D-018), SQLAlchemy 2 (async) + Alembic, FastAPI
 - Web: React + TypeScript + Vite, TanStack Query, ECharts, Tailwind (apps/web, pnpm); PWA (D-016)
 - Dağıtım: Docker Compose (tek sunucu)
 
 ## Komutlar (Faz 0'da kurulur)
+- bash scripts/setup.sh   (konteyner geçici: HER oturumun başında; uv sync + yerel PostgreSQL)
 - uv run sunowl sim --sites 10 --inverters 35        (simülatör filosu)
 - uv run sunowl collect --config data/fleet.yaml      (toplayıcı)
 - uv run sunowl api                                   (FastAPI)
-- uv run pytest -q ; uv run ruff check --quiet
+- uv run pytest -q -m "not slow" ; uv run ruff check --quiet ; uv run pyright
+- uv run pytest -q -m slow   (yalnız ilgili adımda ve faz kapısında)
+- uv run sunowl bench        (performans kabulü; temel: evals/bench_baseline.json, D-021)
 - python3 scripts/progress.py   (ilerleme özeti; rapor için ham veri)
 
 ## Oturum düzeni
@@ -55,8 +58,10 @@ Register ayrıntısı için docs/vendors/abb-trio-gt05.md (PDF'i açma). Tüm re
   STATUS'a ekle, yalnızca NNa'yı yap.
 - Belirsizlikte en makul seçimi yap, devir notuna yaz, devam et. Kalıcı
   etkisi olan seçimi DECISIONS.md'ye ekle.
+- Ürün, maliyet veya dış hizmet (hesap, ücretli API, lisans) kararı gereken yerde dur ve sor.
 
 ### Token disiplini
+- Dosyaları hedefli oku (grep, satır aralığı); aynı dosyayı tekrar okuma.
 - `pytest -q`, `ruff check --quiet`; uzun log'ları dosyaya yaz, yalnızca son
   satırlarına veya hatalara bak (runbrief varsa onunla çalıştır).
 - Büyük dosyaları (veri dökümleri, lock dosyaları, PDF, build çıktısı) okuma;
@@ -88,7 +93,8 @@ Bağlam dolmak üzereyse veya çözülemeyen bir sorun varsa durmadan önce:
 ```
 
 ### STATUS.md bakımı (büyümeyi sınırla)
-- STATUS.md'de yalnızca mevcut fazın tablosu ve SON 3 devir notu durur.
+- STATUS.md'de yalnızca mevcut fazın tablosu, SON 3 devir notu ve "Denenip alınmayanlar"
+  (en fazla 5 satır: işe yaramayan yaklaşım + neden; aynı şeyi yeniden denememek için) durur.
 - Eski devir notları docs/history/<faz>.md'ye taşınır; faz bitince tablosu da.
 
 ### DECISIONS.md

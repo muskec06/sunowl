@@ -7,10 +7,12 @@ Sohbet geçmişi taşınmaz; gerekmez.
 2. Aşağıdaki istemi yapıştırın.
 
 ```
-CLAUDE.md'deki çalışma düzenine uy. docs/STATUS.md'deki sıradaki adımı uygula.
-Kotan dolana kadar adım adım devam et; her adımda test + lint, commit ve main'e push et
-(push olmazsa yalnız commit). Kararları kendin ver, DECISIONS.md'ye yaz; yalnız gerçek
-saha erişimi, gerçek cihaza yazma veya EPİAŞ hesabı gerekiyorsa dur ve sor.
+CLAUDE.md'deki çalışma düzenine uy. Önce `bash scripts/setup.sh` çalıştır (yoksa bu
+adım onu kuracak). docs/STATUS.md'deki sıradaki adımı uygula. Kotan dolana kadar adım
+adım devam et; her adımda hızlı test + ruff + pyright, commit ve main'e push et (push
+olmazsa yalnız commit). Kararları kendin ver, DECISIONS.md'ye yaz. Şu durumlarda dur
+ve sor: gerçek sahaya erişim, gerçek cihaza yazma, EPİAŞ hesabı, ürün/maliyet/dış
+hizmet kararı. Faz 0–9 boyunca yalnızca simülatörle çalış. Son mesaj en fazla 10 satır.
 ```
 
 Faz 10 (pilot) için ayrıca yazın: sunucu erişimi (VPN/LAN), gateway IP'leri ve modeli,

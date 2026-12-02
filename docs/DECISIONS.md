@@ -6,7 +6,7 @@ Değişen karar silinmez, sonuna "→ D-MMM ile değişti" eklenir.
 | No | Tarih | Adım | Karar | Gerekçe |
 | --- | --- | --- | --- | --- |
 | D-001 | 2026-12-02 | planlama | Sistem sıfırdan yazılır; eski script yalnızca saha bilgisi kaynağı | Ürün kalitesi, test edilebilirlik |
-| D-002 | 2026-12-02 | planlama | Python 3.12 + uv workspace + FastAPI + pymodbus async; web React+TS | Ekip Python biliyor; tek dil backend |
+| D-002 | 2026-12-02 | planlama | Python 3.12 + uv workspace + FastAPI + pymodbus async; web React+TS | Ekip Python biliyor; tek dil backend → workspace kısmı D-019 ile değişti |
 | D-003 | 2026-12-02 | planlama | Tek merkezi sunucu, gateway'lere LAN/VPN | Kullanıcı tercihi; 10 gateway |
 | D-004 | 2026-12-02 | planlama | PostgreSQL 16 + TimescaleDB tek veritabanı (config+ölçüm+komut) | Az parça, düşük yük |
 | D-005 | 2026-12-02 | planlama | Mesaj kuyruğu yok; Postgres LISTEN/NOTIFY. Edge kurulumu Faz 9'da değerlendirilir | Basitlik |
@@ -22,3 +22,8 @@ Değişen karar silinmez, sonuna "→ D-MMM ile değişti" eklenir.
 | D-015 | 2026-12-02 | planlama | drivers, collector ve control paketlerinde pyright strict | Gerçek cihaza yazan kodda hata payını azaltmak |
 | D-016 | 2026-12-02 | planlama | Mobil için önce PWA (kurulabilir web + bildirim); yerel mobil uygulama yok | Tek kod tabanı |
 | D-017 | 2026-12-02 | planlama | Grafana/ThingsBoard/Node-RED üzerine kurulmaz; arayüz ve çekirdek kendi kodumuz | AGPL/marka bağımlılığı yok; ürün farkı arayüz |
+| D-018 | 2026-12-02 | planlama | Geliştirme/test yerel PostgreSQL ile (scripts/setup.sh, Docker yok); TimescaleDB isteğe bağlı, rollup arayüzü iki yolu da destekler | Claude Code konteyneri geçici ve Docker'sız; müşteride Timescale'siz kurulum da mümkün |
+| D-019 | 2026-12-02 | planlama | uv workspace yerine tek paket `sunowl/` + alt paketler; tek Docker imajı, süreçler CLI alt komutu | Daha az dosya ve token; hardforge'da iyi çalıştı |
+| D-020 | 2026-12-02 | planlama | Testler hızlı/`slow` ayrılır; adımda hızlı testler, slow yalnız ilgili adımda ve faz kapısında | Oturum süresi ve token |
+| D-021 | 2026-12-02 | planlama | Performans etkileyen değişiklik `sunowl bench` temeliyle (evals/bench_baseline.json) kabul edilir; tek koşuyla karar verilmez | Ölçülebilir kabul |
+| D-022 | 2026-12-02 | planlama | Ürün/maliyet/dış hizmet kararı gereken yerde oturum durur ve sorar | Kullanıcı kararı |
