@@ -4,8 +4,8 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-0/05b-simulator-kontrol
-**Rapor sayacı:** 1/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Sıradaki adım:** faz-0/06-eski-config-aktarim
+**Rapor sayacı:** 2/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** [2026-12-02-faz-0-ara](reports/2026-12-02-faz-0-ara.md)
 **Tamamlanan fazlar:** yok
 
@@ -34,7 +34,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | [03-cihaz-profili](steps/faz-0/03-cihaz-profili.md) | tamam | ed1d833 |
 | [04-abb-trio-profil](steps/faz-0/04-abb-trio-profil.md) | tamam | b57b7ad |
 | [05a-simulator-okuma](steps/faz-0/05a-simulator-okuma.md) | tamam | 71fad16 |
-| [05b-simulator-kontrol](steps/faz-0/05b-simulator-kontrol.md) | bekliyor | |
+| [05b-simulator-kontrol](steps/faz-0/05b-simulator-kontrol.md) | tamam | b09c7bf |
 | [06-eski-config-aktarim](steps/faz-0/06-eski-config-aktarim.md) | bekliyor | |
 | [07-faz0-kapisi](steps/faz-0/07-faz0-kapisi.md) | bekliyor | |
 
@@ -45,6 +45,13 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı
 (henüz yok)
 
 ## Son devir notları (en fazla 3; eskiler docs/history/faz-0.md'ye)
+
+### faz-0/05b-simulator-kontrol — tamam (b09c7bf)
+- Ne var: SimInverter kontrol (ramp 503×4 sn, dynamic timeout 504 dk → %100, 515/215 reset, 180 remote off → state 25, 181 alarm reset, ‰/% birimi, legacy 210/212), broadcast (slave 0), sunowl/sim/faults.py (FaultController.inject/clear/serve, send_command)
+- Sonraki adımın kullanacağı: hata tipleri unresponsive|busy|alarm|underperform|gateway_down|slow_line; truth'ta `active_power_limit_pct`
+- Çalıştır: uv run sunowl sim --sites 1 --inverters 2 & uv run sunowl sim-ctl '{"op":"inject","kind":"busy","gateway":"GES01-GW1","slave":11}'
+- Karar: D-028
+- Açık/sorun: dynamic timeout dolunca 508 register'ı yazılan değerde kalır (gerçek cihaz davranışı pilotta teyit)
 
 ### faz-0/05a-simulator-okuma — tamam (71fad16)
 - Ne var: sunowl/sim/{clock (SimClock, ManualClock), physics, device (SimInverter.read/write/update, truth), gateway (SimGateway: seri hat kilidi, delay_ms, 0x0B, broadcast), fleet (SimFleet.start/stop/truth/write_truth)}; `sunowl sim` CLI
@@ -59,10 +66,3 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı
 - Çalıştır: uv run pytest -q tests/test_abb_trio.py
 - Karar: D-025 (CDAB, kWh→Wh, tablolar Aurora'dan)
 - Açık/sorun: Not 6–9 tabloları ve reset_active_power geri okuması (512=100) PDF/pilotta doğrulanmalı; örnek filo profili artık abb_trio_gt05
-
-### faz-0/03-cihaz-profili — tamam (ed1d833)
-- Ne var: sunowl/drivers/profile.py (Profile, Block, Point, Capability.select, load_profile/load_profiles), codec.py (decode_point, encode_point, decode_block, resolve_step_value), points.py (normalize ad sözlüğü, check_point_name)
-- Sonraki adımın kullanacağı: profiles/<id>.yaml, `transport.address_base: 1` (PLC adresleri), `default_fc: 4`; holding noktaları `fc: 3` (blok gerekmez); enum etiketleri YAML'da tırnaklı ("Off"/"On" bool olur)
-- Çalıştır: uv run pytest -q tests/test_codec.py tests/test_profile.py
-- Karar: D-024 (profil şeması, x_ öneki, varyantlar)
-- Açık/sorun: 32-bit tamamı 0xFFFF → None her zaman; 16-bit için yalnız nan_values

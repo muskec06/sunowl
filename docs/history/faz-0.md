@@ -12,3 +12,10 @@
 - Sonraki adımın kullanacağı: `load_fleet(path, known_profiles=None)` — None ise sunowl/drivers/profiles/*.yaml adları; örnek filo profil adı `abb_trio` (04'te bu adla dosya)
 - Çalıştır: uv run pytest -q tests/test_fleet.py
 - Karar: sim filosu GES0n → 127.0.0.1:15020+n; examples/fleet.example.yaml sim_fleet() çıktısıyla test ile eşit tutulur
+
+### faz-0/03-cihaz-profili — tamam (ed1d833)
+- Ne var: sunowl/drivers/profile.py (Profile, Block, Point, Capability.select, load_profile/load_profiles), codec.py (decode_point, encode_point, decode_block, resolve_step_value), points.py (normalize ad sözlüğü, check_point_name)
+- Sonraki adımın kullanacağı: profiles/<id>.yaml, `transport.address_base: 1` (PLC adresleri), `default_fc: 4`; holding noktaları `fc: 3` (blok gerekmez); enum etiketleri YAML'da tırnaklı ("Off"/"On" bool olur)
+- Çalıştır: uv run pytest -q tests/test_codec.py tests/test_profile.py
+- Karar: D-024 (profil şeması, x_ öneki, varyantlar)
+- Açık/sorun: 32-bit tamamı 0xFFFF → None her zaman; 16-bit için yalnız nan_values
