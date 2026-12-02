@@ -4,8 +4,8 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-9/03b-gozlem
-**Rapor sayacı:** 0/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Sıradaki adım:** faz-9/04-lisans
+**Rapor sayacı:** 1/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** [2026-12-02-faz-9-ara](reports/2026-12-02-faz-9-ara.md)
 **Tamamlanan fazlar:** Faz 0 (6b028fe), Faz 1 (8a5e60f), Faz 2 (6cc03c2), Faz 3 (c7a1ae9), Faz 4 (c6d9ae9), Faz 5 (03e7e73), Faz 6 (f1cab3d), Faz 7 (250a39e), Faz 8 (e829502)
 
@@ -33,7 +33,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | [01b-totp-2fa](steps/faz-9/01b-totp-2fa.md) | tamam | ac24d72 |
 | [02-kurulum-paketi](steps/faz-9/02-kurulum-paketi.md) | tamam | 601b4f5 |
 | [03a-yedekleme](steps/faz-9/03a-yedekleme.md) | tamam | 5032e77 |
-| [03b-gozlem](steps/faz-9/03b-gozlem.md) | bekliyor | |
+| [03b-gozlem](steps/faz-9/03b-gozlem.md) | tamam | e7532c1 |
 | [04-lisans](steps/faz-9/04-lisans.md) | bekliyor | |
 | [05-edge-secenegi](steps/faz-9/05-edge-secenegi.md) | bekliyor | |
 | [06-faz9-kapisi](steps/faz-9/06-faz9-kapisi.md) | bekliyor | |
@@ -46,6 +46,13 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı · ertelendi
 - Performansı tüm saha için tek akran eşiğiyle ölçmek (D-067): DC/AC tasarım farkı ±%9, sağlam inverterler işaretlendi → kendi tabanı (D-071)
 
 ## Son devir notları (en fazla 3; eskiler docs/history/<faz>.md'ye)
+
+### 03b-gozlem — tamam (e7532c1)
+- Ne var: db/heartbeat.py (`Heartbeat` daemon iş parçacığı, `beat`), migration 0017 service_heartbeats, tüm süreçlerde nabız (cli `_heartbeat`, api lifespan); api/system.py (`/metrics` token'lı Prometheus, `/system/health`), web system/SystemPage.tsx (admin "Sistem")
+- Sonraki adımın kullanacağı: `ServiceHeartbeatRow` (lisans/edge durumu için `info`), `render_metrics`
+- Çalıştır: uv run pytest -q tests/test_system.py
+- Karar: D-084 (nabız, metrikler, sağlık ekranı)
+- Açık/sorun: alarm kuralı/Alertmanager yok (harici izleme kapsam dışı); metrikler tek API örneğinden
 
 ### 03a-yedekleme — tamam (5032e77)
 - Ne var: db/backup.py (`run_backup` pg_export_snapshot + manifest, `verify_backup` geçici DB, `to_prune`, `latest_manifest`), `sunowl backup run|verify|watch`, compose `backup` servisi, core/logs.py (`setup_logging`, JSON), imajda pg client 16 (PGDG)
@@ -60,10 +67,3 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı · ertelendi
 - Çalıştır: uv run python scripts/install_test.py --ca /root/.ccr/ca-bundle.crt --json evals/install_test.json (~2 dk, Docker gerekir; bu konteynerde önce `dockerd &`)
 - Karar: D-082 (Compose + Caddy otomatik TLS, sihirbaz, yükseltme)
 - Açık/sorun: imajlar sunucuda derleniyor (kayıt defteri/hazır imaj yok); temiz VM yerine konteyner içi Docker'da temiz kopya ile test edildi
-
-### 01b-totp-2fa — tamam (ac24d72)
-- Ne var: api/totp.py (`verify`, `otpauth_uri`, yedek kodlar), api/mfa.py (/auth/2fa/setup|enable|backup-codes|disable), auth `login` → 202 `MfaChallenge`, POST /auth/login/2fa, `needs_2fa_setup`; PUT /org/security, POST /users/{id}/2fa/reset; migration 0016; web giriş kod adımı + settings/SettingsPage.tsx (QR, yedek kodlar, org sınırları ve 2FA zorunluluğu)
-- Sonraki adımın kullanacağı: /org (sınır/kullanım), `sunowl org` CLI; ayarlar sayfası yeni bölümler için iskelet
-- Çalıştır: uv run pytest -q tests/test_2fa.py tests/test_tenancy.py
-- Karar: D-081 (TOTP, kilit, org zorunluluğu)
-- Açık/sorun: web'de kullanıcı yönetimi listesi yok (API var); kurtarma e-postası yok (admin sıfırlar)
