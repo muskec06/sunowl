@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from enum import StrEnum
-from typing import Annotated
+from typing import Annotated, Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -109,9 +109,20 @@ class Org(_Model):
     name: str = Field(min_length=1)
 
 
+class ControlPolicy(_Model):
+    """Approval rules for control commands (Faz 4). Site-wide and remote_off need a second person by default."""
+
+    approval_types: tuple[str, ...] = ("remote_off",)
+    site_wide_needs_approval: bool = True  # target = whole site or a tag
+    approver_role: Literal["operator", "admin"] = "admin"
+    approval_ttl_min: int = Field(default=30, ge=1, le=24 * 60)  # requested/approved commands expire after this
+    execute_ttl_min: int = Field(default=10, ge=1, le=24 * 60)  # queued/sent commands must finish within this
+
+
 class Fleet(_Model):
     org: Org
     polling: Polling = Polling()
+    control: ControlPolicy = ControlPolicy()
     sites: tuple[Site, ...] = ()
 
     @model_validator(mode="after")

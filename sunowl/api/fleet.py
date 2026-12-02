@@ -8,7 +8,7 @@ from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
-from sqlalchemy import Float, and_, cast, func, select, text
+from sqlalchemy import Float, and_, cast, func, or_, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from sunowl.api.auth import CurrentUser, current_user
@@ -345,20 +345,25 @@ async def profile_enums(name: str, user: CurrentUser = Depends(current_user)) ->
     return {p.name: prof.enums[p.enum] for p in prof.points if p.enum is not None}
 
 
-POWER_LIMIT = "power_limit"  # command capability for active power limiting (Faz 4)
+POWER_LIMIT = "set_power"  # command type for active power limiting (sunowl.control.commands)
 
 
 @router.get("/devices/{device_id}/setpoint")
 async def device_setpoint(
     device_id: int, user: CurrentUser = Depends(current_user), session: AsyncSession = Depends(get_session)
 ) -> SetpointOut:
-    d, _ = await _device(session, device_id, user.org_id)
+    d, gw = await _device(session, device_id, user.org_id)
     cmd = await session.scalar(
         select(CommandRow)
         .where(
             CommandRow.org_id == user.org_id,
-            CommandRow.device_id == d.id,
-            CommandRow.capability == POWER_LIMIT,
+            CommandRow.cmd_type == POWER_LIMIT,
+            or_(
+                CommandRow.device_id == d.id,
+                CommandRow.target["devices"].contains([d.id]),
+                CommandRow.target["site_id"].as_integer() == gw.site_id,
+                CommandRow.target["tag"].as_string().in_(list(d.tags) or [""]),
+            ),
         )
         .order_by(CommandRow.created_at.desc(), CommandRow.id.desc())
         .limit(1)

@@ -43,6 +43,7 @@ class OrgRow(Base):
     id: Mapped[str] = mapped_column(String(32), primary_key=True)
     name: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(TS, server_default=func.now())
+    settings: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default="{}")  # e.g. control policy
 
 
 class SiteRow(Base):
@@ -204,18 +205,24 @@ Index("ix_events_org_ts", EventRow.org_id, EventRow.ts.desc())
 
 
 class CommandRow(Base):
-    """Every write goes through here (D-012); the control service picks up 'pending' rows."""
+    """Every write goes through here (D-012). State machine: sunowl/control/commands.py; transitions -> audit_log."""
 
     __tablename__ = "commands"
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     org_id: Mapped[str] = mapped_column(String(32), index=True)
     created_at: Mapped[datetime] = mapped_column(TS, server_default=func.now())
-    created_by: Mapped[str] = mapped_column(String(254))
+    requested_by: Mapped[str] = mapped_column(String(254))
     site_id: Mapped[int | None] = mapped_column(ForeignKey("sites.id", ondelete="CASCADE"))
-    device_id: Mapped[int | None] = mapped_column(ForeignKey("devices.id", ondelete="CASCADE"))
-    capability: Mapped[str] = mapped_column(String(32))
+    device_id: Mapped[int | None] = mapped_column(ForeignKey("devices.id", ondelete="CASCADE"))  # single-device target
+    cmd_type: Mapped[str] = mapped_column(String(32))
+    target: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)  # {"devices": [...]} | {"site_id"} | {"tag"}
+    mode: Mapped[str | None] = mapped_column(String(16))  # dynamic | permanent (set_power)
     params: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
-    status: Mapped[str] = mapped_column(String(16), default="pending", index=True)
+    status: Mapped[str] = mapped_column(String(16), default="requested", index=True)
+    approval_required: Mapped[bool] = mapped_column(Boolean, default=False)
+    approved_by: Mapped[str | None] = mapped_column(String(254))
+    approved_at: Mapped[datetime | None] = mapped_column(TS)
+    expires_at: Mapped[datetime | None] = mapped_column(TS)
     attempts: Mapped[int] = mapped_column(Integer, default=0)
     result: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     updated_at: Mapped[datetime] = mapped_column(TS, server_default=func.now())

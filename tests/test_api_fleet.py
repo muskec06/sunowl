@@ -190,9 +190,10 @@ async def test_device_setpoint(api: tuple[httpx.AsyncClient, dict[str, int]], db
             s.add(
                 CommandRow(
                     org_id="demo",
-                    created_by="a@demo.io",
+                    requested_by="a@demo.io",
                     device_id=ids["dev"],
-                    capability="power_limit",
+                    cmd_type="set_power",
+                    target={"devices": [ids["dev"]]},
                     params={"pct": pct},
                 )
             )
@@ -201,7 +202,7 @@ async def test_device_setpoint(api: tuple[httpx.AsyncClient, dict[str, int]], db
         st.last_values = {**(st.last_values or {}), "active_power_limit_pct": 60.0}
     await eng.dispose()
     sp = (await c.get(f"/devices/{ids['dev']}/setpoint")).json()
-    assert sp["target_pct"] == 60 and sp["target_status"] == "pending" and sp["actual_pct"] == 60.0
+    assert sp["target_pct"] == 60 and sp["target_status"] == "requested" and sp["actual_pct"] == 60.0
     assert sp["actual_at"] is not None
     assert (await c.get(f"/devices/{ids['zdev']}/setpoint")).status_code == 404
 
