@@ -291,6 +291,49 @@ def notify(
     asyncio.run(run())
 
 
+prices_app = typer.Typer(help="Market prices (PTF).")
+app.add_typer(prices_app, name="prices")
+
+
+@prices_app.command("fetch")
+def prices_fetch(
+    config: Path = typer.Option(Path("data/fleet.yaml"), help="Fleet config path (org id)"),
+    provider: str = typer.Option("sim", help="Price source: sim (EPİAŞ: Faz 6/01b)"),
+    day: str | None = typer.Option(None, help="Local day YYYY-MM-DD (default: today, and tomorrow after 13:30)"),
+    url: str | None = typer.Option(None, help="DB URL override"),
+) -> None:
+    """Fetch hourly prices into the database once."""
+    import asyncio
+    from datetime import date
+
+    from sunowl.core.fleet import load_fleet
+    from sunowl.db.engine import database_url, make_engine, session_factory
+    from sunowl.prices.provider import SimPriceProvider
+    from sunowl.prices.store import PriceFetcher, upsert_prices
+
+    if provider != "sim":
+        raise typer.BadParameter("yalnız 'sim' (EPİAŞ istemcisi Faz 6/01b'de)")
+    org_id = load_fleet(config).org.id
+    src = SimPriceProvider()
+
+    async def run() -> str:
+        eng = make_engine(database_url(url))
+        try:
+            sf = session_factory(eng)
+            if day:
+                prices = await src.fetch_day(date.fromisoformat(day))
+                from datetime import UTC, datetime
+
+                async with sf() as s, s.begin():
+                    await upsert_prices(s, org_id, prices, src.name, datetime.now(UTC))
+                return f"{day}: {len(prices)} saat"
+            return str(await PriceFetcher(org_id, src, sf).tick())
+        finally:
+            await eng.dispose()
+
+    typer.echo(asyncio.run(run()))
+
+
 @app.command()
 def api(
     host: str | None = typer.Option(None, help="Bind host (default: $SUNOWL_HOST or 127.0.0.1)"),

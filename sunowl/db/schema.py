@@ -231,6 +231,21 @@ Index(
 )
 
 
+class PriceRow(Base):
+    """Hourly market price (Faz 6/01), per org (every record carries org_id). ``ts`` = start of the hour, UTC.
+
+    ``source``: epias | manual | sim. Fetched prices never overwrite a manual entry (D-059).
+    """
+
+    __tablename__ = "prices"
+    org_id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    market: Mapped[str] = mapped_column(String(16), primary_key=True)  # "PTF"
+    ts: Mapped[datetime] = mapped_column(TS, primary_key=True)
+    price: Mapped[float] = mapped_column(Float)  # TRY/MWh
+    source: Mapped[str] = mapped_column(String(16))
+    fetched_at: Mapped[datetime] = mapped_column(TS)
+
+
 class CommandRow(Base):
     """Every write goes through here (D-012). State machine: sunowl/control/commands.py; transitions -> audit_log."""
 
