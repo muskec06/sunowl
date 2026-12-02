@@ -13,3 +13,10 @@
 - Çalıştır: uv run pytest -q tests/test_schedule.py
 - Karar: D-060
 - Açık/sorun: kurallar henüz saklanmıyor (DB tablo + API 03/04'te); tatil listesi kaynağı yok (config/elle)
+
+### 03a-fiyat-kurallari — tamam (da4fc9a)
+- Ne var: sunowl/curtail/price_rules.py (PriceRule, Tier, TierLevel, tier_series, price_windows); schedule.build_plan(..., extra=windows), Leveled protokolü
+- Sonraki adımın kullanacağı: build_plan(fleet, schedule_rules, start, end, holidays, extra=price_windows(price_rules, [(ts, price)])) ; load_prices (prices/store.py)
+- Çalıştır: uv run pytest -q tests/test_price_rules.py tests/test_schedule.py
+- Karar: D-061
+- Açık/sorun: 03 iki parçaya bölündü (03a saf mantık, 03b saklama + scheduler süreci)
