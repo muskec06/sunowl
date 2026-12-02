@@ -23,7 +23,14 @@
     "submitting": "Signing in…",
     "logout": "Sign out",
     "failed": "Wrong email or password",
-    "error": "Server unreachable"
+    "error": "Server unreachable",
+    "mfaTitle": "Two-step verification",
+    "mfaHint": "Enter the 6-digit code from your authenticator app or a backup code.",
+    "code": "Verification code",
+    "verify": "Verify",
+    "back": "Back",
+    "codeFailed": "Wrong code or too many attempts",
+    "suspended": "Organisation account is suspended"
   },
   "status": {
     "online": "Running",
@@ -381,5 +388,33 @@
     "daysBelow": "Days below",
     "noWeak": "No chronically underperforming inverters.",
     "report": "Report"
+  },
+  "settings": {
+    "title": "Settings",
+    "security": "Account security",
+    "mfa": "Two-step verification (TOTP)",
+    "on": "On",
+    "off": "Off",
+    "enable": "Enable",
+    "setupHint": "Scan the QR code with Google Authenticator, Microsoft Authenticator or a similar app, then enter the code it shows.",
+    "secret": "Manual entry key",
+    "confirm": "Confirm and enable",
+    "backupTitle": "Backup codes",
+    "backupHint": "These codes are shown only now. Each can be used once to sign in if you lose your phone; keep them somewhere safe.",
+    "saved": "I have saved them",
+    "newBackup": "New backup codes",
+    "disable": "Turn off",
+    "password": "Password",
+    "code": "Verification code",
+    "required": "Your organisation requires two-step verification for this role. Complete the setup to continue.",
+    "codeFailed": "Wrong code",
+    "org": "Organisation",
+    "require": "Require two-step verification for operators and admins",
+    "usage": "Usage",
+    "sites": "Sites",
+    "devices": "Devices",
+    "users": "Users",
+    "unlimited": "unlimited",
+    "error": "Action failed"
   }
 }

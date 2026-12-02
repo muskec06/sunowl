@@ -1,4 +1,4 @@
-import { Link, Navigate, Outlet } from "@tanstack/react-router";
+import { Link, Navigate, Outlet, useRouterState } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLogout, useMe } from "../auth/useAuth";
@@ -22,9 +22,12 @@ export function AppShell() {
   const me = useMe();
   const logout = useLogout();
   const [theme, setTheme] = useState<Theme>(initialTheme);
+  const path = useRouterState({ select: (s) => s.location.pathname });
 
   if (me.isPending) return <p className="p-6 text-muted">{t("common.loading")}</p>;
   if (!me.data) return <Navigate to="/login" />;
+  // the org requires 2FA for this role: only the setup screen works until it is enabled
+  if (me.data.mfa_setup_required && path !== "/settings") return <Navigate to="/settings" />;
 
   const toggleTheme = () => {
     const next: Theme = theme === "dark" ? "light" : "dark";

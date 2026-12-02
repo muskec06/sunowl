@@ -12,6 +12,7 @@ from argon2.exceptions import InvalidHashError, VerificationError
 
 ACCESS_TTL = timedelta(minutes=15)
 REFRESH_TTL = timedelta(days=7)
+MFA_TTL = timedelta(minutes=5)  # password ok, second factor pending
 ALGO = "HS256"
 
 _hasher = PasswordHasher()
@@ -45,14 +46,14 @@ def verify_password(hashed: str | None, password: str) -> bool:
         return False
 
 
-TokenType = Literal["access", "refresh"]
+TokenType = Literal["access", "refresh", "mfa"]
 
 
 def create_token(
     secret: str, user_id: int, org_id: str, role: str, kind: TokenType, now: datetime | None = None
 ) -> str:
     now = now or datetime.now(UTC)
-    ttl = ACCESS_TTL if kind == "access" else REFRESH_TTL
+    ttl = {"access": ACCESS_TTL, "refresh": REFRESH_TTL, "mfa": MFA_TTL}[kind]
     payload = {"sub": str(user_id), "org": org_id, "role": role, "typ": kind, "iat": now, "exp": now + ttl}
     return jwt.encode(payload, secret, algorithm=ALGO)
 

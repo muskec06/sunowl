@@ -49,6 +49,7 @@ class OrgRow(Base):
     max_sites: Mapped[int | None] = mapped_column(Integer, nullable=True)  # None = unlimited
     max_devices: Mapped[int | None] = mapped_column(Integer, nullable=True)
     max_users: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    require_2fa: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")  # operator/admin
 
 
 class SiteRow(Base):
@@ -109,6 +110,12 @@ class UserRow(Base):
     password_hash: Mapped[str | None] = mapped_column(Text)
     active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(TS, server_default=func.now())
+    totp_secret: Mapped[str | None] = mapped_column(Text, nullable=True)  # set at setup, used once enabled
+    totp_enabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    totp_last_step: Mapped[int | None] = mapped_column(BigInteger, nullable=True)  # replay guard
+    totp_backup: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list, server_default="{}")  # sha256
+    mfa_failures: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    mfa_locked_until: Mapped[datetime | None] = mapped_column(TS, nullable=True)
 
 
 # Wide measurement table: frequently used normalized points as columns, the rest in `extra`.

@@ -23,7 +23,14 @@
     "submitting": "Giriş yapılıyor…",
     "logout": "Çıkış",
     "failed": "E-posta veya şifre hatalı",
-    "error": "Sunucuya ulaşılamadı"
+    "error": "Sunucuya ulaşılamadı",
+    "mfaTitle": "İki adımlı doğrulama",
+    "mfaHint": "Doğrulama uygulamanızdaki 6 haneli kodu veya bir yedek kodu girin.",
+    "code": "Doğrulama kodu",
+    "verify": "Doğrula",
+    "back": "Geri",
+    "codeFailed": "Kod hatalı ya da çok fazla deneme yapıldı",
+    "suspended": "Kuruluş hesabı askıda"
   },
   "status": {
     "online": "Çalışıyor",
@@ -381,5 +388,33 @@
     "daysBelow": "Eşik altı gün",
     "noWeak": "Kronik düşük performanslı inverter yok.",
     "report": "Rapor"
+  },
+  "settings": {
+    "title": "Ayarlar",
+    "security": "Hesap güvenliği",
+    "mfa": "İki adımlı doğrulama (TOTP)",
+    "on": "Açık",
+    "off": "Kapalı",
+    "enable": "Etkinleştir",
+    "setupHint": "Google Authenticator, Microsoft Authenticator veya benzeri bir uygulamayla QR kodu okutun, sonra uygulamanın gösterdiği kodu girin.",
+    "secret": "Elle giriş anahtarı",
+    "confirm": "Onayla ve aç",
+    "backupTitle": "Yedek kodlar",
+    "backupHint": "Bu kodlar yalnız şimdi gösterilir. Telefonunuza erişemezseniz her biri bir kez giriş için kullanılabilir; güvenli bir yerde saklayın.",
+    "saved": "Kaydettim",
+    "newBackup": "Yeni yedek kodlar",
+    "disable": "Kapat",
+    "password": "Şifre",
+    "code": "Doğrulama kodu",
+    "required": "Kuruluşunuz bu rol için iki adımlı doğrulamayı zorunlu tutuyor. Devam etmek için kurulumu tamamlayın.",
+    "codeFailed": "Kod hatalı",
+    "org": "Kuruluş",
+    "require": "Operatör ve yöneticiler için iki adımlı doğrulama zorunlu",
+    "usage": "Kullanım",
+    "sites": "Saha",
+    "devices": "Cihaz",
+    "users": "Kullanıcı",
+    "unlimited": "sınırsız",
+    "error": "İşlem başarısız"
   }
 }

@@ -6,6 +6,24 @@ export interface User {
   email: string;
   name: string;
   role: Role;
+  totp_enabled?: boolean;
+  /** The org requires 2FA for this role and it is not set up yet: only the setup flow works. */
+  mfa_setup_required?: boolean;
+}
+
+export interface MfaChallenge {
+  mfa_required: true;
+  mfa_token: string;
+}
+
+export interface OrgInfo {
+  id: string;
+  name: string;
+  active: boolean;
+  require_2fa: boolean;
+  sites: { used: number; max: number | null };
+  devices: { used: number; max: number | null };
+  users: { used: number; max: number | null };
 }
 
 export interface Site {

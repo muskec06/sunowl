@@ -35,7 +35,7 @@ class ActiveIn(BaseModel):
 
 
 def _out(u: UserRow) -> UserOut:
-    return UserOut(id=u.id, org_id=u.org_id, email=u.email, name=u.name, role=u.role)
+    return UserOut(id=u.id, org_id=u.org_id, email=u.email, name=u.name, role=u.role, totp_enabled=u.totp_enabled)
 
 
 async def _get_in_org(session: AsyncSession, user_id: int, org_id: str) -> UserRow:
@@ -123,5 +123,21 @@ async def set_active(
         raise HTTPException(409, str(e)) from None
     audit(session, user.org_id, user.email, "user.activated" if body.active else "user.deactivated", f"user:{row.id}",
           email=row.email)  # fmt: skip
+    await session.commit()
+    return _out(row)
+
+
+@router.post("/{user_id}/2fa/reset")
+async def reset_2fa(
+    user_id: int, user: CurrentUser = Depends(admin_only), session: AsyncSession = Depends(get_session)
+) -> UserOut:
+    """Turn off another user's 2FA (lost phone); they set it up again at next login if the org requires it."""
+    from sunowl.api.mfa import clear
+
+    row = await _get_in_org(session, user_id, user.org_id)
+    if row.id == user.id:
+        raise HTTPException(409, "kendi iki adımlı doğrulamanızı profil ekranından yönetin")
+    clear(row)
+    audit(session, user.org_id, user.email, "user.2fa_reset", f"user:{row.id}", email=row.email)
     await session.commit()
     return _out(row)

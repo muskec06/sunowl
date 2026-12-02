@@ -190,13 +190,18 @@ EXEMPT = {
     "POST /auth/login",
     "POST /auth/refresh",
     "POST /auth/logout",
+    "POST /auth/login/2fa",
+    "POST /auth/2fa/setup",  # the caller's own account only (tests/test_2fa.py)
+    "POST /auth/2fa/enable",
+    "POST /auth/2fa/backup-codes",
+    "POST /auth/2fa/disable",
     "GET /version",
     "GET /health",
     "GET /profiles/{name}/enums",  # device profiles are global product data, not tenant data
     "GET /profiles/{name}/strings",
 }
 # Operations that legitimately act on org A's own data when given org B's ids in the body (B is unaffected).
-OWN_ORG_WRITES = {"POST /users", "PUT /prices/manual", "POST /curtail/rules"}
+OWN_ORG_WRITES = {"POST /users", "PUT /prices/manual", "POST /curtail/rules", "PUT /org/security"}
 STRICT_404 = {"user_id", "site_id", "device_id", "cmd_id", "alarm_id", "rule_id"}  # B's id in the path -> 404
 
 
@@ -241,6 +246,7 @@ def bodies(w: World) -> dict[str, list[Any]]:
         "POST /curtail/rules": [rule],
         "PUT /curtail/rules/{rule_id}": [rule],
         "PUT /sites/{site_id}/auto-curtail": [{"enabled": True}],
+        "PUT /org/security": [{"require_2fa": False}],
     }
 
 

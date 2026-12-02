@@ -77,4 +77,47 @@ describe("app shell", () => {
     await user.click(screen.getByRole("button", { name: "Çıkış" }));
     await screen.findByRole("heading", { name: "Giriş yap" });
   });
+
+  it("asks for the second factor when the account has 2FA, and sends a setup-pending user to settings", async () => {
+    let step: "none" | "challenge" | "in" = "none";
+    let me: object = USER;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (fullUrl: string, init?: RequestInit) => {
+        const url = fullUrl.slice(4);
+        if (url === "/auth/login") {
+          step = "challenge";
+          return json(202, { mfa_required: true, mfa_token: "tok" });
+        }
+        if (url === "/auth/login/2fa") {
+          const body = JSON.parse(String(init?.body)) as { mfa_token: string; code: string };
+          expect(body.mfa_token).toBe("tok");
+          if (body.code !== "123456") return json(401, { error: { code: "unauthorized", message: "x" } });
+          step = "in";
+          me = { ...USER, role: "operator", mfa_setup_required: true };
+          return json(200, me);
+        }
+        if (url === "/auth/me") return step === "in" ? json(200, me) : unauthorized();
+        if (url === "/auth/2fa/setup") return json(200, { secret: "ABC", otpauth_uri: "otpauth://totp/SunOwl:a?secret=ABC" });
+        return unauthorized();
+      }),
+    );
+    const router = renderApp("/login");
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText("E-posta"), "a@demo.io");
+    await user.type(screen.getByLabelText("Şifre"), "correct-horse-1");
+    await user.click(screen.getByRole("button", { name: "Giriş" }));
+    await screen.findByRole("heading", { name: "İki adımlı doğrulama" });
+    await user.type(screen.getByLabelText("Doğrulama kodu"), "000000");
+    await user.click(screen.getByRole("button", { name: "Doğrula" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Kod hatalı");
+    await user.clear(screen.getByLabelText("Doğrulama kodu"));
+    await user.type(screen.getByLabelText("Doğrulama kodu"), "123456");
+    await user.click(screen.getByRole("button", { name: "Doğrula" }));
+    // the org requires 2FA for operators and this one has none yet: settings, with a notice
+    expect(await screen.findByRole("status")).toHaveTextContent("zorunlu");
+    expect(router.state.location.pathname).toBe("/settings");
+    await user.click(screen.getByRole("link", { name: "Sahalar" }));
+    expect(router.state.location.pathname).toBe("/settings");
+  });
 });

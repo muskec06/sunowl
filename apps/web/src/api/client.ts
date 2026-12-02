@@ -60,7 +60,7 @@ export async function api<T>(path: string, opts: RequestOptions = {}): Promise<T
     init.headers = { "Content-Type": "application/json" };
   }
   const res = await f(API_PREFIX + path, init);
-  if (res.status === 401 && opts.retry !== false && path !== "/auth/login" && path !== "/auth/refresh") {
+  if (res.status === 401 && opts.retry !== false && !path.startsWith("/auth/login") && path !== "/auth/refresh") {
     if (await refresh(f)) return api<T>(path, { ...opts, retry: false });
   }
   if (!res.ok) throw await toError(res);
