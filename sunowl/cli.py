@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import contextlib
+from pathlib import Path
+
 import typer
 
 app = typer.Typer(help="SunOwl: PV fleet monitoring and control.", no_args_is_help=True)
@@ -16,9 +19,45 @@ def _not_yet(name: str) -> None:
 def sim(
     sites: int = typer.Option(10, help="Number of simulated sites"),
     inverters: int = typer.Option(35, help="Inverters per site"),
+    speed: float = typer.Option(1.0, help="Time acceleration (60 = 1 min per second)"),
+    seed: int = typer.Option(1, help="Random seed (reproducible weather/devices)"),
+    delay_ms: float = typer.Option(40.0, help="Per-request RS-485 line delay"),
+    base_port: int = typer.Option(15020, help="Site n listens on base_port + n"),
+    config: Path | None = typer.Option(None, help="Fleet YAML instead of --sites/--inverters"),
+    truth: Path | None = typer.Option(None, help="Append ground-truth JSON lines here"),
+    truth_every: float = typer.Option(10.0, help="Truth snapshot period (real seconds)"),
+    start: str | None = typer.Option(None, help="Sim start time, ISO 8601 with offset (default: now)"),
 ) -> None:
-    """Run the simulator fleet (Modbus TCP servers)."""
-    _not_yet("sim")
+    """Run the simulator fleet (Modbus TCP gateways on localhost)."""
+    import asyncio
+    from datetime import datetime
+
+    from sunowl.core.fleet import load_fleet, sim_fleet
+    from sunowl.sim.clock import SimClock
+    from sunowl.sim.fleet import SimFleet
+
+    fleet = load_fleet(config) if config else sim_fleet(sites, inverters, base_port=base_port)
+    hosts = {g.host for s in fleet.sites for g in s.gateways}
+    if hosts - {"127.0.0.1", "localhost", "0.0.0.0"}:
+        raise typer.BadParameter(f"sim yalnızca yerel adreslerde dinler: {sorted(hosts)}")
+    clock = SimClock(datetime.fromisoformat(start) if start else None, speed=speed)
+
+    async def run() -> None:
+        sf = SimFleet(fleet, clock, seed=seed, delay_ms=delay_ms)
+        bound = await sf.start()
+        typer.echo(
+            f"sim: {len(bound)} gateway, {fleet.device_count()} cihaz, port {min(bound.values())}-{max(bound.values())}"
+        )
+        tasks = [asyncio.create_task(sf.write_truth(truth, truth_every))] if truth else []
+        try:
+            await asyncio.Event().wait()
+        finally:
+            for t in tasks:
+                t.cancel()
+            await sf.stop()
+
+    with contextlib.suppress(KeyboardInterrupt):
+        asyncio.run(run())
 
 
 @app.command()

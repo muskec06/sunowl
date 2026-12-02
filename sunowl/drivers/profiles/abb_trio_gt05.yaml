@@ -325,3 +325,11 @@ capabilities:
     # Increments every second; liveness check.
     variants:
       - read: 300
+sim:
+  # Values the simulator reports per condition (codes from the tables above).
+  states:
+    running: {state: 6, inverter_state: 45, dc1_state: 2, dc2_state: 2, alarm: 0}
+    idle: {state: 30, inverter_state: 44, dc1_state: 0, dc2_state: 0, alarm: 1}
+    remote_off: {state: 25, inverter_state: 0, dc1_state: 0, dc2_state: 0, alarm: 50}
+    fault: {state: 9, inverter_state: 0, dc1_state: 14, dc2_state: 14, alarm: 23}
+  holding_defaults: {180: 0, 181: 0, 210: 100, 212: 100, 299: 0, 501: 1, 502: 0, 503: 15, 504: 2, 508: 100, 512: 100}

@@ -178,6 +178,16 @@ class Capability(_M):
         raise KeyError(f"uygun varyant yok (mode={mode}, legacy={legacy})")
 
 
+Condition = Literal["running", "idle", "remote_off", "fault"]
+
+
+class SimHints(_M):
+    """Simulator hints: point values per operating condition and holding-register defaults."""
+
+    states: dict[Condition, dict[str, int]] = {}
+    holding_defaults: dict[int, int] = {}
+
+
 class Profile(_M):
     meta: Meta
     transport: Transport = Transport()
@@ -186,6 +196,7 @@ class Profile(_M):
     points: tuple[Point, ...] = ()
     enums: dict[str, dict[int, str]] = {}
     capabilities: dict[CapabilityName, Capability] = {}
+    sim: SimHints = SimHints()
 
     def fc_of(self, item: Block | Point | Identity) -> int:
         return item.fc if item.fc is not None else self.transport.default_fc
