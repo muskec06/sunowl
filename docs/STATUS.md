@@ -4,8 +4,8 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-9/06-faz9-kapisi
-**Rapor sayacı:** 3/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Sıradaki adım:** faz-10/01-salt-okuma-ges01
+**Rapor sayacı:** 0/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** [2026-12-02-faz-9-ara](reports/2026-12-02-faz-9-ara.md)
 **Tamamlanan fazlar:** Faz 0 (6b028fe), Faz 1 (8a5e60f), Faz 2 (6cc03c2), Faz 3 (c7a1ae9), Faz 4 (c6d9ae9), Faz 5 (03e7e73), Faz 6 (f1cab3d), Faz 7 (250a39e), Faz 8 (e829502)
 
@@ -36,7 +36,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | [03b-gozlem](steps/faz-9/03b-gozlem.md) | tamam | e7532c1 |
 | [04-lisans](steps/faz-9/04-lisans.md) | tamam | f93921f |
 | [05-edge-secenegi](steps/faz-9/05-edge-secenegi.md) | tamam | 978e394 |
-| [06-faz9-kapisi](steps/faz-9/06-faz9-kapisi.md) | bekliyor | |
+| [06-faz9-kapisi](steps/faz-9/06-faz9-kapisi.md) | tamam | f7c1159 |
 | [faz-6/01b-epias-ptf](steps/faz-6/01b-epias-ptf.md) | ertelendi (EPİAŞ hesabı) | |
 
 Durum değerleri: bekliyor · yarım · tamam · atlandı · ertelendi
@@ -46,6 +46,13 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı · ertelendi
 - Performansı tüm saha için tek akran eşiğiyle ölçmek (D-067): DC/AC tasarım farkı ±%9, sağlam inverterler işaretlendi → kendi tabanı (D-071)
 
 ## Son devir notları (en fazla 3; eskiler docs/history/<faz>.md'ye)
+
+### 06-faz9-kapisi — tamam (f7c1159)
+- Ne var: db/backup.py `restore_backup` (geçici DB'ye aç, manifestle doğrula, yeniden adlandırarak takas; eski DB `<ad>_before_<zaman>`), CLI `sunowl backup restore --yes`, scripts/restore.sh; install_test.py felaket kurtarma adımı; evals/install_test.json (pass)
+- Sonraki adımın kullanacağı: kurulum paketi + yedek/geri yükleme pilot sunucusunda
+- Çalıştır: uv run python scripts/install_test.py --ca /root/.ccr/ca-bundle.crt
+- Karar: yok (rapor: docs/reports/2026-12-02-faz-9-faz-sonu.md)
+- Açık/sorun: license_keys.txt boş (satıcı anahtarı); Faz 10 gerçek cihaz → kullanıcı onayı gerekli
 
 ### 05-edge-secenegi — tamam (978e394)
 - Ne var: docs/edge.md (A/B/C değerlendirmesi, kurulum); writer `spool_every_s` (kesintide periyodik diske yazma, `command_timeout`), collect SIGTERM → düzgün kapanış + spool; core/logs.py `unavailable`, `log_loop_error` (runner/keepalive/alarm tek satır uyarı)
@@ -60,10 +67,3 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı · ertelendi
 - Çalıştır: uv run pytest -q tests/test_license.py
 - Karar: D-085 (MWp+süre, 14 gün ek süre → salt okuma, sınır kaldırma her zaman serbest)
 - Açık/sorun: license_keys.txt boş → denetim kapalı; satış öncesi satıcı `license keygen` çalıştırıp genel anahtarı commit etmeli (özel anahtar repo dışı). Lisans tüm org'ları kapsar (kurulum başına); /license/status kapasite kullanımını org yöneticisine gösterir
-
-### 03b-gozlem — tamam (e7532c1)
-- Ne var: db/heartbeat.py (`Heartbeat` daemon iş parçacığı, `beat`), migration 0017 service_heartbeats, tüm süreçlerde nabız (cli `_heartbeat`, api lifespan); api/system.py (`/metrics` token'lı Prometheus, `/system/health`), web system/SystemPage.tsx (admin "Sistem")
-- Sonraki adımın kullanacağı: `ServiceHeartbeatRow` (lisans/edge durumu için `info`), `render_metrics`
-- Çalıştır: uv run pytest -q tests/test_system.py
-- Karar: D-084 (nabız, metrikler, sağlık ekranı)
-- Açık/sorun: alarm kuralı/Alertmanager yok (harici izleme kapsam dışı); metrikler tek API örneğinden

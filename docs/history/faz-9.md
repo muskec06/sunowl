@@ -27,3 +27,10 @@
 - Çalıştır: uv run pytest -q tests/test_backup.py
 - Karar: D-083 (yedek, doğrulama, saklama, JSON log)
 - Açık/sorun: PITR yok; sunucu dışı kopya müşteride; docker build için bu konteynerde deploy/certs/build-ca.crt gerekir (gitignore)
+
+### 03b-gozlem — tamam (e7532c1)
+- Ne var: db/heartbeat.py (`Heartbeat` daemon iş parçacığı, `beat`), migration 0017 service_heartbeats, tüm süreçlerde nabız (cli `_heartbeat`, api lifespan); api/system.py (`/metrics` token'lı Prometheus, `/system/health`), web system/SystemPage.tsx (admin "Sistem")
+- Sonraki adımın kullanacağı: `ServiceHeartbeatRow` (lisans/edge durumu için `info`), `render_metrics`
+- Çalıştır: uv run pytest -q tests/test_system.py
+- Karar: D-084 (nabız, metrikler, sağlık ekranı)
+- Açık/sorun: alarm kuralı/Alertmanager yok (harici izleme kapsam dışı); metrikler tek API örneğinden
