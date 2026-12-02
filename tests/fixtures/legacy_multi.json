@@ -1,0 +1,12 @@
+{
+  "sites": [
+    {"site": "GES01", "ip": "192.0.2.11", "port": 502, "inverters": [
+      {"name": "GES01-11", "unit": 11, "tags": ["string1"], "power_high": 100, "power_med": 50, "power_low": 30},
+      {"name": "GES01-12", "unit": 12, "tags": ["string1"], "power_high": 100, "power_med": 50, "power_low": 30}
+    ]},
+    {"site": "GES02", "ip": "192.0.2.12", "inverters": [
+      {"name": "GES02-11", "slave_id": 11, "tags": ["string1", "east"], "power_high": 100, "power_med": 50, "power_low": 30},
+      {"name": "GES02-11b", "slave_id": 11, "power_high": 100, "power_med": 50, "power_low": 30}
+    ]}
+  ]
+}

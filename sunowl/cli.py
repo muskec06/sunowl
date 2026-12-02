@@ -82,6 +82,36 @@ def sim_ctl(
     raise typer.Exit(code=0 if resp.get("ok") else 1)
 
 
+@app.command("import-legacy")
+def import_legacy_cmd(
+    source: Path = typer.Argument(..., help="Legacy inverters.json"),
+    out: Path = typer.Option(Path("data/fleet.yaml"), "-o", "--out", help="Output fleet YAML"),
+    site: str = typer.Option("GES01", help="Site code for single-gateway files"),
+    host: str | None = typer.Option(None, help="Gateway host if the file has none"),
+    org: str = typer.Option("default", help="Org id"),
+    nominal_kw: float = typer.Option(27.6, help="Default nominal kW when missing"),
+) -> None:
+    """Convert the legacy script's inverters.json to a fleet YAML."""
+    import json
+
+    from sunowl.core.fleet import dump_fleet, parse_fleet
+    from sunowl.core.legacy import import_legacy
+
+    res = import_legacy(
+        json.loads(source.read_text(encoding="utf-8")), site=site, org_id=org, host=host, nominal_kw=nominal_kw
+    )
+    for w in res.warnings:
+        typer.echo(f"uyarı: {w}")
+    if res.errors or res.fleet is None:
+        for e in res.errors:
+            typer.echo(f"hata: {e}", err=True)
+        raise typer.Exit(code=1)
+    parse_fleet(res.fleet.model_dump(mode="json"))  # full validation incl. profiles
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(dump_fleet(res.fleet), encoding="utf-8")
+    typer.echo(f"{out}: {len(res.fleet.sites)} saha, {res.fleet.device_count()} cihaz, {len(res.warnings)} uyarı")
+
+
 @app.command()
 def collect(config: str = typer.Option("data/fleet.yaml", help="Fleet config path")) -> None:
     """Run the collector."""

@@ -1,0 +1,8 @@
+{
+  "gateway": {"ip": "192.0.2.10", "port": 502},
+  "inverters": [
+    {"name": "INV-11", "slave_id": 11, "tags": ["string1"], "power_high": 100, "power_med": 60, "power_low": 20},
+    {"name": "INV-12", "slave_id": 12, "tags": ["string1"], "power_high": 100, "power_low": 20},
+    {"name": "INV-21", "slave": 21, "tag": "string2", "power_high": 90, "power_med": 55, "power_low": 25, "nominal_kw": 20}
+  ]
+}
