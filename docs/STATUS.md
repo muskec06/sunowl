@@ -4,7 +4,7 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-8/01-sunspec
+**Sıradaki adım:** faz-8/01a-sunspec-surucu
 **Rapor sayacı:** 0/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** [2026-12-02-faz-7-faz-sonu](reports/2026-12-02-faz-7-faz-sonu.md)
 **Tamamlanan fazlar:** Faz 0 (6b028fe), Faz 1 (8a5e60f), Faz 2 (6cc03c2), Faz 3 (c7a1ae9), Faz 4 (c6d9ae9), Faz 5 (03e7e73), Faz 6 (f1cab3d), Faz 7 (250a39e)
@@ -21,7 +21,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | 5 | Alarm ve bildirim | 4 | tamam |
 | 6 | Kısıtlama otomasyonu | 6 | tamam (01b ertelendi) |
 | 7 | Analitik ve rapor | 7 | tamam |
-| 8 | Çok marka | 6 | aktif |
+| 8 | Çok marka | 7 | aktif |
 | 9 | Ürünleşme | 6 | bekliyor |
 | 10 | Pilot (gerçek sahalar) | 5 | bekliyor |
 
@@ -29,7 +29,8 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 
 | Adım | Durum | Commit |
 | --- | --- | --- |
-| [01-sunspec](steps/faz-8/01-sunspec.md) | bekliyor | |
+| [01a-sunspec-surucu](steps/faz-8/01a-sunspec-surucu.md) | bekliyor | |
+| [01b-sunspec-sim](steps/faz-8/01b-sunspec-sim.md) | bekliyor | |
 | [02-huawei](steps/faz-8/02-huawei.md) | bekliyor | |
 | [03-sungrow](steps/faz-8/03-sungrow.md) | bekliyor | |
 | [04-diger-inverterler](steps/faz-8/04-diger-inverterler.md) | bekliyor | |

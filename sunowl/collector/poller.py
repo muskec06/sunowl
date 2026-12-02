@@ -157,8 +157,8 @@ class GatewayPoller:
                 errors.append(f"{b.name}: {e}")
                 continue
             st.requests += 1
-            values.update(decode_block(prof, b.start, fc, regs))
-        gates = {k for b in prof.blocks for k in b.requires}
+            values.update(decode_block(prof, b.start, fc, regs, {**self.known.get(dev.slave_id, {}), **values}))
+        gates = {k for b in prof.blocks for k in b.requires} | {p.scale_sf for p in prof.points if p.scale_sf}
         if gates & values.keys():
             self.known.setdefault(dev.slave_id, {}).update({k: values[k] for k in gates & values.keys()})
         if values or errors:

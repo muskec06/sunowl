@@ -1,6 +1,6 @@
 """Register <-> value codec driven by profile points.
 
-Decoded values are SI: ``raw * scale + offset``. Unsupported markers
+Decoded values are SI: ``raw * scale * 10**sf + offset`` (``sf`` only for points with ``scale_sf``). Unsupported markers
 (per-point ``nan_values``, all-0xFFFF 32-bit words, float NaN/inf) decode to None.
 """
 
@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import math
 import struct
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 
 from sunowl.drivers.profile import Point, PointType, Profile, WordOrder
 
@@ -69,8 +69,22 @@ def decode_point(point: Point, regs: Sequence[int], order: WordOrder) -> Value:
     return raw * point.scale + point.offset
 
 
-def encode_point(point: Point, value: Value, order: WordOrder) -> list[int]:
-    """Inverse of decode_point (used by the simulator and tests). None -> 0xFFFF marker."""
+def apply_sf(value: Value, sf: Value) -> Value:
+    """Scale by a SunSpec-style power-of-ten exponent; a missing/unimplemented exponent gives None."""
+    if value is None or isinstance(value, str):
+        return value
+    if not isinstance(sf, int) or not -10 <= sf <= 10:
+        return None
+    return value * 10.0**sf if sf < 0 else value * 10**sf
+
+
+def encode_point(point: Point, value: Value, order: WordOrder, sf: int = 0) -> list[int]:
+    """Inverse of decode_point (used by the simulator and tests). None -> 0xFFFF marker.
+
+    ``sf`` is the exponent the device reports in ``point.scale_sf`` (ignored for points without one).
+    """
+    if sf and point.scale_sf is not None and isinstance(value, int | float):
+        value = value / 10.0**sf
     t = point.type
     if t is PointType.ASCII:
         assert point.count is not None
@@ -97,8 +111,13 @@ def encode_point(point: Point, value: Value, order: WordOrder) -> list[int]:
     return _bytes_to_regs(struct.pack(_FMT[t], n), order)
 
 
-def decode_block(profile: Profile, block_start: int, fc: int, regs: Sequence[int]) -> dict[str, Value]:
-    """Decode all profile points of ``fc`` fully inside ``regs`` read from ``block_start``."""
+def decode_block(
+    profile: Profile, block_start: int, fc: int, regs: Sequence[int], known: Mapping[str, Value] | None = None
+) -> dict[str, Value]:
+    """Decode all profile points of ``fc`` fully inside ``regs`` read from ``block_start``.
+
+    Scale-factor points are taken from the same block first, then from ``known`` (earlier reads).
+    """
     out: dict[str, Value] = {}
     end = block_start + len(regs)
     for p in profile.points:
@@ -106,6 +125,10 @@ def decode_block(profile: Profile, block_start: int, fc: int, regs: Sequence[int
             continue
         i = p.address - block_start
         out[p.name] = decode_point(p, regs[i : i + p.size], profile.word_order_of(p))
+    for p in profile.points:
+        if p.scale_sf is not None and p.name in out:
+            sf = out[p.scale_sf] if p.scale_sf in out else (known or {}).get(p.scale_sf)
+            out[p.name] = apply_sf(out[p.name], sf)
     return out
 
 

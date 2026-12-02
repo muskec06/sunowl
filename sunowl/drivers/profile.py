@@ -104,6 +104,9 @@ class Point(_M):
     unit: str = ""
     nan_values: tuple[int, ...] = ()
     enum: str | None = None
+    scale_sf: str | None = Field(
+        default=None, description="i16 point holding a power-of-ten exponent (SunSpec SF): value *= 10**sf"
+    )
 
     @model_validator(mode="after")
     def _check(self) -> Point:
@@ -300,6 +303,8 @@ class Profile(_M):
         for p in self.points:
             if (msg := check_point_name(p.name, p.unit)) is not None:
                 errors.append(msg)
+            if p.scale_sf is not None and (p.scale_sf not in names or self.point(p.scale_sf).type is not PointType.I16):
+                errors.append(f"{p.name}: scale_sf i16 bir nokta olmalı ({p.scale_sf})")
             if p.enum is not None and p.enum not in self.enums:
                 errors.append(f"{p.name}: bilinmeyen enum {p.enum}")
             if self.fc_of(p) == 4 and not any(
