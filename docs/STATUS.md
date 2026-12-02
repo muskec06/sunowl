@@ -4,8 +4,8 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-4/04b-kontrol-ui
-**Rapor sayacı:** 0/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Sıradaki adım:** faz-4/05-audit
+**Rapor sayacı:** 1/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** [2026-12-02-faz-4-ara](reports/2026-12-02-faz-4-ara.md)
 **Tamamlanan fazlar:** Faz 0 (6b028fe), Faz 1 (8a5e60f), Faz 2 (6cc03c2), Faz 3 (c7a1ae9)
 
@@ -33,7 +33,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | [02-yurutucu](steps/faz-4/02-yurutucu.md) | tamam | 2b865ce |
 | [03-keepalive](steps/faz-4/03-keepalive.md) | tamam | 11fac25 |
 | [04a-kontrol-api](steps/faz-4/04a-kontrol-api.md) | tamam | f379fd4 |
-| [04b-kontrol-ui](steps/faz-4/04b-kontrol-ui.md) | bekliyor | |
+| [04b-kontrol-ui](steps/faz-4/04b-kontrol-ui.md) | tamam | 9319b1f |
 | [05-audit](steps/faz-4/05-audit.md) | bekliyor | |
 | [06-faz4-kapisi](steps/faz-4/06-faz4-kapisi.md) | bekliyor | |
 
@@ -44,6 +44,13 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı
 (henüz yok)
 
 ## Son devir notları (en fazla 3; eskiler docs/history/<faz>.md'ye)
+
+### faz-4/04b-kontrol-ui — tamam (9319b1f)
+- Ne var: apps/web/src/control/ControlPage.tsx (NewCommand, Tracker, Pending, Curtailments, History), control/api.ts (useCommands, useCommand, usePreview, useCommandAction, PRESETS, FINAL); /control rotası + menü; i18n control.*
+- Sonraki adımın kullanacağı: komut geçmişi listesi (GET /commands) audit ekranına bağlanabilir; Tracker cihaz sonucu result.devices
+- Çalıştır: cd apps/web && pnpm exec vitest run src/control
+- Karar: D-052
+- Açık/sorun: "until" (planlanan bitiş) alanı UI'da yok; canlı ilerleme WS değil yoklama
 
 ### faz-4/04a-kontrol-api — tamam (f379fd4)
 - Ne var: sunowl/api/commands.py: POST /commands, /commands/preview, /commands/{id}/approve|reject|cancel, GET /commands?status&site_id&device_id&limit&before_id, GET /commands/{id}, GET /curtailments?site_id; runner.target_devices(session, org_id, target)
@@ -57,10 +64,3 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı
 - Çalıştır: uv run pytest -q tests/test_keepalive.py
 - Karar: D-050
 - Açık/sorun: inverter timeout'u cihazdan okunmuyor (policy'de 120 sn; ABB reg 504 ile aynı olmalı, pilotta doğrula)
-
-### faz-4/02-yurutucu — tamam (2b865ce)
-- Ne var: control/executor.py (Executor.execute, plan_for, DeviceRef, DeviceResult, ExecConfig), control/runner.py (CommandRunner.run/run_pending, target_devices, final_status), db/notify.Listener; transport broadcast (unit 0, yanıt beklenmez), profil `transport.broadcast_write`; onayda pg_notify('commands')
-- Sonraki adımın kullanacağı: `Executor.execute(CommandType, params, mode, refs)`; worker COMMAND önceliği; keepalive için set_power dinamik varyantı yeniden yazılabilir
-- Çalıştır: uv run pytest -q tests/test_executor.py
-- Karar: D-049
-- Açık/sorun: cihaz sonucu commands.result JSONB'de; ramp süresi profilden okunmuyor (sabit 90 sn tavan bekleme)
