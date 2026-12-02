@@ -113,5 +113,5 @@ Bağlam dolmak üzereyse veya çözülemeyen bir sorun varsa durmadan önce:
   İngilizce de), STATUS, devir notları, kararlar ve raporlar Türkçe.
 
 ## Mevcut faz
-Faz 7 — Analitik ve rapor (enerji ve kısıtlama kaybı, performans, string izleme, PDF/Excel raporlar).
+Faz 8 — Çok marka (SunSpec, Huawei, Sungrow, diğer inverterler, sayaç ve sensör).
 Yalnız simülatör.

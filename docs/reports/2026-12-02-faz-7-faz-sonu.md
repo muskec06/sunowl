@@ -11,7 +11,7 @@ performans her inverterin kendi tabanına göre ölçülecek şekilde düzeltild
 | --- | --- | --- |
 | 04a-rapor-uretimi | c8caac4 | Günlük/aylık saha raporu: PDF (WeasyPrint), Excel, indirme API'si |
 | 04b-rapor-eposta | e41ff0e | Rapor e-postası outbox'la, tekrar göndermeme, yeniden deneme |
-| 05-faz7-kapisi | (bu commit) | Bir aylık sim: enerji vs truth, 5 zayıf inverter, kendi tabanına göre performans |
+| 05-faz7-kapisi | 250a39e | Bir aylık sim: enerji vs truth, 5 zayıf inverter, kendi tabanına göre performans |
 
 ## Ölçümler
 | Metrik | Değer | Önceki | Hedef |
