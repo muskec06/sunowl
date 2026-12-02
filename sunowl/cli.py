@@ -113,9 +113,48 @@ def import_legacy_cmd(
 
 
 @app.command()
-def collect(config: str = typer.Option("data/fleet.yaml", help="Fleet config path")) -> None:
-    """Run the collector."""
-    _not_yet("collect")
+def collect(
+    config: Path = typer.Option(Path("data/fleet.yaml"), help="Fleet config path"),
+    report_every: float = typer.Option(30.0, help="Print round stats every N seconds"),
+) -> None:
+    """Run the collector (reads only; storage arrives in faz-1/04)."""
+    import asyncio
+    import logging
+
+    from sunowl.collector.service import Collector
+    from sunowl.core.fleet import load_fleet
+    from sunowl.drivers.profile import Group, load_profiles
+
+    logging.basicConfig(level=logging.WARNING, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    fleet = load_fleet(config)
+
+    async def run() -> None:
+        col = Collector(fleet, load_profiles())
+        col.start()
+        n = 0
+        loop = asyncio.get_running_loop()
+        next_report = loop.time() + report_every
+        try:
+            while True:
+                try:
+                    await asyncio.wait_for(col.readings.get(), timeout=1)
+                    n += 1
+                except TimeoutError:
+                    pass
+                if loop.time() >= next_report:
+                    next_report += report_every
+                    for code, p in col.pollers.items():
+                        r = p.metrics.last(Group.FAST)
+                        if r:
+                            typer.echo(
+                                f"{code}: fast {r.duration_s:.1f}s {r.requests} req {r.errors} err {r.skipped} skip"
+                            )
+                    typer.echo(f"readings: {n}")
+        finally:
+            await col.stop()
+
+    with contextlib.suppress(KeyboardInterrupt):
+        asyncio.run(run())
 
 
 @app.command()

@@ -44,6 +44,15 @@ class Device(_Model):
     nominal_kw: float = Field(gt=0)
 
 
+class Polling(_Model):
+    """Read periods per block group (seconds). ``optional_s`` None = optional blocks not polled."""
+
+    fast_s: float = Field(default=10, gt=0)
+    slow_s: float = Field(default=60, gt=0)
+    static_s: float = Field(default=3600, gt=0)
+    optional_s: float | None = Field(default=None, gt=0)
+
+
 class Gateway(_Model):
     code: Code
     host: str = Field(min_length=1)
@@ -51,6 +60,7 @@ class Gateway(_Model):
     protocol: GatewayProtocol = GatewayProtocol.TCP
     timeout_s: float = Field(default=1.0, gt=0, le=30)
     inter_request_delay_ms: int = Field(default=20, ge=0, le=5000)
+    polling: Polling | None = None  # overrides Fleet.polling
     devices: tuple[Device, ...] = ()
 
     @model_validator(mode="after")
@@ -101,6 +111,7 @@ class Org(_Model):
 
 class Fleet(_Model):
     org: Org
+    polling: Polling = Polling()
     sites: tuple[Site, ...] = ()
 
     @model_validator(mode="after")
