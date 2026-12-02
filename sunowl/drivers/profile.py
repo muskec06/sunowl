@@ -181,11 +181,30 @@ class Capability(_M):
 Condition = Literal["running", "idle", "remote_off", "fault"]
 
 
+class SimControl(_M):
+    """Simulator control semantics: which holding register plays which role (profile addresses)."""
+
+    unit: int | None = None  # 0 = permille, 1 = percent
+    mode: int | None = None  # 0 = dynamic, 1 = permanent
+    dynamic_power: int | None = None
+    permanent_power: int | None = None
+    reset_power: int | None = None
+    ramp: int | None = None  # full-scale ramp time = value * ramp_step_s
+    ramp_step_s: float = 4.0
+    dynamic_timeout_min: int | None = None
+    remote_off: int | None = None  # 1 = off
+    alarm_reset: int | None = None
+    legacy_dynamic_power: int | None = None
+    legacy_permanent_power: int | None = None
+    legacy_reset_power: int | None = None
+
+
 class SimHints(_M):
     """Simulator hints: point values per operating condition and holding-register defaults."""
 
     states: dict[Condition, dict[str, int]] = {}
     holding_defaults: dict[int, int] = {}
+    control: SimControl = SimControl()
 
 
 class Profile(_M):

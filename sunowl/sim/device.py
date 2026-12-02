@@ -48,8 +48,17 @@ class SimInverter:
         self.dc_split = rng.uniform(0.47, 0.53)
         self.vmp = rng.uniform(600, 660)
         self.iso = rng.uniform(8, 20)
-        self.limit_pct = 100.0
+        self.limit_pct = 100.0  # actual (ramped) active power limit
         self.condition: Condition = "running"
+        # control command state: (mode, percent, time of last write)
+        self.cmd_mode: str = "none"
+        self.cmd_pct = 100.0
+        self.cmd_t: datetime = start
+        # fault injection
+        self.unresponsive = False
+        self.busy = False
+        self.alarm_code: int | None = None
+        self.underperform = 1.0
         self.energy_total_wh = rng.uniform(50e6, 150e6)
         self.energy_partial_wh = rng.uniform(0, 5e6)
         self.energy_day_wh = 0.0
@@ -107,7 +116,7 @@ class SimInverter:
     def ac_power_w(self, t: datetime) -> float:
         if self.condition != "running":
             return 0.0
-        return min(self._dc_power_w(t) * 0.975, self.nominal_w * self.limit_pct / 100.0)
+        return min(self._dc_power_w(t) * 0.975 * self.underperform, self.nominal_w * self.limit_pct / 100.0)
 
     def _dc_power_w(self, t: datetime) -> float:
         g = poa_irradiance(t, self.loc, self.clouds)
@@ -118,7 +127,9 @@ class SimInverter:
     def _integrate(self, now: datetime) -> None:
         t = self.last
         while t < now:
-            step = min(MAX_STEP_S, (now - t).total_seconds())
+            ramping = self.limit_pct != self.target_pct(t)
+            step = min(1.0 if ramping else MAX_STEP_S, (now - t).total_seconds())
+            self._ramp(t, step)
             mid = t + timedelta(seconds=step / 2)
             e = self.ac_power_w(mid) * step / 3600
             nxt = t + timedelta(seconds=step)
@@ -141,6 +152,7 @@ class SimInverter:
             ):
                 setattr(self, attr, getattr(self, attr) + e)
             t = nxt
+        self._ramp(now, 0.0)  # instant when no ramp configured
         self.last = now
 
     def update(self, now: datetime) -> None:
@@ -176,10 +188,14 @@ class SimInverter:
             truth[f"dc{ch}_voltage_v"] = v
             truth[f"dc{ch}_current_a"] = p / v if v else 0.0
         truth.update(self.profile.sim.states.get(cond, {}))
+        if self.alarm_code is not None:
+            truth["alarm"] = self.alarm_code
         names = {p.name: p for p in self.profile.points}
-        self.truth = {k: v for k, v in truth.items() if k in names}
-        for k, v in self.truth.items():
-            self._put(names[k], v)
+        for k, v in truth.items():
+            if k in names:
+                self._put(names[k], v)
+        truth["active_power_limit_pct"] = self.limit_pct
+        self.truth = {k: v for k, v in truth.items() if k in names or k == "active_power_limit_pct"}
 
     # ---- Modbus access ---------------------------------------------------
     def read(self, fc: int, address: int, count: int, now: datetime) -> list[int] | int:
@@ -191,11 +207,96 @@ class SimInverter:
         return [regs[a] for a in range(address, address + count)]
 
     def write(self, address: int, values: list[int], now: datetime) -> int | None:
-        """Store holding registers; returns an exception code or None. Control behavior: step 05b."""
+        """Write holding registers and apply control semantics (profile ``sim.control``)."""
         regs = self.regs[3]
         if any(a not in regs for a in range(address, address + len(values))):
             return ILLEGAL_ADDRESS
         self.update(now)
         for i, v in enumerate(values):
             regs[address + i] = v
+            self._on_write(self.profile.transport.address_base + address + i, v, now)
+        self.update(now)
         return None
+
+    # ---- control semantics -------------------------------------------------
+    def _reg(self, plc: int | None, default: int = 0) -> int:
+        if plc is None:
+            return default
+        return self.regs[3].get(self.profile.protocol_address(plc), default)
+
+    def _set_reg(self, plc: int | None, value: int) -> None:
+        if plc is not None:
+            self.regs[3][self.profile.protocol_address(plc)] = value
+
+    def _pct(self, raw: int) -> float:
+        c = self.profile.sim.control
+        pct = raw / 10 if c.unit is not None and self._reg(c.unit, 1) == 0 else float(raw)
+        return max(0.0, min(100.0, pct))
+
+    def _on_write(self, plc: int, v: int, now: datetime) -> None:
+        c = self.profile.sim.control
+        if plc == c.mode:
+            if v == 1:
+                self.cmd_mode, self.cmd_pct = "permanent", self._pct(self._reg(c.permanent_power, 100))
+            else:
+                self.cmd_mode, self.cmd_pct, self.cmd_t = "dynamic", self._pct(self._reg(c.dynamic_power, 100)), now
+        elif plc == c.dynamic_power and self._reg(c.mode, 0) == 0:
+            self.cmd_mode, self.cmd_pct, self.cmd_t = "dynamic", self._pct(v), now
+        elif plc == c.permanent_power and self._reg(c.mode, 0) == 1:
+            self.cmd_mode, self.cmd_pct = "permanent", self._pct(v)
+        elif plc == c.legacy_dynamic_power:
+            self.cmd_mode, self.cmd_pct, self.cmd_t = "dynamic", max(0.0, min(100.0, float(v))), now
+        elif plc == c.legacy_permanent_power:
+            self.cmd_mode, self.cmd_pct = "permanent", max(0.0, min(100.0, float(v)))
+        elif plc in (c.reset_power, c.legacy_reset_power) and v == 1:
+            self.cmd_mode, self.cmd_pct = "permanent", 100.0
+            full = 1000 if c.unit is not None and self._reg(c.unit, 1) == 0 else 100
+            self._set_reg(c.permanent_power, full)
+            self._set_reg(c.legacy_permanent_power, 100)
+            self._set_reg(plc, 0)
+        elif plc == c.remote_off:
+            if v == 1:
+                self.condition = "remote_off"
+            elif self.condition == "remote_off":
+                self.condition = "fault" if self.alarm_code is not None else "running"
+        elif plc == c.alarm_reset and v == 1:
+            self.alarm_code = None
+            if self.condition == "fault":
+                self.condition = "running"
+            self._set_reg(plc, 0)
+
+    def target_pct(self, t: datetime) -> float:
+        c = self.profile.sim.control
+        if self.cmd_mode == "dynamic":
+            timeout_min = self._reg(c.dynamic_timeout_min, 0)
+            if timeout_min > 0 and (t - self.cmd_t).total_seconds() > timeout_min * 60:
+                return 100.0  # keepalive missed: inverter falls back to full power (D-007)
+            return self.cmd_pct
+        if self.cmd_mode == "permanent":
+            return self.cmd_pct
+        return 100.0
+
+    def _ramp(self, t: datetime, dt: float) -> None:
+        c = self.profile.sim.control
+        target = self.target_pct(t)
+        ramp_s = self._reg(c.ramp, 0) * c.ramp_step_s
+        if ramp_s <= 0:
+            self.limit_pct = target
+            return
+        delta = 100.0 / ramp_s * dt
+        diff = target - self.limit_pct
+        self.limit_pct = target if abs(diff) <= delta else self.limit_pct + (delta if diff > 0 else -delta)
+
+    # ---- fault injection ---------------------------------------------------
+    def set_alarm(self, code: int) -> None:
+        self.alarm_code = code
+        if self.condition != "remote_off":
+            self.condition = "fault"
+
+    def clear_faults(self) -> None:
+        self.unresponsive = self.busy = False
+        self.underperform = 1.0
+        if self.alarm_code is not None:
+            self.alarm_code = None
+            if self.condition == "fault":
+                self.condition = "running"

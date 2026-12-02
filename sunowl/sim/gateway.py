@@ -20,6 +20,7 @@ log = logging.getLogger(__name__)
 
 ILLEGAL_FUNCTION = 0x01
 ILLEGAL_VALUE = 0x03
+DEVICE_BUSY = 0x06
 GATEWAY_NO_RESPONSE = 0x0B
 
 
@@ -53,9 +54,14 @@ class SimGateway:
 
     # ---- lifecycle -------------------------------------------------------
     async def start(self, host: str, port: int) -> int:
-        self._server = await asyncio.start_server(self._handle_conn, host, port)
+        self._server = await asyncio.start_server(self._handle_conn, host, port, reuse_address=True)
         sock_port: int = self._server.sockets[0].getsockname()[1]
+        self.bound = (host, sock_port)
         return sock_port
+
+    @property
+    def running(self) -> bool:
+        return self._server is not None
 
     async def stop(self) -> None:
         if self._server is not None:
@@ -96,7 +102,12 @@ class SimGateway:
             st.requests += 1
             try:
                 await asyncio.sleep(self.delay_s)
-                return self._dispatch(unit, pdu) if unit in self.devices or unit == 0 else await self._absent(pdu)
+                dev = self.devices.get(unit)
+                if unit != 0 and (dev is None or dev.unresponsive):
+                    return await self._absent(pdu)
+                if dev is not None and dev.busy:
+                    return self._exc(pdu[0], DEVICE_BUSY)
+                return self._dispatch(unit, pdu)
             finally:
                 st._active -= 1
 
@@ -139,7 +150,8 @@ class SimGateway:
         now = self.clock.now()
         if unit == 0:  # broadcast: apply to all, never answer
             for dev in self.devices.values():
-                dev.write(addr, values, now)
+                if not dev.unresponsive:
+                    dev.write(addr, values, now)
             return None
         err = self.devices[unit].write(addr, values, now)
         return self._exc(fc, err) if err is not None else echo

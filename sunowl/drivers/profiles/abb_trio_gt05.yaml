@@ -333,3 +333,17 @@ sim:
     remote_off: {state: 25, inverter_state: 0, dc1_state: 0, dc2_state: 0, alarm: 50}
     fault: {state: 9, inverter_state: 0, dc1_state: 14, dc2_state: 14, alarm: 23}
   holding_defaults: {180: 0, 181: 0, 210: 100, 212: 100, 299: 0, 501: 1, 502: 0, 503: 15, 504: 2, 508: 100, 512: 100}
+  control:
+    unit: 501
+    mode: 502
+    dynamic_power: 508
+    permanent_power: 512
+    reset_power: 515
+    ramp: 503
+    ramp_step_s: 4
+    dynamic_timeout_min: 504
+    remote_off: 180
+    alarm_reset: 181
+    legacy_dynamic_power: 210
+    legacy_permanent_power: 212
+    legacy_reset_power: 215

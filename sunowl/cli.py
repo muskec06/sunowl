@@ -27,6 +27,7 @@ def sim(
     truth: Path | None = typer.Option(None, help="Append ground-truth JSON lines here"),
     truth_every: float = typer.Option(10.0, help="Truth snapshot period (real seconds)"),
     start: str | None = typer.Option(None, help="Sim start time, ISO 8601 with offset (default: now)"),
+    control_port: int = typer.Option(15000, help="Fault-injection control port (JSON lines), 0 = off"),
 ) -> None:
     """Run the simulator fleet (Modbus TCP gateways on localhost)."""
     import asyncio
@@ -34,6 +35,7 @@ def sim(
 
     from sunowl.core.fleet import load_fleet, sim_fleet
     from sunowl.sim.clock import SimClock
+    from sunowl.sim.faults import FaultController
     from sunowl.sim.fleet import SimFleet
 
     fleet = load_fleet(config) if config else sim_fleet(sites, inverters, base_port=base_port)
@@ -48,6 +50,8 @@ def sim(
         typer.echo(
             f"sim: {len(bound)} gateway, {fleet.device_count()} cihaz, port {min(bound.values())}-{max(bound.values())}"
         )
+        if control_port:
+            await FaultController(sf).serve(port=control_port)
         tasks = [asyncio.create_task(sf.write_truth(truth, truth_every))] if truth else []
         try:
             await asyncio.Event().wait()
@@ -58,6 +62,24 @@ def sim(
 
     with contextlib.suppress(KeyboardInterrupt):
         asyncio.run(run())
+
+
+@app.command("sim-ctl")
+def sim_ctl(
+    command: str = typer.Argument(
+        ..., help='JSON, e.g. \'{"op":"inject","kind":"busy","gateway":"GES01-GW1","slave":11}\''
+    ),
+    port: int = typer.Option(15000, help="Simulator control port"),
+) -> None:
+    """Send a fault-injection command to a running simulator."""
+    import asyncio
+    import json
+
+    from sunowl.sim.faults import send_command
+
+    resp = asyncio.run(send_command(json.loads(command), port=port))
+    typer.echo(json.dumps(resp)[:2000])
+    raise typer.Exit(code=0 if resp.get("ok") else 1)
 
 
 @app.command()
