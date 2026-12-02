@@ -15,6 +15,9 @@ from __future__ import annotations
 
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass, field
+from typing import Any
+
+import yaml
 
 from sunowl.drivers.profile import (
     MAX_BLOCK_REGS,
@@ -30,6 +33,8 @@ from sunowl.drivers.profile import (
     PointType,
     Profile,
     Readback,
+    SimControl,
+    SimHints,
     Transport,
     Variant,
     WriteStep,
@@ -332,6 +337,7 @@ def build_profile(
     revert_s: int = DEFAULT_REVERT_S,
     vendor: str = "SunSpec",
     model_name: str = "",
+    profile_id: str | None = None,
 ) -> Profile:
     """Profile for a discovered chain. ``limpct_sf`` (WMaxLimPct_SF read at discovery) is needed for control:
     without it, or with an unimplemented SF, no power capabilities are offered (read-only device)."""
@@ -360,7 +366,7 @@ def build_profile(
     identity += [Identity(address=m.address - 2, equals=m.id) for m in models]
     return Profile(
         meta=Meta(
-            id="sunspec_" + "_".join(str(i) for i in ids),
+            id=profile_id or "sunspec_" + "_".join(str(i) for i in ids),
             vendor=vendor,
             models=(model_name,) if model_name else (),
             description="SunSpec, keşiften üretildi: modeller " + ", ".join(str(i) for i in ids),
@@ -395,3 +401,56 @@ async def discover_profile(read: ReadFn, revert_s: int = DEFAULT_REVERT_S, bases
         limpct_sf = raw - 0x10000 if raw & 0x8000 else raw
     return build_profile(models, base=base, limpct_sf=limpct_sf, revert_s=revert_s, vendor=vendor,
                          model_name=model_name)  # fmt: skip
+
+
+def profile_yaml(profile: Profile, header: str = "") -> str:
+    """YAML text that ``load_profile`` reads back to an equal profile (defaults omitted)."""
+    data: Any = profile.model_dump(mode="json", exclude_defaults=True)
+    body = str(yaml.safe_dump(data, sort_keys=False, allow_unicode=True, width=120))  # pyright: ignore[reportUnknownMemberType]
+    return "".join(f"# {line}\n" for line in header.splitlines()) + body
+
+
+# Simulator reference device: a three-phase integer-model inverter with two MPPTs (Faz 8/01b).
+SIM_CHAIN: tuple[tuple[int, int], ...] = ((1, 66), (103, 50), (120, 26), (121, 30), (122, 44), (123, 24),
+                                          (160, MPPT_FIXED + 2 * MPPT_MODULE))  # fmt: skip
+SIM_SF = {"x_a_sf": -2, "x_v_sf": -1, "x_w_sf": 1, "x_hz_sf": -2, "x_va_sf": 1, "x_var_sf": 1, "x_pf_sf": -1,
+          "x_wh_sf": 0, "x_dca_sf": -2, "x_dcv_sf": -1, "x_dcw_sf": 1, "x_tmp_sf": -1, "x_wrtg_sf": 1,
+          "x_wmax_sf": 1, "x_wmaxlimpct_sf": -2, "x_mppt_dca_sf": -2, "x_mppt_dcv_sf": -1,
+          "x_mppt_dcw_sf": 0}  # fmt: skip
+SIM_ID = "sunspec_sim"
+
+
+def sim_chain(base: int = BASES[0]) -> list[ModelRef]:
+    out: list[ModelRef] = []
+    a = base + 2
+    for mid, n in SIM_CHAIN:
+        out.append(ModelRef(mid, a + 2, n))
+        a += 2 + n
+    return out
+
+
+def sim_profile() -> Profile:
+    """The profile discovery produces for the simulated device, plus simulator hints (chain registers, SFs)."""
+    models = sim_chain()
+    prof = build_profile(models, limpct_sf=SIM_SF["x_wmaxlimpct_sf"], vendor="SunOwl", model_name="SIM-SUNSPEC-3P",
+                         profile_id=SIM_ID)  # fmt: skip
+    defaults = {m.address - 1: m.length for m in models}
+    end = models[-1].address + models[-1].length
+    defaults |= {end: END_ID, end + 1: 0}
+    defaults |= {prof.point(k).address: v & 0xFFFF for k, v in SIM_SF.items()}
+    m123 = next(m.address for m in models if m.id == 123)
+    defaults |= {m123 + 2: 1, m123 + 3: 10_000, m123 + 7: 0}  # connected, 100.00 %, limit disabled
+    hints = SimHints(
+        states={
+            "running": {"state": 4},
+            "idle": {"state": 2},
+            "remote_off": {"state": 8},
+            "fault": {"state": FAULT_STATE},
+        },
+        holding_defaults=dict(sorted(defaults.items())),
+        control=SimControl(
+            limit_pct=m123 + 3, limit_sf=m123 + 21, limit_enable=m123 + 7, revert_s=m123 + 5, connect=m123 + 2
+        ),
+    )
+    meta = prof.meta.model_copy(update={"description": "SunSpec simülatör cihazı (keşif çıktısı + sim ipuçları)"})
+    return prof.model_copy(update={"sim": hints, "meta": meta})

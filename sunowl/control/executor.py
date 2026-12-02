@@ -14,7 +14,7 @@ from typing import Any, Protocol
 
 from sunowl.collector.worker import Priority
 from sunowl.control.commands import CommandType
-from sunowl.drivers.codec import decode_point, resolve_step_value
+from sunowl.drivers.codec import apply_sf, decode_point, resolve_step_value
 from sunowl.drivers.profile import CapabilityName, Profile, Variant
 from sunowl.drivers.transport import BROADCAST
 
@@ -220,6 +220,12 @@ class Executor:
             d.slave, profile.fc_of(p), profile.protocol_address(p.address), p.size, Priority.COMMAND
         )
         v = decode_point(p, regs, profile.word_order_of(p))
+        if p.scale_sf is not None:  # SunSpec: separate power-of-ten exponent register
+            sp = profile.point(p.scale_sf)
+            sregs = await worker.read(
+                d.slave, profile.fc_of(sp), profile.protocol_address(sp.address), 1, Priority.COMMAND
+            )
+            v = apply_sf(v, decode_point(sp, sregs, profile.word_order_of(sp)))
         return float(v) if isinstance(v, int | float) else None
 
     async def _device(self, worker: Worker, d: DeviceRef, plan: Plan, *, skip_first_write: bool) -> DeviceResult:

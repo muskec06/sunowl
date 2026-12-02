@@ -204,6 +204,12 @@ class SimControl(_M):
     legacy_dynamic_power: int | None = None
     legacy_permanent_power: int | None = None
     legacy_reset_power: int | None = None
+    # SunSpec model 123 style: limit register (scaled by limit_sf), enable flag, revert timeout (s), connect
+    limit_pct: int | None = None
+    limit_sf: int | None = None
+    limit_enable: int | None = None
+    revert_s: int | None = None
+    connect: int | None = None  # 0 = disconnected (remote off), 1 = connected
 
 
 class SimHints(_M):

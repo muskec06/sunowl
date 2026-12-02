@@ -21,6 +21,10 @@ def stable_seed(*parts: object) -> int:
     return zlib.crc32("|".join(str(p) for p in parts).encode())
 
 
+def _i16(v: int) -> int:
+    return v - 0x10000 if v & 0x8000 else v
+
+
 class SimInverter:
     """One simulated inverter behind a gateway. Registers keyed by protocol (0-based) address."""
 
@@ -83,7 +87,11 @@ class SimInverter:
     def _put(self, p: Point, value: Value) -> None:
         fc = self.profile.fc_of(p)
         base = self.profile.protocol_address(p.address)
-        for i, r in enumerate(encode_point(p, value, self.profile.word_order_of(p))):
+        sf = 0
+        if p.scale_sf is not None:
+            sp = self.profile.point(p.scale_sf)
+            sf = _i16(self.regs[self.profile.fc_of(sp)].get(self.profile.protocol_address(sp.address), 0))
+        for i, r in enumerate(encode_point(p, value, self.profile.word_order_of(p), sf)):
             self.regs[fc][base + i] = r
 
     def _init_registers(self) -> None:
@@ -110,6 +118,8 @@ class SimInverter:
             "slave_address": self.slave_id,
             "serial_number": f"SIM{self.slave_id:03d}{stable_seed(self.name) % 100000:05d}",
             "part_number": "SIM",
+            "x_manufacturer": prof.meta.vendor,
+            "x_model": prof.meta.models[0] if prof.meta.models else "",
         }
         for p in prof.points:
             if p.name in statics:
@@ -194,6 +204,7 @@ class SimInverter:
             "temp_inverter_c": amb + 25 * ac / self.nominal_w,
             "temp_booster_c": amb + 30 * ac / self.nominal_w,
             "iso_resistance_mohm": self.iso,
+            "dc_power_w": dc_total,
             "heartbeat": int((now - self.start).total_seconds()) & 0xFFFF,
         }
         for ch, share in ((1, self.dc_split), (2, 1 - self.dc_split)):
@@ -262,7 +273,19 @@ class SimInverter:
 
     def _on_write(self, plc: int, v: int, now: datetime) -> None:
         c = self.profile.sim.control
-        if plc == c.mode:
+        if c.limit_pct is not None and plc in (c.limit_pct, c.limit_enable, c.revert_s):
+            if self._reg(c.limit_enable, 1) == 1:
+                pct = self._reg(c.limit_pct) * 10.0 ** _i16(self._reg(c.limit_sf, 0))
+                self.cmd_mode = "dynamic" if self._reg(c.revert_s, 0) > 0 else "permanent"
+                self.cmd_pct, self.cmd_t = max(0.0, min(100.0, pct)), now
+            else:
+                self.cmd_mode, self.cmd_pct = "none", 100.0
+        elif c.connect is not None and plc == c.connect:
+            if v == 0:
+                self.condition = "remote_off"
+            elif self.condition == "remote_off":
+                self.condition = "fault" if self.alarm_code is not None else "running"
+        elif plc == c.mode:
             if v == 1:
                 self.cmd_mode, self.cmd_pct = "permanent", self._pct(self._reg(c.permanent_power, 100))
             else:
@@ -295,8 +318,8 @@ class SimInverter:
     def target_pct(self, t: datetime) -> float:
         c = self.profile.sim.control
         if self.cmd_mode == "dynamic":
-            timeout_min = self._reg(c.dynamic_timeout_min, 0)
-            if timeout_min > 0 and (t - self.cmd_t).total_seconds() > timeout_min * 60:
+            timeout_s = self._reg(c.revert_s, 0) if c.revert_s is not None else self._reg(c.dynamic_timeout_min, 0) * 60
+            if timeout_s > 0 and (t - self.cmd_t).total_seconds() > timeout_s:
                 return 100.0  # keepalive missed: inverter falls back to full power (D-007)
             return self.cmd_pct
         if self.cmd_mode == "permanent":
