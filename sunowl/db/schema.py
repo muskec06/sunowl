@@ -57,6 +57,7 @@ class SiteRow(Base):
     installed_kw: Mapped[float] = mapped_column(Float)
     curtail_mode: Mapped[str] = mapped_column(String(16), default="dynamic")
     active: Mapped[bool] = mapped_column(Boolean, default=True)
+    auto_curtail: Mapped[bool] = mapped_column(Boolean, default=False)  # scheduler may write (Faz 6, admin)
 
 
 class GatewayRow(Base):
@@ -244,6 +245,20 @@ class PriceRow(Base):
     price: Mapped[float] = mapped_column(Float)  # TRY/MWh
     source: Mapped[str] = mapped_column(String(16))
     fetched_at: Mapped[datetime] = mapped_column(TS)
+
+
+class CurtailRuleRow(Base):
+    """Automatic curtailment rule (Faz 6/03b): ``kind`` schedule | price, ``spec`` = ScheduleRule / PriceRule JSON."""
+
+    __tablename__ = "curtail_rules"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    org_id: Mapped[str] = mapped_column(String(32), index=True)
+    kind: Mapped[str] = mapped_column(String(16))
+    name: Mapped[str] = mapped_column(String(64))
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    spec: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    updated_at: Mapped[datetime] = mapped_column(TS)
+    updated_by: Mapped[str] = mapped_column(String(254))
 
 
 class CommandRow(Base):

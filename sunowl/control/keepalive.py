@@ -100,6 +100,7 @@ class TickResult:
     refreshed: int = 0
     failed: int = 0
     warned: int = 0
+    lapsed: int = 0
 
 
 class KeepAlive:
@@ -135,6 +136,7 @@ class KeepAlive:
         async with self.sessions() as s, s.begin():
             policy = await load_policy(s, self.org_id)
             t = self.now()
+            out.lapsed = await self._lapse(s, t)
             due = await s.execute(
                 select(CurtailmentRow, DeviceRow, GatewayRow.code)
                 .join(DeviceRow, DeviceRow.id == CurtailmentRow.device_id)
@@ -194,6 +196,34 @@ class KeepAlive:
                     )
             out.warned = await self._forgotten(s, t, policy.permanent_reminder_h)
         return out
+
+    async def _lapse(self, s: AsyncSession, t: datetime) -> int:
+        """Dynamic limits past their ``until`` (e.g. a scheduler lease that was not extended) are no longer
+        refreshed: the row is dropped and the inverter returns to 100 % by itself after its timeout (D-062)."""
+        rows = list(
+            await s.scalars(
+                select(CurtailmentRow).where(
+                    CurtailmentRow.org_id == self.org_id,
+                    CurtailmentRow.mode == "dynamic",
+                    CurtailmentRow.until.is_not(None),
+                    CurtailmentRow.until <= t,
+                )
+            )
+        )
+        for c in rows:
+            s.add(
+                AuditRow(
+                    org_id=self.org_id,
+                    actor="system",
+                    action="keepalive.lapsed",
+                    target=f"device:{c.device_id}",
+                    data={"command_id": c.command_id, "pct": c.pct, "until": c.until.isoformat() if c.until else None},
+                )
+            )
+            await s.delete(c)
+        if rows:
+            await s.flush()
+        return len(rows)
 
     async def _forgotten(self, s: AsyncSession, t: datetime, reminder_h: int) -> int:
         rows = await s.execute(

@@ -291,6 +291,39 @@ def notify(
     asyncio.run(run())
 
 
+@app.command()
+def schedule(
+    config: Path = typer.Option(Path("data/fleet.yaml"), help="Fleet config path"),
+    url: str | None = typer.Option(None, help="DB URL override"),
+    period: float = typer.Option(60.0, help="Plan check period (s)"),
+    lease: float = typer.Option(300.0, help="Limit lease (s): limits lapse this long after the scheduler stops"),
+) -> None:
+    """Automatic curtailment: write the rule plan to the command table (sites with auto mode on)."""
+    import asyncio
+    import logging
+    import signal
+
+    from sunowl.core.fleet import load_fleet
+    from sunowl.curtail.scheduler import Scheduler
+    from sunowl.db.engine import database_url, make_engine, session_factory
+
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    fleet = load_fleet(config)
+
+    async def run() -> None:
+        eng = make_engine(database_url(url))
+        stop = asyncio.Event()
+        loop = asyncio.get_running_loop()
+        for sig in (signal.SIGINT, signal.SIGTERM):
+            loop.add_signal_handler(sig, stop.set)
+        try:
+            await Scheduler(fleet, session_factory(eng), lease_s=lease).run(stop, period)
+        finally:
+            await eng.dispose()
+
+    asyncio.run(run())
+
+
 prices_app = typer.Typer(help="Market prices (PTF).")
 app.add_typer(prices_app, name="prices")
 
