@@ -127,6 +127,7 @@ class Executor:
         devices: Iterable[DeviceRef],
         *,
         gateway_slaves: Mapping[str, set[int]] | None = None,
+        verify_ceiling: bool = True,
     ) -> dict[int, DeviceResult]:
         """Run one command on ``devices``; gateways in parallel, per-device result.
 
@@ -143,7 +144,7 @@ class Executor:
             else:
                 by_gw.setdefault(d.gateway, []).append(d)
         jobs = [
-            self._gateway(gw, devs, cmd_type, params, mode, (gateway_slaves or {}).get(gw))
+            self._gateway(gw, devs, cmd_type, params, mode, (gateway_slaves or {}).get(gw), verify_ceiling)
             for gw, devs in by_gw.items()
         ]
         for part in await asyncio.gather(*jobs):
@@ -158,13 +159,15 @@ class Executor:
         params: Mapping[str, Any],
         mode: str | None,
         all_slaves: set[int] | None,
+        verify_ceiling: bool = True,
     ) -> dict[int, DeviceResult]:
         worker = self.workers[gw]
         plans: dict[int, Plan] = {}
         results: dict[int, DeviceResult] = {}
         for d in devs:
             try:
-                plans[d.device_id] = plan_for(self.profiles[d.profile], cmd_type, params, mode)
+                plan = plan_for(self.profiles[d.profile], cmd_type, params, mode)
+                plans[d.device_id] = plan if verify_ceiling else Plan(plan.variant, plan.params, None)
             except PlanError as e:
                 results[d.device_id] = DeviceResult(error=str(e))
         todo = [d for d in devs if d.device_id in plans]

@@ -10,6 +10,8 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import logging
+from collections.abc import Callable
+from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy import select
@@ -17,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from sunowl.control.commands import CommandType, Status
 from sunowl.control.executor import DeviceRef, DeviceResult, Executor
+from sunowl.control.keepalive import ControlGate, record
 from sunowl.control.service import advance, expire_due
 from sunowl.db.engine import make_engine, session_factory
 from sunowl.db.notify import Listener
@@ -66,7 +69,15 @@ def final_status(results: dict[int, DeviceResult]) -> Status:
 
 class CommandRunner:
     def __init__(
-        self, url: str, org_id: str, executor: Executor, *, poll_s: float = 5.0, engine: AsyncEngine | None = None
+        self,
+        url: str,
+        org_id: str,
+        executor: Executor,
+        *,
+        poll_s: float = 5.0,
+        engine: AsyncEngine | None = None,
+        gate: ControlGate | None = None,
+        now: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
         self.url = url
         self.org_id = org_id
@@ -77,6 +88,12 @@ class CommandRunner:
         self._wake = asyncio.Event()
         self._listener = Listener(url, NOTIFY_CHANNEL, self._on_notify)
         self.executed = 0
+        self.gate = gate or ControlGate()
+        self.now = now  # clock for active curtailment times (keepalive uses the same one)
+
+    @property
+    def sessions(self) -> async_sessionmaker[AsyncSession]:
+        return self._sessions
 
     def _on_notify(self, *_: object) -> None:
         self._wake.set()
@@ -132,24 +149,33 @@ class CommandRunner:
                 return
             await advance(s, cmd, Status.SENT, data={"devices": len(refs)})
             cmd_type, params, mode = CommandType(cmd.cmd_type), dict(cmd.params or {}), cmd.mode
-        try:
-            results = await self.executor.execute(cmd_type, params, mode, refs, gateway_slaves=slaves)
-            error = None
-        except Exception as e:  # never leave a command in 'sent'
-            log.exception("command %s", cmd_id)
-            results, error = {}, f"{type(e).__name__}: {e}"
-        status = final_status(results)
-        ok = sum(r.ok for r in results.values())
-        async with self._sessions() as s, s.begin():
-            cmd = await s.get(CommandRow, cmd_id)
-            assert cmd is not None
-            cmd.attempts = max((r.attempts for r in results.values()), default=0)
-            cmd.result = {
-                "ok": ok,
-                "failed": len(results) - ok,
-                "devices": {str(k): v.to_json() for k, v in sorted(results.items())},
-                **({"error": error} if error else {}),
-            }
-            await advance(s, cmd, status, data={"ok": ok, "failed": len(results) - ok})
+        async with self.gate.claim(r.device_id for r in refs):
+            try:
+                results = await self.executor.execute(cmd_type, params, mode, refs, gateway_slaves=slaves)
+                error = None
+            except Exception as e:  # never leave a command in 'sent'
+                log.exception("command %s", cmd_id)
+                results, error = {}, f"{type(e).__name__}: {e}"
+            status = final_status(results)
+            ok = sum(r.ok for r in results.values())
+            async with self._sessions() as s, s.begin():
+                cmd = await s.get(CommandRow, cmd_id)
+                assert cmd is not None
+                await record(s, cmd, results, self.now())
+                await self._finish(s, cmd, results, status, error)
         self.executed += 1
         log.info("command %s: %s (%d/%d)", cmd_id, status.value, ok, len(results))
+
+    @staticmethod
+    async def _finish(
+        s: AsyncSession, cmd: CommandRow, results: dict[int, DeviceResult], status: Status, error: str | None
+    ) -> None:
+        ok = sum(r.ok for r in results.values())
+        cmd.attempts = max((r.attempts for r in results.values()), default=0)
+        cmd.result = {
+            "ok": ok,
+            "failed": len(results) - ok,
+            "devices": {str(k): v.to_json() for k, v in sorted(results.items())},
+            **({"error": error} if error else {}),
+        }
+        await advance(s, cmd, status, data={"ok": ok, "failed": len(results) - ok})

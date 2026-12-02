@@ -7,7 +7,7 @@ Every transition is recorded in audit_log by sunowl.control.service.
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from typing import Any, Literal
 
@@ -91,6 +91,7 @@ class CommandRequest(BaseModel):
     target: Target
     pct: float | None = Field(default=None, ge=0, le=100)  # set_power only
     mode: CurtailMode | None = None  # set_power only; default from site config (D-007)
+    until: datetime | None = None  # set_power only: planned end (permanent limits are flagged after it)
     reason: str = Field(default="", max_length=500)
 
     @model_validator(mode="after")
@@ -98,14 +99,18 @@ class CommandRequest(BaseModel):
         if self.cmd_type is CommandType.SET_POWER:
             if self.pct is None:
                 raise ValueError("set_power için pct (0–100) gerekli")
-        elif self.pct is not None or self.mode is not None:
-            raise ValueError(f"{self.cmd_type} pct/mode almaz")
+        elif self.pct is not None or self.mode is not None or self.until is not None:
+            raise ValueError(f"{self.cmd_type} pct/mode/until almaz")
+        if self.until is not None and self.until.tzinfo is None:
+            raise ValueError("until saat dilimi içermeli")
         return self
 
     def params(self) -> dict[str, Any]:
         out: dict[str, Any] = {}
         if self.pct is not None:
             out["pct"] = self.pct
+        if self.until is not None:
+            out["until"] = self.until.astimezone(UTC).isoformat()
         if self.reason:
             out["reason"] = self.reason
         return out

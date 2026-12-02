@@ -228,6 +228,24 @@ class CommandRow(Base):
     updated_at: Mapped[datetime] = mapped_column(TS, server_default=func.now())
 
 
+class CurtailmentRow(Base):
+    """Active power limit per device (Faz 4/03): dynamic rows are kept alive, permanent rows are watched."""
+
+    __tablename__ = "active_curtailments"
+    device_id: Mapped[int] = mapped_column(ForeignKey("devices.id", ondelete="CASCADE"), primary_key=True)
+    org_id: Mapped[str] = mapped_column(String(32), index=True)
+    site_id: Mapped[int] = mapped_column(ForeignKey("sites.id", ondelete="CASCADE"))
+    command_id: Mapped[int | None] = mapped_column(ForeignKey("commands.id", ondelete="SET NULL"))
+    mode: Mapped[str] = mapped_column(String(16))  # dynamic | permanent
+    pct: Mapped[float] = mapped_column(Float)
+    set_at: Mapped[datetime] = mapped_column(TS)
+    refreshed_at: Mapped[datetime] = mapped_column(TS)
+    until: Mapped[datetime | None] = mapped_column(TS)  # planned end (permanent: 'forgotten' warning after it)
+    failures: Mapped[int] = mapped_column(Integer, default=0)  # consecutive keepalive failures
+    last_error: Mapped[str | None] = mapped_column(Text)
+    warned_at: Mapped[datetime | None] = mapped_column(TS)
+
+
 class AuditRow(Base):
     __tablename__ = "audit_log"
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)

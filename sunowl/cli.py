@@ -151,11 +151,15 @@ def collect(
         wq: asyncio.Queue[Reading] = asyncio.Queue()
         wtask = asyncio.create_task(writer.run(wq)) if writer else None
         runner = None
+        ktask: asyncio.Task[None] | None = None
         if db and commands:
             from sunowl.control.executor import Executor
+            from sunowl.control.keepalive import KeepAlive
             from sunowl.control.runner import CommandRunner
 
             runner = CommandRunner(database_url(url), fleet.org.id, Executor(col.workers, profiles))
+            keepalive = KeepAlive(runner.sessions, fleet.org.id, runner.executor, gate=runner.gate)
+            ktask = asyncio.create_task(keepalive.run())
         rtask = asyncio.create_task(runner.run()) if runner else None
         n = 0
         loop = asyncio.get_running_loop()
@@ -192,10 +196,12 @@ def collect(
                             f"db: {'up' if st.db_up else 'DOWN'} written {st.written} buffered {writer.buffered()}"
                         )
         finally:
-            if rtask is not None and runner is not None:
-                rtask.cancel()
-                with contextlib.suppress(asyncio.CancelledError):
-                    await rtask
+            for task in (ktask, rtask):
+                if task is not None:
+                    task.cancel()
+                    with contextlib.suppress(asyncio.CancelledError):
+                        await task
+            if runner is not None:
                 await runner.close()
             await col.stop()
             if wtask is not None:
