@@ -13,8 +13,10 @@ import contextlib
 import itertools
 import logging
 import time
+from collections import deque
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from enum import IntEnum, StrEnum
 
 from sunowl.core.models import Gateway, GatewayProtocol
@@ -49,6 +51,7 @@ class DeviceHealth:
     status: DeviceStatus = DeviceStatus.UNKNOWN
     consecutive_failures: int = 0
     last_ok: float | None = None
+    last_ok_at: datetime | None = None  # wall clock (UTC)
     next_probe: float = 0.0
     requests: int = 0
     failures: int = 0
@@ -61,6 +64,9 @@ class GatewayStats:
     connect_failures: int = 0
     requests: int = 0
     max_in_flight: int = 0
+    last_ok_at: datetime | None = None
+    latencies_s: deque[float] = field(default_factory=lambda: deque[float](maxlen=500))
+    results: deque[bool] = field(default_factory=lambda: deque[bool](maxlen=500))  # True = answered OK
 
 
 @dataclass(order=True)
@@ -206,6 +212,7 @@ class GatewayWorker:
         self.stats.max_in_flight = max(self.stats.max_in_flight, self._in_flight)
         self.stats.requests += 1
         h.requests += 1
+        t0 = time.perf_counter()
         try:
             if req.values is None:
                 result = await t.read(req.slave, req.fc, req.address, req.count)
@@ -213,12 +220,14 @@ class GatewayWorker:
                 await t.write(req.slave, req.address, req.values)
                 result = []
         except ModbusException as e:
+            self.stats.results.append(False)
             if e.no_response:
                 self._device_failed(req.slave, h)
             else:
                 self._device_ok(h)  # device answered (with an error)
             raise
         except TransportError:
+            self.stats.results.append(False)
             if t.connected:
                 self._device_failed(req.slave, h)  # timeout: slave silent, line still up
             else:
@@ -227,6 +236,9 @@ class GatewayWorker:
             raise
         finally:
             self._in_flight -= 1
+        self.stats.latencies_s.append(time.perf_counter() - t0)
+        self.stats.results.append(True)
+        self.stats.last_ok_at = datetime.now(UTC)
         self._device_ok(h)
         return result
 
@@ -234,6 +246,7 @@ class GatewayWorker:
         h.status = DeviceStatus.ONLINE
         h.consecutive_failures = 0
         h.last_ok = self._now()
+        h.last_ok_at = datetime.now(UTC)
 
     def _device_failed(self, slave: int, h: DeviceHealth) -> None:
         h.failures += 1

@@ -112,18 +112,27 @@ def import_legacy_cmd(
     typer.echo(f"{out}: {len(res.fleet.sites)} saha, {res.fleet.device_count()} cihaz, {len(res.warnings)} uyarı")
 
 
-@app.command()
+collect_app = typer.Typer(help="Collector: read gateways, write measurements, track comm health.")
+app.add_typer(collect_app, name="collect")
+
+
+@collect_app.callback(invoke_without_command=True)
 def collect(
+    ctx: typer.Context,
     config: Path = typer.Option(Path("data/fleet.yaml"), help="Fleet config path"),
     report_every: float = typer.Option(30.0, help="Print round stats every N seconds"),
     db: bool = typer.Option(True, help="Write measurements to the database ($SUNOWL_DATABASE_URL)"),
     url: str | None = typer.Option(None, help="DB URL override"),
     spool_dir: Path = typer.Option(Path("data/spool"), help="Disk buffer while the DB is down"),
+    health_every: float = typer.Option(5.0, help="Comm health check period (s)"),
 ) -> None:
-    """Run the collector (reads gateways, writes measurements)."""
+    """Run the collector (reads gateways, writes measurements and comm health)."""
+    if ctx.invoked_subcommand is not None:
+        return
     import asyncio
     import logging
 
+    from sunowl.collector.health import HealthMonitor
     from sunowl.collector.poller import Reading
     from sunowl.collector.service import Collector
     from sunowl.core.fleet import load_fleet
@@ -133,20 +142,21 @@ def collect(
     fleet = load_fleet(config)
 
     async def run() -> None:
+        from sunowl.db.engine import database_url
+        from sunowl.db.health_store import HealthStore
+        from sunowl.db.writer import MeasurementWriter
+
         col = Collector(fleet, load_profiles())
         col.start()
-        writer = None
+        monitor = HealthMonitor(col.workers, col.pollers)
+        writer = MeasurementWriter(database_url(url), fleet.org.id, spool_dir=spool_dir) if db else None
+        store = HealthStore(database_url(url), fleet.org.id) if db else None
         wq: asyncio.Queue[Reading] = asyncio.Queue()
-        wtask: asyncio.Task[None] | None = None
-        if db:
-            from sunowl.db.engine import database_url
-            from sunowl.db.writer import MeasurementWriter
-
-            writer = MeasurementWriter(database_url(url), fleet.org.id, spool_dir=spool_dir)
-            wtask = asyncio.create_task(writer.run(wq))
+        wtask = asyncio.create_task(writer.run(wq)) if writer else None
         n = 0
         loop = asyncio.get_running_loop()
         next_report = loop.time() + report_every
+        next_health = loop.time() + health_every
         try:
             while True:
                 try:
@@ -156,6 +166,13 @@ def collect(
                         wq.put_nowait(reading)
                 except TimeoutError:
                     pass
+                if loop.time() >= next_health:
+                    next_health += health_every
+                    events = monitor.check()
+                    for e in events:
+                        logging.getLogger("sunowl.health").warning(e.message)
+                    if store is not None:
+                        await store.save(monitor.snapshot, events, monitor.devices)
                 if loop.time() >= next_report:
                     next_report += report_every
                     for code, p in col.pollers.items():
@@ -172,16 +189,33 @@ def collect(
                         )
         finally:
             await col.stop()
-            if writer is not None and wtask is not None:
+            if wtask is not None:
                 wtask.cancel()
                 with contextlib.suppress(asyncio.CancelledError):
                     await wtask
+            if writer is not None:
                 while not wq.empty():
                     writer.add(wq.get_nowait())
                 await writer.close()
+            if store is not None:
+                await store.close()
 
     with contextlib.suppress(KeyboardInterrupt):
         asyncio.run(run())
+
+
+@collect_app.command("status")
+def collect_status(
+    url: str | None = typer.Option(None, help="DB URL override"),
+    org: str | None = typer.Option(None, help="Org id (default: all)"),
+) -> None:
+    """One-screen communication summary from the database."""
+    import asyncio
+
+    from sunowl.db.engine import database_url
+    from sunowl.db.status import format_status, load_status
+
+    typer.echo(format_status(asyncio.run(load_status(database_url(url), org))))
 
 
 @app.command()

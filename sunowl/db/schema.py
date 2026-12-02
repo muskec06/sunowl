@@ -164,6 +164,25 @@ class DeviceStatusRow(Base):
     updated_at: Mapped[datetime] = mapped_column(TS, server_default=func.now())
 
 
+class GatewayHealthRow(Base):
+    """Latest communication health per gateway (overwritten by the collector)."""
+
+    __tablename__ = "gateway_health"
+    gateway_id: Mapped[int] = mapped_column(ForeignKey("gateways.id", ondelete="CASCADE"), primary_key=True)
+    org_id: Mapped[str] = mapped_column(String(32), index=True)
+    ts: Mapped[datetime] = mapped_column(TS)
+    connected: Mapped[bool] = mapped_column(Boolean)
+    p50_ms: Mapped[float | None] = mapped_column(Float)
+    p95_ms: Mapped[float | None] = mapped_column(Float)
+    error_rate: Mapped[float] = mapped_column(Float, default=0.0)
+    fast_round_s: Mapped[float | None] = mapped_column(Float)
+    last_ok_at: Mapped[datetime | None] = mapped_column(TS)
+    devices_online: Mapped[int] = mapped_column(Integer, default=0)
+    devices_offline: Mapped[int] = mapped_column(Integer, default=0)
+    devices_unknown: Mapped[int] = mapped_column(Integer, default=0)
+    requests: Mapped[int] = mapped_column(BigInteger, default=0)
+
+
 class EventRow(Base):
     __tablename__ = "events"
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)

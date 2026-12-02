@@ -36,12 +36,9 @@ INSERT INTO device_status AS s
   (device_id, org_id, status, last_seen, consecutive_failures, last_values, static_info, updated_at)
 VALUES ($1, $2, $3::text, CASE WHEN $3::text = 'online' THEN $4::timestamptz END, $5, $6::jsonb, $7::jsonb, now())
 ON CONFLICT (device_id) DO UPDATE SET
-  status = CASE WHEN EXCLUDED.status = 'online' THEN 'online'
-                WHEN s.consecutive_failures + EXCLUDED.consecutive_failures >= 3 THEN 'offline'
-                ELSE s.status END,
+  status = CASE WHEN EXCLUDED.status = 'online' THEN 'online' ELSE s.status END,
   last_seen = GREATEST(s.last_seen, EXCLUDED.last_seen),
-  consecutive_failures = CASE WHEN EXCLUDED.status = 'online' THEN 0
-                              ELSE s.consecutive_failures + EXCLUDED.consecutive_failures END,
+  consecutive_failures = CASE WHEN EXCLUDED.status = 'online' THEN 0 ELSE s.consecutive_failures END,
   last_values = COALESCE(s.last_values, '{}'::jsonb) || COALESCE(EXCLUDED.last_values, '{}'::jsonb),
   static_info = COALESCE(s.static_info, '{}'::jsonb) || COALESCE(EXCLUDED.static_info, '{}'::jsonb),
   updated_at = now()
@@ -227,13 +224,10 @@ class MeasurementWriter:
                 continue
             ts = datetime.fromisoformat(r["ts"])
             vals: dict[str, Any] = r["values"]
-            st = status.setdefault(dev, {"ts": ts, "values": {}, "static": {}, "ok": False, "fail": 0})
+            st = status.setdefault(dev, {"ts": ts, "values": {}, "static": {}, "ok": False})
             st["ts"] = max(st["ts"], ts)
-            if vals:
+            if vals:  # device answered; offline/online transitions come from worker health (HealthStore)
                 st["ok"] = True
-                st["fail"] = 0
-            elif r["errors"]:
-                st["fail"] += 1
             if r["group"] == str(Group.STATIC):
                 st["static"].update(vals)
                 continue
@@ -268,7 +262,7 @@ class MeasurementWriter:
                             self.org_id,
                             "online" if st["ok"] else "unknown",
                             st["ts"],
-                            st["fail"],
+                            0,
                             json.dumps(st["values"]) if st["values"] else None,
                             json.dumps(st["static"]) if st["static"] else None,
                         )
