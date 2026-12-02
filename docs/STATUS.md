@@ -4,8 +4,8 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-3/06-faz3-kapisi
-**Rapor sayacı:** 1/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Sıradaki adım:** faz-4/01
+**Rapor sayacı:** 2/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** [2026-12-02-faz-3-ara](reports/2026-12-02-faz-3-ara.md)
 **Tamamlanan fazlar:** Faz 0 (6b028fe), Faz 1 (8a5e60f), Faz 2 (6cc03c2)
 
@@ -34,7 +34,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | [03-saha-ekrani](steps/faz-3/03-saha-ekrani.md) | tamam | bac568e |
 | [04-inverter-ekrani](steps/faz-3/04-inverter-ekrani.md) | tamam | 1419c75 |
 | [05-grafikler](steps/faz-3/05-grafikler.md) | tamam | 1a6a353 |
-| [06-faz3-kapisi](steps/faz-3/06-faz3-kapisi.md) | bekliyor | |
+| [06-faz3-kapisi](steps/faz-3/06-faz3-kapisi.md) | tamam | c7a1ae9 |
 
 Durum değerleri: bekliyor · yarım · tamam · atlandı
 
@@ -43,6 +43,13 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı
 (henüz yok)
 
 ## Son devir notları (en fazla 3; eskiler docs/history/<faz>.md'ye)
+
+### faz-3/06-faz3-kapisi — tamam (c7a1ae9)
+- Ne var: scripts/gate_faz3.py (süreçleri başlatır, duman + Lighthouse), apps/web/e2e/smoke.cjs, evals/faz3_gate.json, docs/screens/01–07*.png; router'da tembel yüklenen Site/Inverter/Charts sayfaları
+- Sonuç: duman testi 6/6 adım hatasız; FCP giriş 88 ms, filo 52 ms; Lighthouse mobil 93 (FCP 1,52 sn), masaüstü 100
+- Sonraki adımın kullanacağı: komut uçları için /devices/{id}/setpoint (hedef=commands), InverterPage setpoint paneli
+- Çalıştır: uv run python scripts/gate_faz3.py --json evals/faz3_gate.json
+- Karar: D-047
 
 ### faz-3/05-grafikler — tamam (1a6a353)
 - Ne var: web src/history (ChartsPage + parseSearch, csv.toCsv/downloadText, types), components/time (zonedMidnight, rangeFor, shiftDate, localDate), /charts rotası (validateSearch), menüde "Grafikler", inverter ekranında grafik bağlantısı
@@ -56,10 +63,3 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı
 - Çalıştır: sim + collect + api + pnpm dev → /devices/<id>
 - Karar: D-045
 - Açık/sorun: ABB profilinde normalize active_power_limit_pct yok → "Gerçekleşen" şimdilik "—" (Faz 4)
-
-### faz-3/03-saha-ekrani — tamam (bac568e)
-- Ne var: API /sites/{id}/gateways (GatewayHealthOut), /sites/{id}/power (SitePowerOut); web src/site (SitePage, Heatmap, heatmap.buildHeatmap/median/pctColor, GatewayPanel, PowerChart, hooks), charts/EChart.tsx (tree-shaken echarts), components/time.startOfDay (DST güvenli)
-- Sonraki adımın kullanacağı: `/devices/$deviceId` rotası (yer tutucu), `<EChart option label>`, testlerde `vi.mock("../charts/EChart")`
-- Çalıştır: sim (--control-port ile underperform enjekte) + collect + api + pnpm dev → /sites/1
-- Karar: D-044
-- Açık/sorun: sim bulut gölgesi string bazlı olduğundan bulutlu anda çok sapan çıkabiliyor (liste 8 ile sınırlı)
