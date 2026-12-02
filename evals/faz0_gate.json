@@ -1,0 +1,10 @@
+{
+  "devices": 350,
+  "ok": 350,
+  "failures": [],
+  "values_compared": 5250,
+  "elapsed_s": 5.93,
+  "requests": 1400,
+  "max_concurrent_per_gateway": 1,
+  "passed": true
+}
