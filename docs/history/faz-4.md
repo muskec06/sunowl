@@ -26,3 +26,30 @@
 - Sonraki adımın kullanacağı: CommandOut (status, result.devices[id].ok/error/readback/power_w), PreviewOut (devices, nominal_kw, limit_kw, needs_approval, mode), CurtailmentOut
 - Çalıştır: uv run pytest -q tests/test_api_commands.py
 - Karar: D-051; adım 04 → 04a/04b bölündü; ara rapor 2026-12-02-faz-4-ara
+
+### faz-4/05-audit — tamam (a039625)
+- Ne var: göç 0006 (audit_log tetikleyicileri, ix_audit_log_org_ts), sunowl/db/audit.audit(), api/audit.py (GET /audit?actor&action&target&from&to&limit&before_id, GET /audit.csv), giriş/rol/kullanıcı olayları; web src/audit/AuditPage.tsx (/audit, yalnız admin menüsü)
+- Sonraki adımın kullanacağı: kapıda komut zinciri audit'te `target=command:<id>` ile doğrulanır
+- Çalıştır: uv run pytest -q tests/test_audit.py
+- Karar: D-053
+- Açık/sorun: çıkış (logout) ve token yenileme kaydedilmiyor
+
+### faz-4/04b-kontrol-ui — tamam (9319b1f)
+- Ne var: apps/web/src/control/ControlPage.tsx (NewCommand, Tracker, Pending, Curtailments, History), control/api.ts (useCommands, useCommand, usePreview, useCommandAction, PRESETS, FINAL); /control rotası + menü; i18n control.*
+- Sonraki adımın kullanacağı: komut geçmişi listesi (GET /commands) audit ekranına bağlanabilir; Tracker cihaz sonucu result.devices
+- Çalıştır: cd apps/web && pnpm exec vitest run src/control
+- Karar: D-052
+- Açık/sorun: "until" (planlanan bitiş) alanı UI'da yok; canlı ilerleme WS değil yoklama
+
+
+## Faz 4 — Güvenli kontrol
+
+| Adım | Durum | Commit |
+| --- | --- | --- |
+| [01-komut-modeli](../steps/faz-4/01-komut-modeli.md) | tamam | 3a734fa |
+| [02-yurutucu](../steps/faz-4/02-yurutucu.md) | tamam | 2b865ce |
+| [03-keepalive](../steps/faz-4/03-keepalive.md) | tamam | 11fac25 |
+| [04a-kontrol-api](../steps/faz-4/04a-kontrol-api.md) | tamam | f379fd4 |
+| [04b-kontrol-ui](../steps/faz-4/04b-kontrol-ui.md) | tamam | 9319b1f |
+| [05-audit](../steps/faz-4/05-audit.md) | tamam | a039625 |
+| [06-faz4-kapisi](../steps/faz-4/06-faz4-kapisi.md) | tamam | c6d9ae9 |
