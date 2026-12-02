@@ -4,8 +4,8 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-6/03a-fiyat-kurallari
-**Rapor sayacı:** 2/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Sıradaki adım:** faz-6/03b-scheduler
+**Rapor sayacı:** 3/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** [2026-12-02-faz-5-faz-sonu](reports/2026-12-02-faz-5-faz-sonu.md)
 **Tamamlanan fazlar:** Faz 0 (6b028fe), Faz 1 (8a5e60f), Faz 2 (6cc03c2), Faz 3 (c7a1ae9), Faz 4 (c6d9ae9), Faz 5 (03e7e73)
 
@@ -32,7 +32,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | [01a-fiyat-altyapisi](steps/faz-6/01a-fiyat-altyapisi.md) | tamam | 2be5141 |
 | [01b-epias-ptf](steps/faz-6/01b-epias-ptf.md) | ertelendi (EPİAŞ hesabı) | |
 | [02-zaman-plani](steps/faz-6/02-zaman-plani.md) | tamam | a9387d7 |
-| [03a-fiyat-kurallari](steps/faz-6/03a-fiyat-kurallari.md) | bekliyor | |
+| [03a-fiyat-kurallari](steps/faz-6/03a-fiyat-kurallari.md) | tamam | da4fc9a |
 | [03b-scheduler](steps/faz-6/03b-scheduler.md) | bekliyor | |
 | [04-plan-ekrani](steps/faz-6/04-plan-ekrani.md) | bekliyor | |
 | [05-kuru-calistirma](steps/faz-6/05-kuru-calistirma.md) | bekliyor | |
@@ -45,6 +45,13 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı · ertelendi
 (henüz yok)
 
 ## Son devir notları (en fazla 3; eskiler docs/history/<faz>.md'ye)
+
+### 03a-fiyat-kurallari — tamam (da4fc9a)
+- Ne var: sunowl/curtail/price_rules.py (PriceRule, Tier, TierLevel, tier_series, price_windows); schedule.build_plan(..., extra=windows), Leveled protokolü
+- Sonraki adımın kullanacağı: build_plan(fleet, schedule_rules, start, end, holidays, extra=price_windows(price_rules, [(ts, price)])) ; load_prices (prices/store.py)
+- Çalıştır: uv run pytest -q tests/test_price_rules.py tests/test_schedule.py
+- Karar: D-061
+- Açık/sorun: 03 iki parçaya bölündü (03a saf mantık, 03b saklama + scheduler süreci)
 
 ### 02-zaman-plani — tamam (a9387d7)
 - Ne var: sunowl/curtail/schedule.py (ScheduleRule.active_day/window/matches/setpoint, build_plan, Segment, setpoint_at)
