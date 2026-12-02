@@ -4,8 +4,8 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-0/02-alan-modeli
-**Rapor sayacı:** 1/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Sıradaki adım:** faz-0/03-cihaz-profili
+**Rapor sayacı:** 2/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** yok
 **Tamamlanan fazlar:** yok
 
@@ -30,7 +30,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | Adım | Durum | Commit |
 | --- | --- | --- |
 | [01-iskelet](steps/faz-0/01-iskelet.md) | tamam | 1652337 |
-| [02-alan-modeli](steps/faz-0/02-alan-modeli.md) | bekliyor | |
+| [02-alan-modeli](steps/faz-0/02-alan-modeli.md) | tamam | a6bf03f |
 | [03-cihaz-profili](steps/faz-0/03-cihaz-profili.md) | bekliyor | |
 | [04-abb-trio-profil](steps/faz-0/04-abb-trio-profil.md) | bekliyor | |
 | [05a-simulator-okuma](steps/faz-0/05a-simulator-okuma.md) | bekliyor | |
@@ -45,6 +45,12 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı
 (henüz yok)
 
 ## Son devir notları (en fazla 3; eskiler docs/history/faz-0.md'ye)
+
+### faz-0/02-alan-modeli — tamam (a6bf03f)
+- Ne var: sunowl/core/models.py (Fleet, Org, Site, Gateway, Device, Presets, CurtailMode, GatewayProtocol; frozen, extra=forbid), sunowl/core/fleet.py (load_fleet, parse_fleet, FleetConfigError, sim_fleet, dump_fleet)
+- Sonraki adımın kullanacağı: `load_fleet(path, known_profiles=None)` — None ise sunowl/drivers/profiles/*.yaml adları; örnek filo profil adı `abb_trio` (04'te bu adla dosya)
+- Çalıştır: uv run pytest -q tests/test_fleet.py
+- Karar: sim filosu GES0n → 127.0.0.1:15020+n; examples/fleet.example.yaml sim_fleet() çıktısıyla test ile eşit tutulur
 
 ### faz-0/01-iskelet — tamam (1652337)
 - Ne var: pyproject.toml (uv, py3.12), sunowl/ + 10 alt paket, sunowl/cli.py (typer: sim/collect/api/bench 'henüz yok'), scripts/setup.sh (PG16 + sunowl_test), scripts/check.sh, CI, Dockerfile, deploy/docker-compose.yml
