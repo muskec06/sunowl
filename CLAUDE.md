@@ -113,4 +113,5 @@ Bağlam dolmak üzereyse veya çözülemeyen bir sorun varsa durmadan önce:
   İngilizce de), STATUS, devir notları, kararlar ve raporlar Türkçe.
 
 ## Mevcut faz
-Faz 5 — Alarm ve bildirim (alarm motoru, alarm merkezi, bildirim). Yalnız simülatör.
+Faz 6 — Kısıtlama otomasyonu (EPİAŞ PTF, zaman planı, kural motoru, plan ekranı, kuru çalıştırma).
+Yalnız simülatör.
