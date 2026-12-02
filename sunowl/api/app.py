@@ -64,10 +64,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
         return response
 
-    from sunowl.api import auth, users
+    from sunowl.api import auth, fleet, users
 
     app.include_router(auth.router)
     app.include_router(users.router)
+    app.include_router(fleet.router)
 
     @app.get("/version", tags=["system"])
     async def version() -> dict[str, str]:  # pyright: ignore[reportUnusedFunction]
