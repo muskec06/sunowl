@@ -4,8 +4,8 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-0/06-eski-config-aktarim
-**Rapor sayacı:** 2/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Sıradaki adım:** faz-0/07-faz0-kapisi
+**Rapor sayacı:** 3/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** [2026-12-02-faz-0-ara](reports/2026-12-02-faz-0-ara.md)
 **Tamamlanan fazlar:** yok
 
@@ -35,7 +35,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | [04-abb-trio-profil](steps/faz-0/04-abb-trio-profil.md) | tamam | b57b7ad |
 | [05a-simulator-okuma](steps/faz-0/05a-simulator-okuma.md) | tamam | 71fad16 |
 | [05b-simulator-kontrol](steps/faz-0/05b-simulator-kontrol.md) | tamam | b09c7bf |
-| [06-eski-config-aktarim](steps/faz-0/06-eski-config-aktarim.md) | bekliyor | |
+| [06-eski-config-aktarim](steps/faz-0/06-eski-config-aktarim.md) | tamam | 0096865 |
 | [07-faz0-kapisi](steps/faz-0/07-faz0-kapisi.md) | bekliyor | |
 
 Durum değerleri: bekliyor · yarım · tamam · atlandı
@@ -45,6 +45,13 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı
 (henüz yok)
 
 ## Son devir notları (en fazla 3; eskiler docs/history/faz-0.md'ye)
+
+### faz-0/06-eski-config-aktarim — tamam (0096865)
+- Ne var: sunowl/core/legacy.py (import_legacy → ImportResult(fleet, warnings, errors)), `sunowl import-legacy <json> -o data/fleet.yaml [--site --host --org --nominal-kw]`, fixtures legacy_single/multi.json (192.0.2.x TEST-NET)
+- Sonraki adımın kullanacağı: yok (07 sim filosu ile çalışır)
+- Çalıştır: uv run sunowl import-legacy tests/fixtures/legacy_single.json -o /tmp/fleet.yaml
+- Karar: D-029 (toleranslı format, hata varsa yazma yok)
+- Açık/sorun: gerçek inverters.json ile Faz 10'da teyit; preset değerleri % varsayıldı
 
 ### faz-0/05b-simulator-kontrol — tamam (b09c7bf)
 - Ne var: SimInverter kontrol (ramp 503×4 sn, dynamic timeout 504 dk → %100, 515/215 reset, 180 remote off → state 25, 181 alarm reset, ‰/% birimi, legacy 210/212), broadcast (slave 0), sunowl/sim/faults.py (FaultController.inject/clear/serve, send_command)
@@ -59,10 +66,3 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı
 - Çalıştır: uv run sunowl sim --sites 10 --inverters 35 --speed 60 --truth /tmp/truth.jsonl
 - Karar: D-026 (kendi Modbus TCP sunucusu), D-027 (saf-fonksiyon fizik, profil sim: bölümü)
 - Açık/sorun: rtu_over_tcp çerçeveleme sim'de yok (gerekirse 05b/Faz 1)
-
-### faz-0/04-abb-trio-profil — tamam (b57b7ad)
-- Ne var: sunowl/drivers/profiles/abb_trio_gt05.yaml (5 blok, 81 nokta, 4 durum/alarm tablosu, 5 yetenek + legacy varyantlar), codec.identity_mismatches, tests/fixtures/abb_trio_dump.yaml
-- Sonraki adımın kullanacağı: sim, profildeki noktaları `encode_point` ile register'a yazar; holding 300 heartbeat, 501/502/508/512/515, 180/181 davranışı
-- Çalıştır: uv run pytest -q tests/test_abb_trio.py
-- Karar: D-025 (CDAB, kWh→Wh, tablolar Aurora'dan)
-- Açık/sorun: Not 6–9 tabloları ve reset_active_power geri okuması (512=100) PDF/pilotta doğrulanmalı; örnek filo profili artık abb_trio_gt05

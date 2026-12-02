@@ -19,3 +19,10 @@
 - Çalıştır: uv run pytest -q tests/test_codec.py tests/test_profile.py
 - Karar: D-024 (profil şeması, x_ öneki, varyantlar)
 - Açık/sorun: 32-bit tamamı 0xFFFF → None her zaman; 16-bit için yalnız nan_values
+
+### faz-0/04-abb-trio-profil — tamam (b57b7ad)
+- Ne var: sunowl/drivers/profiles/abb_trio_gt05.yaml (5 blok, 81 nokta, 4 durum/alarm tablosu, 5 yetenek + legacy varyantlar), codec.identity_mismatches, tests/fixtures/abb_trio_dump.yaml
+- Sonraki adımın kullanacağı: sim, profildeki noktaları `encode_point` ile register'a yazar; holding 300 heartbeat, 501/502/508/512/515, 180/181 davranışı
+- Çalıştır: uv run pytest -q tests/test_abb_trio.py
+- Karar: D-025 (CDAB, kWh→Wh, tablolar Aurora'dan)
+- Açık/sorun: Not 6–9 tabloları ve reset_active_power geri okuması (512=100) PDF/pilotta doğrulanmalı; örnek filo profili artık abb_trio_gt05
