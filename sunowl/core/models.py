@@ -1,0 +1,118 @@
+"""Domain model: org -> site -> gateway -> device (fleet configuration)."""
+
+from __future__ import annotations
+
+from enum import StrEnum
+from typing import Annotated
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+Code = Annotated[str, Field(min_length=1, max_length=32, pattern=r"^[A-Za-z0-9_.-]+$")]
+Percent = Annotated[float, Field(ge=0, le=100)]
+
+
+class _Model(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+
+class CurtailMode(StrEnum):
+    DYNAMIC = "dynamic"  # keepalive; inverter falls back to 100% on timeout (D-007)
+    PERMANENT = "permanent"
+
+
+class GatewayProtocol(StrEnum):
+    TCP = "tcp"  # Modbus TCP (MBAP) to a TCP->RTU gateway
+    RTU_OVER_TCP = "rtu_over_tcp"  # raw RTU frames over a TCP socket
+
+
+class Presets(_Model):
+    """Quick curtailment presets as % of nominal power."""
+
+    high: Percent = 100
+    med: Percent = 60
+    low: Percent = 30
+
+
+class Device(_Model):
+    name: str = Field(min_length=1, max_length=64)
+    slave_id: int = Field(ge=1, le=247)
+    profile: str = Field(min_length=1)
+    tags: tuple[str, ...] = ()
+    presets: Presets = Presets()
+    enabled: bool = True
+    nominal_kw: float = Field(gt=0)
+
+
+class Gateway(_Model):
+    code: Code
+    host: str = Field(min_length=1)
+    port: int = Field(default=502, ge=1, le=65535)
+    protocol: GatewayProtocol = GatewayProtocol.TCP
+    timeout_s: float = Field(default=1.0, gt=0, le=30)
+    inter_request_delay_ms: int = Field(default=20, ge=0, le=5000)
+    devices: tuple[Device, ...] = ()
+
+    @model_validator(mode="after")
+    def _unique_slaves(self) -> Gateway:
+        seen: dict[int, str] = {}
+        for d in self.devices:
+            if d.slave_id in seen:
+                raise ValueError(
+                    f"gateway {self.code}: slave_id {d.slave_id} tekrar ediyor ({seen[d.slave_id]}, {d.name})"
+                )
+            seen[d.slave_id] = d.name
+        return self
+
+
+class Site(_Model):
+    code: Code
+    name: str = Field(min_length=1)
+    tz: str = "Europe/Istanbul"
+    installed_kw: float = Field(gt=0)
+    curtail_mode: CurtailMode = CurtailMode.DYNAMIC
+    gateways: tuple[Gateway, ...] = ()
+
+    @field_validator("tz")
+    @classmethod
+    def _valid_tz(cls, v: str) -> str:
+        try:
+            ZoneInfo(v)
+        except (ZoneInfoNotFoundError, ValueError) as e:
+            raise ValueError(f"bilinmeyen saat dilimi: {v}") from e
+        return v
+
+    @model_validator(mode="after")
+    def _unique_gateways(self) -> Site:
+        codes = [g.code for g in self.gateways]
+        dup = {c for c in codes if codes.count(c) > 1}
+        if dup:
+            raise ValueError(f"site {self.code}: tekrar eden gateway kodu {sorted(dup)}")
+        return self
+
+    def devices(self) -> list[tuple[Gateway, Device]]:
+        return [(g, d) for g in self.gateways for d in g.devices]
+
+
+class Org(_Model):
+    id: Code
+    name: str = Field(min_length=1)
+
+
+class Fleet(_Model):
+    org: Org
+    sites: tuple[Site, ...] = ()
+
+    @model_validator(mode="after")
+    def _unique_sites(self) -> Fleet:
+        codes = [s.code for s in self.sites]
+        dup = {c for c in codes if codes.count(c) > 1}
+        if dup:
+            raise ValueError(f"tekrar eden saha kodu {sorted(dup)}")
+        return self
+
+    def device_count(self) -> int:
+        return sum(len(g.devices) for s in self.sites for g in s.gateways)
+
+    def profiles_used(self) -> set[str]:
+        return {d.profile for s in self.sites for g in s.gateways for d in g.devices}
