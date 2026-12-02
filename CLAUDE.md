@@ -113,4 +113,4 @@ Bağlam dolmak üzereyse veya çözülemeyen bir sorun varsa durmadan önce:
   İngilizce de), STATUS, devir notları, kararlar ve raporlar Türkçe.
 
 ## Mevcut faz
-Faz 0 — Temel (iskelet, alan modeli, cihaz profilleri, ABB TRIO profili, simülatör).
+Faz 1 — Toplayıcı (gateway worker, okuma planlayıcı, veritabanı şeması, yazıcı, haberleşme sağlığı).
