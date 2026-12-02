@@ -113,4 +113,4 @@ Bağlam dolmak üzereyse veya çözülemeyen bir sorun varsa durmadan önce:
   İngilizce de), STATUS, devir notları, kararlar ve raporlar Türkçe.
 
 ## Mevcut faz
-Faz 2 — API (FastAPI iskeleti, kimlik/roller, okuma uçları, canlı akış).
+Faz 3 — Web arayüzü (React iskeleti, filo genel bakış, saha ve inverter ekranları, grafikler).
