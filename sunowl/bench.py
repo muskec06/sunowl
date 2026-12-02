@@ -196,7 +196,8 @@ def average(results: list[BenchResult]) -> dict[str, Any]:
         if isinstance(v, bool):
             out[k] = all(vals)
         elif isinstance(v, (int, float)) and all(isinstance(x, (int, float)) for x in vals):
-            out[k] = round(statistics.fmean(vals), 4)
+            mean = round(statistics.fmean(vals), 4)
+            out[k] = int(mean) if all(isinstance(x, int) for x in vals) and mean.is_integer() else mean
         else:
             out[k] = vals[0] if len(set(map(str, vals))) == 1 else vals
     out["runs"] = len(results)
