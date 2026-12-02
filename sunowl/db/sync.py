@@ -8,7 +8,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from sunowl.core.models import Fleet
-from sunowl.db.orgs import check_limits
+from sunowl.db.license import license_status, usage_mwp
+from sunowl.db.orgs import OrgLimitError, check_limits
 from sunowl.db.schema import DeviceRow, GatewayRow, OrgRow, SiteRow
 
 
@@ -34,6 +35,7 @@ def _apply(row: object, values: dict[str, object]) -> bool:
 async def sync_fleet(session: AsyncSession, fleet: Fleet) -> SyncReport:
     rep = SyncReport()
     org_id = fleet.org.id
+    mwp_before = await usage_mwp(session)
     org = await session.get(OrgRow, org_id)
     settings = {"control": fleet.control.model_dump(mode="json"), "alarms": fleet.alarms.model_dump(mode="json")}
     if org is None:
@@ -123,4 +125,6 @@ async def sync_fleet(session: AsyncSession, fleet: Fleet) -> SyncReport:
             rep.deactivated.append(f"device {drow.name}")
     await session.flush()
     await check_limits(session, org_id)  # OrgLimitError -> the caller's transaction rolls back
+    if await usage_mwp(session) > mwp_before + 1e-9 and not (await license_status(session)).writes_allowed:
+        raise OrgLimitError("lisans salt okuma modunda: kurulu güç artırılamaz")
     return rep

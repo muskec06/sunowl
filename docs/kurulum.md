@@ -84,6 +84,21 @@ Loglar JSON satırıdır (`SUNOWL_LOG_FORMAT=json`): `docker compose --project-d
   - `sunowl_backup_age_seconds`, `sunowl_backup_verify_ok`;
   - `sunowl_http_requests_total`, `sunowl_http_request_duration_seconds_bucket`.
 
+## Lisans
+
+Lisans, kurulu güç (MWp, DC) ve son geçerlilik gününü taşıyan imzalı bir metindir; sunucuda internet gerekmeden doğrulanır.
+
+```bash
+docker compose --project-directory deploy run --rm -T migrate license install - < lisans.txt
+docker compose --project-directory deploy run --rm -T migrate license status
+```
+
+- Lisans yoksa, süresi dolmuşsa veya kurulu güç lisansı aşıyorsa 14 gün boyunca uyarı bandı gösterilir.
+- Sonra **salt okuma**: izleme, alarm ve raporlar sürer; kontrol komutları (sınır kaldırma hariç), otomatik
+  kısıtlama, kural/fiyat değişikliği ve güç artıran saha ekleme kapanır. Yeni lisans kurulunca hemen açılır.
+- Satıcı tarafı (yalnız satıcı): `sunowl license keygen --out <repo dışı dosya>` (genel anahtar satırı
+  `sunowl/core/license_keys.txt`'e eklenir), `sunowl license issue --key ... --licensee ... --max-mwp ... --expires YYYY-AA-GG`.
+
 ## Yükseltme
 ```bash
 git pull && bash scripts/upgrade.sh

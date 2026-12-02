@@ -1,0 +1,3 @@
+# Trusted licence signing keys (Ed25519 public keys, base64url, one per line). Public keys only: safe to commit.
+# Add the vendor key with: sunowl license keygen --out <private key file outside the repo>  (prints the line)
+# While this file has no key, licence checks are off (development build), see D-085.

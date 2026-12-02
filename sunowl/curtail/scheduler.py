@@ -29,6 +29,7 @@ from sunowl.control.service import create_command
 from sunowl.core.models import CurtailMode, Fleet
 from sunowl.curtail.price_rules import PriceRule, price_windows
 from sunowl.curtail.schedule import ScheduleRule, build_plan, setpoint_at
+from sunowl.db.license import license_status
 from sunowl.db.schema import CommandRow, CurtailmentRow, CurtailRuleRow, DeviceRow, GatewayRow, OrgRow, SiteRow
 from sunowl.prices.store import load_prices
 
@@ -69,6 +70,7 @@ class TickResult:
     devices_reset: int = 0
     extended: int = 0
     manual_skipped: int = 0
+    license_readonly: bool = False
     desired: dict[int, float | None] = field(default_factory=lambda: {})
 
 
@@ -122,6 +124,9 @@ class Scheduler:
         out = TickResult()
         async with self.sessions() as s, s.begin():
             desired, auto = await self.plan_now(s, t)
+            if not (await license_status(s, t)).writes_allowed:  # read-only licence: only lift own limits
+                out.license_readonly = True
+                desired = dict.fromkeys(auto)
             out.desired = desired
             current = {
                 c.device_id: (c, by)

@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useLogout, useMe } from "../auth/useAuth";
 import { type Theme, applyTheme, initialTheme } from "../components/theme";
 import { setLang } from "../i18n";
+import { LicenseBanner } from "../license/license";
 
 export const NAV = [
   { to: "/", key: "nav.overview" },
@@ -72,8 +73,11 @@ export function AppShell() {
           </button>
         </div>
       </nav>
-      <main className="flex-1 p-4 md:p-6">
-        <Outlet />
+      <main className="flex-1">
+        <LicenseBanner />
+        <div className="p-4 md:p-6">
+          <Outlet />
+        </div>
       </main>
     </div>
   );

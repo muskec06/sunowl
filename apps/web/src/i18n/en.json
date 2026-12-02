@@ -442,5 +442,28 @@
     "noBackupService": "Backup service not running",
     "down_one": "{{count}} service not responding",
     "down_other": "{{count}} services not responding"
+  },
+  "license": {
+    "title": "Licence",
+    "licensee": "Licensee",
+    "expires": "Last valid day",
+    "capacity": "Installed / licensed",
+    "howto": "The licence is installed on the server: sunowl license install <file>",
+    "state": {
+      "unenforced": "Licence check off (development build)",
+      "valid": "Licence valid",
+      "grace": "Grace period: read-only mode follows unless resolved",
+      "readonly": "Read-only: monitoring continues, control is off"
+    },
+    "problem": {
+      "missing": "no licence",
+      "invalid": "invalid licence",
+      "expired": "licence expired",
+      "over_capacity": "installed capacity exceeds licence"
+    },
+    "grace": "Licence warning ({{problems}}). After {{until}} control commands and automatic curtailment will stop; monitoring continues.",
+    "readonly": "Licence is read-only ({{problems}}): monitoring continues; commands (except lifting limits), automatic curtailment and configuration changes are off.",
+    "expiring_one": "The licence expires in {{count}} day.",
+    "expiring_other": "The licence expires in {{count}} days."
   }
 }

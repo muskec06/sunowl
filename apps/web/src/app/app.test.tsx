@@ -43,6 +43,8 @@ describe("app shell", () => {
           return json(204, null);
         }
         if (url === "/auth/me") return loggedIn ? json(200, USER) : unauthorized();
+        if (url === "/license/status" && loggedIn)
+          return json(200, { state: "unenforced", writes_allowed: true, problems: [], warnings: [], grace_until: null, days_left: null });
         return unauthorized(); // /auth/refresh etc.
       }),
     );

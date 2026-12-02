@@ -44,6 +44,7 @@ describe("settings: 2FA", () => {
         const body = init?.body ? (JSON.parse(String(init.body)) as unknown) : undefined;
         calls.push({ url, body });
         if (url === "/org") return json(200, ORG);
+        if (url === "/license/status") return json(200, { state: "unenforced", writes_allowed: true, problems: [], warnings: [], grace_until: null, days_left: null, usage_mwp: 0.06, license: null, error: null });
         if (url === "/auth/me") return json(200, me);
         if (url === "/auth/2fa/setup") return json(200, { secret: "JBSWY3DPEHPK3PXP", otpauth_uri: "otpauth://totp/SunOwl:a?secret=JBSWY3DPEHPK3PXP" });
         if (url === "/auth/2fa/enable") {

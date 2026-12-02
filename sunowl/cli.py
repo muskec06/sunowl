@@ -946,6 +946,96 @@ def backup_watch(
             log.exception("backup failed")
 
 
+license_app = typer.Typer(
+    help="Installation licence (D-085): vendor keys, issue, install, status.", no_args_is_help=True
+)
+app.add_typer(license_app, name="license")
+
+
+@license_app.command("keygen")
+def license_keygen(out: Path = typer.Option(..., help="Private key file to write (keep OUTSIDE the repo)")) -> None:
+    """Vendor only: create a signing key pair; prints the public line for sunowl/core/license_keys.txt."""
+    from sunowl.core.license import keygen
+
+    if out.exists():
+        typer.echo(f"hata: {out} zaten var", err=True)
+        raise typer.Exit(code=1)
+    pem, pub = keygen()
+    out.touch(mode=0o600)
+    out.write_bytes(pem)
+    typer.echo(f"özel anahtar: {out} (gizli tutun, repoya koymayın)")
+    typer.echo(f"license_keys.txt satırı: {pub}")
+
+
+@license_app.command("issue")
+def license_issue(
+    key: Path = typer.Option(..., help="Vendor private key (PEM)"),
+    licensee: str = typer.Option(..., help="Customer name"),
+    max_mwp: float = typer.Option(..., help="Licensed installed capacity, MWp (DC)"),
+    expires: str = typer.Option(..., help="Last valid day, YYYY-MM-DD"),
+    license_id: str = typer.Option("", "--id", help="Licence id (default: generated)"),
+    note: str = typer.Option("", help="Free text"),
+) -> None:
+    """Vendor only: print a signed licence text."""
+    import secrets
+    from datetime import UTC, date, datetime
+
+    from sunowl.core.license import LicenseData, load_private, sign
+
+    data = LicenseData(
+        id=license_id or f"L-{secrets.token_hex(4)}",
+        licensee=licensee,
+        max_mwp=max_mwp,
+        issued_at=datetime.now(UTC).date(),
+        expires_at=date.fromisoformat(expires),
+        note=note,
+    )
+    typer.echo(sign(data, load_private(key.read_bytes())))
+
+
+@license_app.command("install")
+def license_install(
+    file: Path = typer.Argument(..., help="Licence text file ('-' = stdin)"),
+    url: str | None = typer.Option(None, help="DB URL override"),
+) -> None:
+    """Install (or replace) the licence of this installation."""
+    import sys
+
+    from sunowl.db.license import install_license
+
+    text = sys.stdin.read() if str(file) == "-" else file.read_text()
+
+    async def fn(s):  # type: ignore[no-untyped-def]
+        d = await install_license(s, text)
+        return f"lisans kuruldu: {d.id} {d.licensee} {d.max_mwp:g} MWp, son gün {d.expires_at}"
+
+    typer.echo(_org_run(fn, url))
+
+
+@license_app.command("status")
+def license_status_cmd(url: str | None = typer.Option(None, help="DB URL override")) -> None:
+    """Licence state, capacity use and grace deadline."""
+    from sunowl.db.license import license_status
+
+    async def fn(s):  # type: ignore[no-untyped-def]
+        st = await license_status(s)
+        lic = st.license
+        parts = [f"durum: {st.state.value}", f"kullanım: {st.usage_mwp:.3f} MWp"]
+        if lic:
+            parts += [f"lisans: {lic.id} {lic.licensee} {lic.max_mwp:g} MWp, son gün {lic.expires_at}"]
+        if st.problems:
+            parts.append("sorun: " + ", ".join(st.problems))
+        if st.warnings:
+            parts.append("uyarı: " + ", ".join(st.warnings))
+        if st.grace_until:
+            parts.append(f"ek süre sonu: {st.grace_until:%Y-%m-%d %H:%M} UTC")
+        if st.error:
+            parts.append(f"hata: {st.error}")
+        return "\n".join(parts)
+
+    typer.echo(_org_run(fn, url))
+
+
 @app.callback()
 def main() -> None:
     """SunOwl CLI."""

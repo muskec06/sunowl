@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from sunowl.api.auth import CurrentUser, current_user, require_role
 from sunowl.api.deps import get_session
+from sunowl.api.licensing import writable
 from sunowl.api.security import Role
 from sunowl.db.audit import audit
 from sunowl.prices.provider import MARKET_TZ, HourPrice, day_hours
@@ -50,7 +51,7 @@ async def list_prices(
     return [PriceOut(ts=r.ts, price=r.price, source=r.source) for r in rows]
 
 
-@router.put("/prices/manual", response_model=list[PriceOut])
+@router.put("/prices/manual", response_model=list[PriceOut], dependencies=[Depends(writable)])
 async def manual_prices(
     body: ManualPrices, user: CurrentUser = Depends(admin_only), session: AsyncSession = Depends(get_session)
 ) -> list[PriceOut]:

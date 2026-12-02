@@ -408,6 +408,18 @@ class ServiceHeartbeatRow(Base):
     info: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default="{}")
 
 
+class LicenseRow(Base):
+    """The installation's signed licence and grace-period state (one row, id 1), D-085. Platform-level: no org."""
+
+    __tablename__ = "license"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    raw: Mapped[str | None] = mapped_column(Text, nullable=True)
+    installed_at: Mapped[datetime | None] = mapped_column(TS, nullable=True)
+    installed_by: Mapped[str | None] = mapped_column(String(254), nullable=True)
+    first_seen: Mapped[datetime] = mapped_column(TS)
+    over_since: Mapped[datetime | None] = mapped_column(TS, nullable=True)
+
+
 class AuditRow(Base):
     __tablename__ = "audit_log"
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)

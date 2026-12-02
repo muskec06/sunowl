@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from sunowl.api.auth import CurrentUser, current_user, require_role
 from sunowl.api.deps import get_session
+from sunowl.api.licensing import writable
 from sunowl.api.security import Role
 from sunowl.curtail.dryrun import DryRun, SiteImpact, evaluate, measured_profile
 from sunowl.curtail.fleet_db import fleet_from_db
@@ -84,7 +85,7 @@ async def list_rules(
     return [_out(r) for r in rows]
 
 
-@router.post("/curtail/rules", response_model=RuleOut, status_code=201)
+@router.post("/curtail/rules", response_model=RuleOut, status_code=201, dependencies=[Depends(writable)])
 async def create_rule(
     body: RuleIn, user: CurrentUser = Depends(admin_only), session: AsyncSession = Depends(get_session)
 ) -> RuleOut:
@@ -105,7 +106,7 @@ async def create_rule(
     return _out(r)
 
 
-@router.put("/curtail/rules/{rule_id}", response_model=RuleOut)
+@router.put("/curtail/rules/{rule_id}", response_model=RuleOut, dependencies=[Depends(writable)])
 async def update_rule(
     rule_id: int, body: RuleIn, user: CurrentUser = Depends(admin_only), session: AsyncSession = Depends(get_session)
 ) -> RuleOut:
@@ -119,7 +120,7 @@ async def update_rule(
     return _out(r)
 
 
-@router.delete("/curtail/rules/{rule_id}", status_code=204)
+@router.delete("/curtail/rules/{rule_id}", status_code=204, dependencies=[Depends(writable)])
 async def delete_rule(
     rule_id: int, user: CurrentUser = Depends(admin_only), session: AsyncSession = Depends(get_session)
 ) -> None:
@@ -129,7 +130,7 @@ async def delete_rule(
     await session.commit()
 
 
-@router.put("/sites/{site_id}/auto-curtail")
+@router.put("/sites/{site_id}/auto-curtail", dependencies=[Depends(writable)])
 async def set_auto(
     site_id: int, body: AutoIn, user: CurrentUser = Depends(admin_only), session: AsyncSession = Depends(get_session)
 ) -> dict[str, Any]:

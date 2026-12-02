@@ -442,5 +442,28 @@
     "noBackupService": "Yedek servisi çalışmıyor",
     "down_one": "{{count}} servis yanıt vermiyor",
     "down_other": "{{count}} servis yanıt vermiyor"
+  },
+  "license": {
+    "title": "Lisans",
+    "licensee": "Lisans sahibi",
+    "expires": "Son geçerlilik günü",
+    "capacity": "Kurulu güç / lisans",
+    "howto": "Lisans sunucuda kurulur: sunowl license install <dosya>",
+    "state": {
+      "unenforced": "Lisans denetimi kapalı (geliştirme sürümü)",
+      "valid": "Lisans geçerli",
+      "grace": "Ek süre: sorun giderilmezse salt okuma moduna geçilecek",
+      "readonly": "Salt okuma: izleme sürüyor, kontrol kapalı"
+    },
+    "problem": {
+      "missing": "lisans yok",
+      "invalid": "lisans geçersiz",
+      "expired": "lisans süresi doldu",
+      "over_capacity": "kurulu güç lisansı aşıyor"
+    },
+    "grace": "Lisans uyarısı ({{problems}}). {{until}} tarihinden sonra kontrol komutları ve otomatik kısıtlama kapanacak; izleme sürer.",
+    "readonly": "Lisans salt okuma modunda ({{problems}}): izleme sürüyor; komutlar (sınır kaldırma hariç), otomatik kısıtlama ve yapılandırma değişikliği kapalı.",
+    "expiring_one": "Lisansın süresi {{count}} gün içinde doluyor.",
+    "expiring_other": "Lisansın süresi {{count}} gün içinde doluyor."
   }
 }

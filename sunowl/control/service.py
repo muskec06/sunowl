@@ -26,6 +26,7 @@ from sunowl.control.commands import (
     needs_approval,
 )
 from sunowl.core.models import ControlPolicy, CurtailMode
+from sunowl.db.license import LicenseReadOnly, check_writable, is_release
 from sunowl.db.schema import AuditRow, CommandRow, DeviceRow, GatewayRow, OrgRow, SiteRow
 
 
@@ -99,11 +100,20 @@ async def _resolve_target(session: AsyncSession, org_id: str, req: CommandReques
     return (sites.pop() if len(sites) == 1 else None), (t.devices[0] if len(t.devices) == 1 else None)
 
 
+async def _licensed(session: AsyncSession, cmd_type: str, params: dict[str, Any] | None) -> None:
+    if not is_release(cmd_type, params):
+        try:
+            await check_writable(session)
+        except LicenseReadOnly as e:
+            raise PermissionDenied(str(e)) from None
+
+
 async def create_command(
     session: AsyncSession, *, org_id: str, actor: str, role: str, req: CommandRequest, now: datetime | None = None
 ) -> CommandRow:
     if not can_request(role):
         raise PermissionDenied("komut için en az operator rolü gerekli")
+    await _licensed(session, req.cmd_type.value, req.params())
     t = _now(now)
     policy = await load_policy(session, org_id)
     site_id, device_id = await _resolve_target(session, org_id, req)
@@ -158,6 +168,7 @@ async def approve(
     if cmd.status != Status.REQUESTED.value:
         raise TransitionError(f"yalnız 'requested' komut onaylanır (şu an {cmd.status})")
     check_approver(role, actor, cmd.requested_by, policy)
+    await _licensed(session, cmd.cmd_type, cmd.params)
     t = _now(now)
     cmd.approved_by, cmd.approved_at = actor, t
     await _set_status(session, cmd, Status.APPROVED, actor=actor, now=t, policy=policy)

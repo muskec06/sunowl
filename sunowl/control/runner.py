@@ -22,6 +22,7 @@ from sunowl.control.executor import DeviceRef, DeviceResult, Executor
 from sunowl.control.keepalive import ControlGate, record
 from sunowl.control.service import advance, expire_due
 from sunowl.db.engine import make_engine, session_factory
+from sunowl.db.license import READONLY_MSG, is_release, license_status
 from sunowl.db.notify import Listener
 from sunowl.db.schema import CommandRow, DeviceRow, GatewayRow
 
@@ -163,6 +164,9 @@ class CommandRunner:
             if cmd is None:
                 return None
             await advance(s, cmd, Status.QUEUED, now=self.now())
+            if not is_release(cmd.cmd_type, cmd.params) and not (await license_status(s)).writes_allowed:
+                await advance(s, cmd, Status.FAILED, data={"error": READONLY_MSG}, now=self.now())
+                return cmd.id, [], {}
             refs, slaves = await target_devices(s, cmd.org_id, cmd.target or {})
             if not refs:
                 await advance(s, cmd, Status.FAILED, data={"error": "hedefte etkin cihaz yok"}, now=self.now())

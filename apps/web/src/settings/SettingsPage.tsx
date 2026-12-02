@@ -5,6 +5,7 @@ import { encode } from "uqr";
 import { api } from "../api/client";
 import type { OrgInfo, User } from "../api/types";
 import { ME_KEY, useMe } from "../auth/useAuth";
+import { LicenseSection } from "../license/license";
 
 const field = "mt-1 w-full rounded-lg border border-border bg-surface-2 px-3 py-2";
 const button = "rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-bg disabled:opacity-60";
@@ -232,7 +233,12 @@ export function SettingsPage() {
         <h2 className="font-semibold">{t("settings.security")}</h2>
         <MfaSection me={me} />
       </section>
-      {me.role === "admin" && !me.mfa_setup_required ? <OrgSection me={me} /> : null}
+      {me.role === "admin" && !me.mfa_setup_required ? (
+        <>
+          <OrgSection me={me} />
+          <LicenseSection />
+        </>
+      ) : null}
     </div>
   );
 }

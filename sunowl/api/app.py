@@ -90,6 +90,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         commands,
         curtail,
         fleet,
+        licensing,
         live,
         mfa,
         org,
@@ -113,6 +114,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(analytics.router)
     app.include_router(reports.router)
     app.include_router(system.router)
+    app.include_router(licensing.router)
 
     @app.get("/version", tags=["system"])
     async def version() -> dict[str, str]:  # pyright: ignore[reportUnusedFunction]
