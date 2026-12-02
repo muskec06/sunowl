@@ -113,5 +113,5 @@ Bağlam dolmak üzereyse veya çözülemeyen bir sorun varsa durmadan önce:
   İngilizce de), STATUS, devir notları, kararlar ve raporlar Türkçe.
 
 ## Mevcut faz
-Faz 6 — Kısıtlama otomasyonu (EPİAŞ PTF, zaman planı, kural motoru, plan ekranı, kuru çalıştırma).
+Faz 7 — Analitik ve rapor (enerji ve kısıtlama kaybı, performans, string izleme, PDF/Excel raporlar).
 Yalnız simülatör.
