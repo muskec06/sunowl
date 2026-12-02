@@ -4,8 +4,8 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-0/03-cihaz-profili
-**Rapor sayacı:** 2/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Sıradaki adım:** faz-0/04-abb-trio-profil
+**Rapor sayacı:** 3/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** yok
 **Tamamlanan fazlar:** yok
 
@@ -31,7 +31,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | --- | --- | --- |
 | [01-iskelet](steps/faz-0/01-iskelet.md) | tamam | 1652337 |
 | [02-alan-modeli](steps/faz-0/02-alan-modeli.md) | tamam | a6bf03f |
-| [03-cihaz-profili](steps/faz-0/03-cihaz-profili.md) | bekliyor | |
+| [03-cihaz-profili](steps/faz-0/03-cihaz-profili.md) | tamam | ed1d833 |
 | [04-abb-trio-profil](steps/faz-0/04-abb-trio-profil.md) | bekliyor | |
 | [05a-simulator-okuma](steps/faz-0/05a-simulator-okuma.md) | bekliyor | |
 | [05b-simulator-kontrol](steps/faz-0/05b-simulator-kontrol.md) | bekliyor | |
@@ -45,6 +45,13 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı
 (henüz yok)
 
 ## Son devir notları (en fazla 3; eskiler docs/history/faz-0.md'ye)
+
+### faz-0/03-cihaz-profili — tamam (ed1d833)
+- Ne var: sunowl/drivers/profile.py (Profile, Block, Point, Capability.select, load_profile/load_profiles), codec.py (decode_point, encode_point, decode_block, resolve_step_value), points.py (normalize ad sözlüğü, check_point_name)
+- Sonraki adımın kullanacağı: profiles/<id>.yaml, `transport.address_base: 1` (PLC adresleri), `default_fc: 4`; holding noktaları `fc: 3` (blok gerekmez); enum etiketleri YAML'da tırnaklı ("Off"/"On" bool olur)
+- Çalıştır: uv run pytest -q tests/test_codec.py tests/test_profile.py
+- Karar: D-024 (profil şeması, x_ öneki, varyantlar)
+- Açık/sorun: 32-bit tamamı 0xFFFF → None her zaman; 16-bit için yalnız nan_values
 
 ### faz-0/02-alan-modeli — tamam (a6bf03f)
 - Ne var: sunowl/core/models.py (Fleet, Org, Site, Gateway, Device, Presets, CurtailMode, GatewayProtocol; frozen, extra=forbid), sunowl/core/fleet.py (load_fleet, parse_fleet, FleetConfigError, sim_fleet, dump_fleet)
