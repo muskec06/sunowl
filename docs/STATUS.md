@@ -4,8 +4,8 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-5/02-alarm-merkezi
-**Rapor sayacı:** 1/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Sıradaki adım:** faz-5/03-bildirim
+**Rapor sayacı:** 2/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** [2026-12-02-faz-4-faz-sonu](reports/2026-12-02-faz-4-faz-sonu.md)
 **Tamamlanan fazlar:** Faz 0 (6b028fe), Faz 1 (8a5e60f), Faz 2 (6cc03c2), Faz 3 (c7a1ae9), Faz 4 (c6d9ae9)
 
@@ -30,7 +30,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | Adım | Durum | Commit |
 | --- | --- | --- |
 | [01-alarm-motoru](steps/faz-5/01-alarm-motoru.md) | tamam | 8924ba6 |
-| [02-alarm-merkezi](steps/faz-5/02-alarm-merkezi.md) | bekliyor | |
+| [02-alarm-merkezi](steps/faz-5/02-alarm-merkezi.md) | tamam | 174f61d |
 | [03-bildirim](steps/faz-5/03-bildirim.md) | bekliyor | |
 | [04-faz5-kapisi](steps/faz-5/04-faz5-kapisi.md) | bekliyor | |
 
@@ -41,6 +41,13 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı
 (henüz yok)
 
 ## Son devir notları (en fazla 3; eskiler docs/history/<faz>.md'ye)
+
+### 02-alarm-merkezi — tamam (174f61d)
+- Ne var: sunowl/api/alarms.py (list_alarms, alarm_summary, ack_alarm, add_note), apps/web/src/alarms/ (AlarmsPage, SeverityBadge, useAlarms, useAlarmSummary, useAlarmAction), SiteCard `alarms` prop
+- Sonraki adımın kullanacağı: events kind=alarm satırları; AlarmStore.apply dönüşü (opened/reopened/cleared); AlarmOut şeması
+- Çalıştır: uv run pytest -q tests/test_api_alarms.py ; pnpm -C apps/web exec vitest run src/alarms
+- Karar: D-056
+- Açık/sorun: 03-bildirim dış hizmet (Telegram bot / SMTP hesabı) gerektiriyor — kullanıcıya soruldu
 
 ### faz-5/01-alarm-motoru — tamam (8924ba6)
 - Ne var: sunowl/alarms/engine.py (AlarmEngine.observe/comm_event/evaluate/restore, AlarmKey, Change), store.py (AlarmStore.apply/load_active), service.py (AlarmService, collect'e bağlı); profil `alarms:` (Profile.alarms.severity), core AlarmPolicy (Fleet.alarms), Site.lat/lon, core/sun.py
