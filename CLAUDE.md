@@ -26,9 +26,10 @@ Ayrıntı: docs/PROJECT.md (baştan sona okunmaz, bkz. aşağı).
 - data/ commit edilmez. Gizli bilgiler (.env, EPİAŞ şifresi) repoya girmez.
 
 ## Araçlar
-- Python 3.12, uv workspace, ruff, pytest, pydantic v2, pymodbus 3.x (async)
+- Python 3.12, uv workspace, ruff, pytest, pydantic v2, pymodbus 3.x (async);
+  pyright strict: packages/drivers, collector, control (D-015)
 - PostgreSQL 16 + TimescaleDB, SQLAlchemy 2 (async) + Alembic, FastAPI
-- Web: React + TypeScript + Vite, TanStack Query, ECharts, Tailwind (apps/web, pnpm)
+- Web: React + TypeScript + Vite, TanStack Query, ECharts, Tailwind (apps/web, pnpm); PWA (D-016)
 - Dağıtım: Docker Compose (tek sunucu)
 
 ## Komutlar (Faz 0'da kurulur)

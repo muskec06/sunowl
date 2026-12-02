@@ -19,3 +19,6 @@ Değişen karar silinmez, sonuna "→ D-MMM ile değişti" eklenir.
 | D-012 | 2026-12-02 | planlama | Yazma yalnızca komut tablosu üzerinden; her yazma geri okunarak doğrulanır, audit'e girer | İzlenebilirlik, güvenlik |
 | D-013 | 2026-12-02 | planlama | EPİAŞ istemcisi arayüz arkasında; elle fiyat girişi yedek | API koşulları değişebilir |
 | D-014 | 2026-12-02 | planlama | Çalışma adı "SunOwl" | PlanOwl ailesi; marka sorgusu Faz 9 |
+| D-015 | 2026-12-02 | planlama | drivers, collector ve control paketlerinde pyright strict | Gerçek cihaza yazan kodda hata payını azaltmak |
+| D-016 | 2026-12-02 | planlama | Mobil için önce PWA (kurulabilir web + bildirim); yerel mobil uygulama yok | Tek kod tabanı |
+| D-017 | 2026-12-02 | planlama | Grafana/ThingsBoard/Node-RED üzerine kurulmaz; arayüz ve çekirdek kendi kodumuz | AGPL/marka bağımlılığı yok; ürün farkı arayüz |
