@@ -27,3 +27,10 @@
 - Çalıştır: uv run pytest -q tests/test_sungrow.py
 - Karar: D-075
 - Açık/sorun: ofsetler pilotta doğrulanmalı; Sungrow kimlik register'ı (5000 cihaz tipi) modele göre değişir, kimlik kontrolü yok
+
+### 04-diger-inverterler — tamam (b48fbfb)
+- Ne var: profiles/solis_3p.yaml, growatt_max.yaml (V1.24 0–124 haritası), goodwe_dt.yaml (yalnız izleme); docs/vendors/solis.md, growatt.md, goodwe.md; tests/test_vendor_misc.py (3 marka parametrik)
+- Sonraki adımın kullanacağı: profil + `sim:` kalıbı; cihaz tipi alanı yok (05'te 'meter'/'weather' eklenecek)
+- Çalıştır: uv run pytest -q tests/test_vendor_misc.py
+- Karar: D-076 (Growatt yalnız kalıcı mod; GoodWe izleme)
+- Açık/sorun: Growatt TL-X/TL3-X 3000+ haritası ayrı profil ister; tüm ofsetler pilotta doğrulanmalı
