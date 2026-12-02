@@ -4,8 +4,8 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-3/02-filo-genel-bakis
-**Rapor sayacı:** 1/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Sıradaki adım:** faz-3/03-saha-ekrani
+**Rapor sayacı:** 2/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** [2026-12-02-faz-2-faz-sonu](reports/2026-12-02-faz-2-faz-sonu.md)
 **Tamamlanan fazlar:** Faz 0 (6b028fe), Faz 1 (8a5e60f), Faz 2 (6cc03c2)
 
@@ -30,7 +30,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | Adım | Durum | Commit |
 | --- | --- | --- |
 | [01-web-iskelet](steps/faz-3/01-web-iskelet.md) | tamam | 5907f8b |
-| [02-filo-genel-bakis](steps/faz-3/02-filo-genel-bakis.md) | bekliyor | |
+| [02-filo-genel-bakis](steps/faz-3/02-filo-genel-bakis.md) | tamam | d7b2710 |
 | [03-saha-ekrani](steps/faz-3/03-saha-ekrani.md) | bekliyor | |
 | [04-inverter-ekrani](steps/faz-3/04-inverter-ekrani.md) | bekliyor | |
 | [05-grafikler](steps/faz-3/05-grafikler.md) | bekliyor | |
@@ -43,6 +43,13 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı
 (henüz yok)
 
 ## Son devir notları (en fazla 3; eskiler docs/history/<faz>.md'ye)
+
+### faz-3/02-filo-genel-bakis — tamam (d7b2710)
+- Ne var: apps/web/src/fleet (OverviewPage, SiteCard, hooks useSites/useSiteSummaries), live (store: applyMessage/aggregate/mergeSummary/siteHealth; useLive: /api/ws, yeniden bağlanma 1→30 sn), test/fakeWs.ts; api/live.py özetine site_id
+- Sonraki adımın kullanacağı: `useLive([siteId])` → devices Map, `/sites/$siteId` rotası (şimdilik yer tutucu), `FakeWebSocket` test yardımcısı
+- Çalıştır: sim + collect + api + `cd apps/web && pnpm dev` (10×35 sim ile canlı doğrulandı)
+- Karar: D-043
+- Açık/sorun: kısıtlama rozeti ve harita yok (kısıtlama verisi Faz 4/6'da, sahalarda koordinat yok)
 
 ### faz-3/01-web-iskelet — tamam (5907f8b)
 - Ne var: apps/web (Vite+React+TS); src/api/client.ts (api<T>, ApiError, /api öneki, 401→refresh), auth/useAuth.ts (useMe/useLogin/useLogout), app/router.tsx (makeRouter), app/AppShell.tsx (menü, tema, dil, çıkış), components (KpiCard, StatusBadge, DataTable, format.formatSi/formatTime, theme), i18n tr/en
