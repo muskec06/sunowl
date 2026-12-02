@@ -8,4 +8,4 @@ güvenli aktif güç kısıtlama, zaman planı ve EPİAŞ PTF'ye göre otomatik 
 - Claude Code ile devam: [docs/DEVAM.md](docs/DEVAM.md)
 - Whiteboard (mimari + fazlar): https://claude.ai/artifact/JsDmaxWGkwx98yZg8XFqAw
 
-Durum: planlama tamam, Faz 0 bekliyor.
+Durum: Faz 0 sürüyor (bkz. docs/STATUS.md).

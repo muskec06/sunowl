@@ -27,3 +27,4 @@ Değişen karar silinmez, sonuna "→ D-MMM ile değişti" eklenir.
 | D-020 | 2026-12-02 | planlama | Testler hızlı/`slow` ayrılır; adımda hızlı testler, slow yalnız ilgili adımda ve faz kapısında | Oturum süresi ve token |
 | D-021 | 2026-12-02 | planlama | Performans etkileyen değişiklik `sunowl bench` temeliyle (evals/bench_baseline.json) kabul edilir; tek koşuyla karar verilmez | Ölçülebilir kabul |
 | D-022 | 2026-12-02 | planlama | Ürün/maliyet/dış hizmet kararı gereken yerde oturum durur ve sorar | Kullanıcı kararı |
+| D-023 | 2026-12-02 | faz-0/01 | ruff: RUF001-003 kapalı, satır 120; pyright strict dışı paketlerde "standard"; hızlı kapı `bash scripts/check.sh` | Türkçe metinler; token disiplini (loglar /tmp/check-*.log) |

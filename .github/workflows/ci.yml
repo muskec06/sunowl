@@ -1,0 +1,27 @@
+name: ci
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "17 2 * * *"
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_USER: sunowl, POSTGRES_PASSWORD: sunowl, POSTGRES_DB: sunowl_test }
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync
+      - run: uv run ruff check --quiet
+      - run: uv run pyright
+      - name: fast tests
+        if: github.event_name != 'schedule'
+        run: uv run pytest -q -m "not slow"
+      - name: slow tests (nightly)
+        if: github.event_name == 'schedule'
+        run: uv run pytest -q

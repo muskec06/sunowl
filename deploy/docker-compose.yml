@@ -1,0 +1,21 @@
+# Single-server deployment skeleton (filled in Phase 9).
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: sunowl
+      POSTGRES_PASSWORD: ${SUNOWL_DB_PASS:?set in .env}
+      POSTGRES_DB: sunowl
+    volumes: [pgdata:/var/lib/postgresql/data]
+  collector:
+    build: { context: .., target: base }
+    command: ["collect", "--config", "/data/fleet.yaml"]
+    volumes: [../data:/data:ro]
+    depends_on: [db]
+  api:
+    build: { context: .., target: base }
+    command: ["api"]
+    ports: ["8000:8000"]
+    depends_on: [db]
+volumes:
+  pgdata:

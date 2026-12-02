@@ -51,8 +51,11 @@ def field(label: str) -> str:
 def decisions() -> list[str]:
     if not DECISIONS.exists():
         return []
-    return [line.split("|")[1].strip() for line in DECISIONS.read_text(encoding="utf-8").splitlines()
-            if re.match(r"^\|\s*D-\d+", line)]
+    return [
+        line.split("|")[1].strip()
+        for line in DECISIONS.read_text(encoding="utf-8").splitlines()
+        if re.match(r"^\|\s*D-\d+", line)
+    ]
 
 
 def last_report() -> Path | None:
