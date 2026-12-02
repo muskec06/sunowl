@@ -12,7 +12,8 @@
     "control": "Kontrol",
     "audit": "Denetim",
     "alarms": "Alarmlar",
-    "plan": "Plan"
+    "plan": "Plan",
+    "analytics": "Analiz"
   },
   "auth": {
     "title": "Giriş yap",
@@ -350,5 +351,25 @@
     "total": "Toplam",
     "unpriced": "{{kwh}} kWh fiyatı olmayan saatlerde kısıldı (değerlenmedi).",
     "noProfile": "Ölçüm olmadığından tahmin yok: {{sites}}"
+  },
+  "analytics": {
+    "energy": "Enerji",
+    "month": "Ay",
+    "energyHelp": "Sayaç farkından günlük enerji (sahanın yerel günü). Kısıtlama kaybı tahmindir: kısıtsız akranların veya tipik profilin üretimine göre.",
+    "site": "Saha",
+    "mwh": "Enerji (MWh)",
+    "lossKwh": "Kısıtlama kaybı (kWh)",
+    "curtailedH": "Kısıtlı (cihaz·saat)",
+    "availability": "Kullanılabilirlik (%)",
+    "total": "Toplam",
+    "noData": "Bu ay için hesaplanmış veri yok (sunowl rollup).",
+    "performance": "Düşük performans",
+    "days": "Gün",
+    "showAll": "Tümünü göster",
+    "perfHelp": "Aynı sahadaki akranların medyanına göre verim (ışınım sensörü yok, PR değil). Günlerin çoğunda %{{pct}} altında kalanlar işaretlenir.",
+    "device": "İnverter",
+    "index": "Akran oranı",
+    "daysBelow": "Eşik altı gün",
+    "noWeak": "Kronik düşük performanslı inverter yok."
   }
 }

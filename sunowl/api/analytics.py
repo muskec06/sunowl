@@ -1,4 +1,4 @@
-"""Energy analytics from the daily rollup (Faz 7/01): energy, curtailment loss, curtailed hours, availability."""
+"""Analytics from the daily rollup (Faz 7): energy, curtailment loss and hours, availability, peer performance."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from sunowl.analytics.performance import MIN_DAYS, THRESHOLD, chronic
 from sunowl.api.auth import CurrentUser, current_user
 from sunowl.api.deps import get_session
 from sunowl.db.schema import DeviceRow, EnergyDailyRow, SiteRow
@@ -94,3 +95,69 @@ async def energy(
         total.add(r)
     rows = [a.out(*k) for k, a in sorted(accs.items(), key=lambda kv: (kv[0][0], kv[0][1], kv[0][2] or ""))]
     return EnergyReport(start=start, end=end, group=group, rows=rows, total=total.out("*", "*"))
+
+
+class PerfDay(BaseModel):
+    day: date
+    index: float
+
+
+class PerfOut(BaseModel):
+    site: str
+    device: str
+    index: float | None
+    days: int
+    days_below: int
+    flagged: bool
+    daily: list[PerfDay]
+
+
+class PerfReport(BaseModel):
+    start: date
+    end: date
+    threshold: float
+    devices: list[PerfOut]
+
+
+@router.get("/analytics/performance", response_model=PerfReport)
+async def performance(
+    end: date,
+    days: int = 7,
+    threshold: float = THRESHOLD,
+    site_id: int | None = None,
+    flagged_only: bool = False,
+    user: CurrentUser = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+) -> PerfReport:
+    """Peer performance index per device over ``days`` ending ``end`` (inclusive), lowest first."""
+    if not 1 <= days <= 92 or not 0.5 <= threshold <= 1.0:
+        raise HTTPException(422, "gün 1–92, eşik 0,5–1,0 olmalı")
+    start = end - timedelta(days=days - 1)
+    q = (
+        select(SiteRow.code, DeviceRow.name, EnergyDailyRow.day, EnergyDailyRow.perf_yield, EnergyDailyRow.perf_ref)
+        .join(SiteRow, SiteRow.id == EnergyDailyRow.site_id)
+        .join(DeviceRow, DeviceRow.id == EnergyDailyRow.device_id)
+        .where(EnergyDailyRow.org_id == user.org_id, EnergyDailyRow.day >= start, EnergyDailyRow.day <= end)
+    )
+    if site_id is not None:
+        q = q.where(EnergyDailyRow.site_id == site_id)
+    rows = [(s, d, day, y, r) for s, d, day, y, r in (await session.execute(q)).all()]
+    perf = chronic(rows, threshold, min(MIN_DAYS, days))
+    return PerfReport(
+        start=start,
+        end=end,
+        threshold=threshold,
+        devices=[
+            PerfOut(
+                site=p.site,
+                device=p.device,
+                index=None if p.index is None else round(p.index, 4),
+                days=len(p.daily),
+                days_below=p.days_below,
+                flagged=p.flagged,
+                daily=[PerfDay(day=d, index=round(i, 4)) for d, i in p.daily],
+            )
+            for p in perf
+            if p.flagged or not flagged_only
+        ],
+    )

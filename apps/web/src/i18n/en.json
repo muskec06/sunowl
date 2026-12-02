@@ -12,7 +12,8 @@
     "control": "Control",
     "audit": "Audit",
     "alarms": "Alarms",
-    "plan": "Plan"
+    "plan": "Plan",
+    "analytics": "Analytics"
   },
   "auth": {
     "title": "Sign in",
@@ -350,5 +351,25 @@
     "total": "Total",
     "unpriced": "{{kwh}} kWh curtailed in hours without a price (not valued).",
     "noProfile": "No measurements to estimate from: {{sites}}"
+  },
+  "analytics": {
+    "energy": "Energy",
+    "month": "Month",
+    "energyHelp": "Daily energy from counter differences (site local day). Curtailment loss is an estimate based on unlimited peers or the typical profile.",
+    "site": "Site",
+    "mwh": "Energy (MWh)",
+    "lossKwh": "Curtailment loss (kWh)",
+    "curtailedH": "Curtailed (device·h)",
+    "availability": "Availability (%)",
+    "total": "Total",
+    "noData": "No computed data for this month (sunowl rollup).",
+    "performance": "Underperformance",
+    "days": "Days",
+    "showAll": "Show all",
+    "perfHelp": "Yield relative to the median of peers at the same site (no irradiance sensor, not PR). Devices below {{pct}}% on most days are flagged.",
+    "device": "Inverter",
+    "index": "Peer ratio",
+    "daysBelow": "Days below",
+    "noWeak": "No chronically underperforming inverters."
   }
 }

@@ -104,6 +104,8 @@ async def rollup_day(s: AsyncSession, org_id: str, day: date, now: datetime | No
                 "production_slots": st.production_slots,
                 "available_slots": st.available_slots,
                 "counter_breaks": ce.breaks,
+                "perf_yield": st.perf_yield,
+                "perf_ref": st.perf_ref,
                 "computed_at": now,
             }
             stmt = insert(EnergyDailyRow).values(device_id=d.id, day=day, **values)

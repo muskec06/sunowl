@@ -336,6 +336,8 @@ class EnergyDailyRow(Base):
     production_slots: Mapped[int] = mapped_column(Integer)
     available_slots: Mapped[int] = mapped_column(Integer)
     counter_breaks: Mapped[int] = mapped_column(Integer, default=0)
+    perf_yield: Mapped[float] = mapped_column(Float, default=0.0)  # Wh/kW in comparable slots (Faz 7/02)
+    perf_ref: Mapped[float] = mapped_column(Float, default=0.0)  # peer median Wh/kW, same slots
     computed_at: Mapped[datetime] = mapped_column(TS)
 
 

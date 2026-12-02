@@ -8,6 +8,7 @@ new baseline and the energy across the break is taken from the power integral in
 Curtailment loss and availability are evaluated per 15-minute slot against a reference yield (W per kW
 nominal): the median of the site's devices that are neither curtailed nor down in that slot, or, when no such
 peer exists (whole site curtailed or offline), the site's typical profile for that time of day.
+Performance (no irradiance sensor, so no PR): device yield / peer-median yield over comparable slots.
 """
 
 from __future__ import annotations
@@ -26,6 +27,8 @@ POWER_GAP = timedelta(minutes=20)  # power samples further apart than this are n
 DAY_HOURS = (6, 20)  # local hours used to share a multi-day counter gap between days
 PRODUCING_W_PER_KW = 20.0  # reference yield above this = production slot (2 % of nominal)
 DOWN_FRACTION = 0.01  # device below 1 % of nominal in a production slot (not curtailed) = unavailable
+PERF_MIN_W_PER_KW = 200.0  # peer comparison only in slots with real sun (dawn/dusk ratios are noise)
+PERF_MIN_PEERS = 3
 
 Point = tuple[datetime, float]
 
@@ -132,6 +135,12 @@ class DayStats:
     curtailed_slots: int = 0
     production_slots: int = 0
     available_slots: int = 0
+    perf_yield: float = 0.0  # Wh/kW of the device in comparable slots (running, not curtailed, enough sun)
+    perf_ref: float = 0.0  # Wh/kW of the peer median in the same slots
+
+    @property
+    def perf_index(self) -> float | None:
+        return self.perf_yield / self.perf_ref if self.perf_ref else None
 
     @property
     def availability(self) -> float | None:
@@ -182,6 +191,7 @@ def site_day_stats(
         else:
             ref = profile.get(t.astimezone(tz).time())
         producing = ref is not None and ref > PRODUCING_W_PER_KW
+        comparable = len(free) >= PERF_MIN_PEERS and ref is not None and ref >= PERF_MIN_W_PER_KW
         for d in devices:
             st = stats[d.id]
             p = power.get(d.id, {}).get(t)
@@ -194,6 +204,9 @@ def site_day_stats(
             down = p is None or (p < DOWN_FRACTION * d.nominal_w and (lim is None or lim >= 5))
             if not down:
                 st.available_slots += 1
+            if comparable and lim is None and not down and p is not None:
+                st.perf_yield += p / d.nominal_w * 1000 * hours
+                st.perf_ref += ref * hours
             if lim is not None:
                 expected = min(ref / 1000 * d.nominal_w, d.nominal_w)
                 actual = p if p is not None else d.nominal_w * lim / 100
