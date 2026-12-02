@@ -92,7 +92,7 @@ class CommandRunner:
         self.executed = 0
         self._inflight: dict[asyncio.Task[None], set[int]] = {}
         self.gate = gate or ControlGate()
-        self.now = now  # clock for active curtailment times (keepalive uses the same one)
+        self.now = now  # clock for status times, expiry and curtailments (keepalive uses the same one)
 
     @property
     def sessions(self) -> async_sessionmaker[AsyncSession]:
@@ -137,7 +137,7 @@ class CommandRunner:
         earlier one waits for it, so writes to one device keep their order.
         """
         async with self._sessions() as s, s.begin():
-            await expire_due(s, org_id=self.org_id)
+            await expire_due(s, org_id=self.org_id, now=self.now())
         n = 0
         while (claimed := await self._claim()) is not None:
             n += 1
@@ -162,10 +162,10 @@ class CommandRunner:
             )
             if cmd is None:
                 return None
-            await advance(s, cmd, Status.QUEUED)
+            await advance(s, cmd, Status.QUEUED, now=self.now())
             refs, slaves = await target_devices(s, cmd.org_id, cmd.target or {})
             if not refs:
-                await advance(s, cmd, Status.FAILED, data={"error": "hedefte etkin cihaz yok"})
+                await advance(s, cmd, Status.FAILED, data={"error": "hedefte etkin cihaz yok"}, now=self.now())
             return cmd.id, refs, slaves
 
     async def _execute(
@@ -177,7 +177,7 @@ class CommandRunner:
             async with self._sessions() as s, s.begin():
                 cmd = await s.get(CommandRow, cmd_id)
                 assert cmd is not None
-                await advance(s, cmd, Status.SENT, data={"devices": len(refs)})
+                await advance(s, cmd, Status.SENT, data={"devices": len(refs)}, now=self.now())
                 cmd_type, params, mode = CommandType(cmd.cmd_type), dict(cmd.params or {}), cmd.mode
             try:
                 results = await self.executor.execute(cmd_type, params, mode, refs, gateway_slaves=slaves)
@@ -195,9 +195,8 @@ class CommandRunner:
         self.executed += 1
         log.info("command %s: %s (%d/%d)", cmd_id, status.value, ok, len(results))
 
-    @staticmethod
     async def _finish(
-        s: AsyncSession, cmd: CommandRow, results: dict[int, DeviceResult], status: Status, error: str | None
+        self, s: AsyncSession, cmd: CommandRow, results: dict[int, DeviceResult], status: Status, error: str | None
     ) -> None:
         ok = sum(r.ok for r in results.values())
         cmd.attempts = max((r.attempts for r in results.values()), default=0)
@@ -207,4 +206,4 @@ class CommandRunner:
             "devices": {str(k): v.to_json() for k, v in sorted(results.items())},
             **({"error": error} if error else {}),
         }
-        await advance(s, cmd, status, data={"ok": ok, "failed": len(results) - ok})
+        await advance(s, cmd, status, data={"ok": ok, "failed": len(results) - ok}, now=self.now())
