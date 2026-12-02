@@ -1,0 +1,121 @@
+import asyncio
+import json
+from collections.abc import AsyncIterator
+from datetime import UTC, datetime, timedelta
+
+import httpx
+import pytest
+from sqlalchemy import select
+
+from sunowl.api.admin import add_user
+from sunowl.api.app import create_app
+from sunowl.api.settings import Settings
+from sunowl.core.fleet import sim_fleet
+from sunowl.core.models import Org
+from sunowl.db.engine import make_engine, session_factory
+from sunowl.db.migrate import upgrade
+from sunowl.db.schema import DeviceRow, DeviceStatusRow, EventRow, MeasurementRow, SiteRow
+from sunowl.db.sync import sync_fleet
+
+PW = "correct-horse-1"
+T0 = datetime(2026, 6, 21, 6, 0, tzinfo=UTC)
+
+
+@pytest.fixture
+async def api(db_url: str) -> AsyncIterator[tuple[httpx.AsyncClient, dict[str, int]]]:
+    await asyncio.to_thread(upgrade, db_url)
+    eng = make_engine(db_url)
+    ids: dict[str, int] = {}
+    async with session_factory(eng)() as s, s.begin():
+        await sync_fleet(s, sim_fleet(2, 3))
+        other = sim_fleet(1, 1).model_copy(update={"org": Org(id="zz", name="Other")})
+        await sync_fleet(s, other)
+        await add_user(s, email="a@demo.io", password=PW, org_id="demo")
+        await add_user(s, email="z@zz.io", password=PW, org_id="zz")
+        ids["site"] = (await s.scalar(select(SiteRow.id).where(SiteRow.org_id == "demo", SiteRow.code == "GES01"))) or 0
+        ids["zsite"] = (await s.scalar(select(SiteRow.id).where(SiteRow.org_id == "zz"))) or 0
+        devs = list(await s.scalars(select(DeviceRow).where(DeviceRow.org_id == "demo").order_by(DeviceRow.id)))
+        ids["dev"] = devs[0].id
+        ids["zdev"] = (await s.scalar(select(DeviceRow.id).where(DeviceRow.org_id == "zz"))) or 0
+        for i, d in enumerate(devs[:3]):
+            s.add(DeviceStatusRow(device_id=d.id, org_id="demo", status="online" if i < 2 else "offline",
+                                  last_seen=T0, consecutive_failures=0,
+                                  last_values={"ac_power_w": 1000.0 * (i + 1), "energy_day_wh": 500.0},
+                                  static_info={"serial_number": f"SN{i}"}))
+        for m in range(24 * 60):  # one day of 1-minute data for device 0
+            s.add(MeasurementRow(ts=T0 + timedelta(minutes=m), device_id=devs[0].id, org_id="demo",
+                                 ac_power_w=float(m), energy_total_wh=1000.0 + m, extra={"x_pt100_c": 20.0}))
+        for k in range(5):
+            s.add(EventRow(org_id="demo", ts=T0 + timedelta(minutes=k), site_id=ids["site"], device_id=devs[0].id,
+                           kind="alarm" if k < 2 else "comm", severity="warning", message=f"e{k}",
+                           cleared_at=None if k == 0 else T0))
+    await eng.dispose()
+    app = create_app(Settings(database_url=db_url, jwt_secret="t"))
+    async with app.router.lifespan_context(app):
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as c:
+            r = await c.post("/auth/login", json={"email": "a@demo.io", "password": PW})
+            assert r.status_code == 200
+            yield c, ids
+
+
+async def test_sites_and_summary(api: tuple[httpx.AsyncClient, dict[str, int]]) -> None:
+    c, ids = api
+    sites = (await c.get("/sites")).json()
+    assert [s["code"] for s in sites] == ["GES01", "GES02"]
+    s = (await c.get(f"/sites/{ids['site']}/summary")).json()
+    assert s["devices"] == 3 and s["online"] == 2 and s["offline"] == 1 and s["unknown"] == 0
+    assert s["power_w"] == 3000.0 and s["energy_today_wh"] == 1500.0 and s["active_alarms"] == 1
+    assert (await c.get(f"/sites/{ids['zsite']}/summary")).status_code == 404
+    assert (await c.get("/sites/999999/summary")).status_code == 404
+
+
+async def test_devices(api: tuple[httpx.AsyncClient, dict[str, int]]) -> None:
+    c, ids = api
+    devs = (await c.get(f"/sites/{ids['site']}/devices")).json()
+    assert len(devs) == 3 and devs[0]["status"] == "online" and devs[0]["last_values"] is None
+    d = (await c.get(f"/devices/{ids['dev']}")).json()
+    assert d["static_info"] == {"serial_number": "SN0"} and d["gateway"] == "GES01-GW1"
+    assert (await c.get(f"/devices/{ids['zdev']}")).status_code == 404
+
+
+async def test_series(api: tuple[httpx.AsyncClient, dict[str, int]]) -> None:
+    c, ids = api
+    url = f"/devices/{ids['dev']}/series"
+
+    def q(start: datetime, end: datetime, **kw: str) -> dict[str, str]:
+        return {"point": "ac_power_w", "from": start.isoformat(), "to": end.isoformat(), **kw}
+
+    r = (await c.get(url, params=q(T0, T0 + timedelta(hours=1)))).json()
+    assert r["bucket"] == "raw" and len(r["points"]) == 60 and r["unit"] == "W"
+    r = (await c.get(url, params=q(T0, T0 + timedelta(days=1)))).json()
+    assert r["bucket"] == "5m" and len(r["points"]) == 288 and r["points"][0][1] == pytest.approx(2.0)
+    r = (await c.get(url, params=q(T0, T0 + timedelta(days=1), bucket="1h") | {"point": "energy_total_wh"})).json()
+    assert r["points"][0][1] == 1059.0  # counters use max
+    r = (await c.get(url, params=q(T0, T0 + timedelta(hours=2)) | {"point": "x_pt100_c"})).json()
+    assert r["points"][0][1] == 20.0  # extra jsonb point
+    bad = await c.get(url, params=q(T0, T0 + timedelta(days=365), bucket="5m"))
+    assert bad.status_code == 422 and "en fazla" in bad.json()["error"]["message"]
+    assert (await c.get(url, params=q(T0 + timedelta(hours=1), T0))).status_code == 422
+    naive = {"point": "ac_power_w", "from": "2026-06-21T06:00:00", "to": "2026-06-21T07:00:00"}
+    assert (await c.get(url, params=naive)).status_code == 422
+    assert (await c.get(f"/devices/{ids['zdev']}/series", params=q(T0, T0 + timedelta(hours=1)))).status_code == 404
+
+
+async def test_events_paging(api: tuple[httpx.AsyncClient, dict[str, int]]) -> None:
+    c, _ = api
+    p1 = (await c.get("/events", params={"limit": 2})).json()
+    assert [e["message"] for e in p1["items"]] == ["e4", "e3"] and p1["next_before_id"]
+    p2 = (await c.get("/events", params={"limit": 10, "before_id": p1["next_before_id"]})).json()
+    assert [e["message"] for e in p2["items"]] == ["e2", "e1", "e0"] and p2["next_before_id"] is None
+    act = (await c.get("/events", params={"kind": "alarm", "active": "true"})).json()
+    assert [e["message"] for e in act["items"]] == ["e0"]
+    assert json.dumps(p1)  # serialisable
+
+
+async def test_requires_login(db_url: str) -> None:
+    await asyncio.to_thread(upgrade, db_url)
+    app = create_app(Settings(database_url=db_url))
+    async with app.router.lifespan_context(app):
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as c:
+            for path in ("/sites", "/events", "/devices/1"):
+                assert (await c.get(path)).status_code == 401

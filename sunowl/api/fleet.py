@@ -1,0 +1,279 @@
+"""Read endpoints: sites, site summary, devices, time series, events. All scoped to the caller's org."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime, timedelta
+from typing import Any, Literal
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel
+from sqlalchemy import Float, and_, cast, func, select, text
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from sunowl.api.auth import CurrentUser, current_user
+from sunowl.api.deps import get_session
+from sunowl.db.schema import (
+    MEASUREMENT_COLUMNS,
+    MEASUREMENT_INT_COLUMNS,
+    DeviceRow,
+    DeviceStatusRow,
+    EventRow,
+    GatewayHealthRow,
+    GatewayRow,
+    MeasurementRow,
+    SiteRow,
+)
+from sunowl.drivers.points import expected_unit
+
+router = APIRouter(tags=["fleet"])
+
+MAX_POINTS = 5000
+BucketParam = Literal["auto", "raw", "5m", "1h", "1d"]
+WIDTH = {"5m": timedelta(minutes=5), "1h": timedelta(hours=1), "1d": timedelta(days=1)}
+CUMULATIVE = ("energy_",)  # counters: bucket value = max, not average
+
+
+class SiteOut(BaseModel):
+    id: int
+    code: str
+    name: str
+    tz: str
+    installed_kw: float
+    curtail_mode: str
+
+
+class SiteSummary(BaseModel):
+    site_id: int
+    ts: datetime
+    power_w: float
+    energy_today_wh: float
+    installed_kw: float
+    devices: int
+    online: int
+    offline: int
+    unknown: int
+    active_alarms: int
+    gateways_up: int
+    gateways_down: int
+
+
+class DeviceOut(BaseModel):
+    id: int
+    site_id: int
+    gateway: str
+    name: str
+    slave_id: int
+    profile: str
+    tags: list[str]
+    nominal_kw: float
+    enabled: bool
+    status: str
+    last_seen: datetime | None
+    last_values: dict[str, Any] | None = None
+    static_info: dict[str, Any] | None = None
+
+
+class SeriesOut(BaseModel):
+    device_id: int
+    point: str
+    unit: str | None
+    bucket: str
+    points: list[tuple[datetime, float | None]]
+
+
+class EventOut(BaseModel):
+    id: int
+    ts: datetime
+    site_id: int | None
+    device_id: int | None
+    kind: str
+    severity: str
+    code: str | None
+    message: str
+    cleared_at: datetime | None
+    ack_at: datetime | None
+
+
+class EventPage(BaseModel):
+    items: list[EventOut]
+    next_before_id: int | None
+
+
+async def _site(session: AsyncSession, site_id: int, org_id: str) -> SiteRow:
+    row = await session.get(SiteRow, site_id)
+    if row is None or row.org_id != org_id:
+        raise HTTPException(404, "saha bulunamadı")
+    return row
+
+
+async def _device(session: AsyncSession, device_id: int, org_id: str) -> tuple[DeviceRow, GatewayRow]:
+    row = await session.get(DeviceRow, device_id)
+    if row is None or row.org_id != org_id:
+        raise HTTPException(404, "cihaz bulunamadı")
+    gw = await session.get(GatewayRow, row.gateway_id)
+    assert gw is not None
+    return row, gw
+
+
+@router.get("/sites")
+async def list_sites(user: CurrentUser = Depends(current_user), session: AsyncSession = Depends(get_session)) -> list[SiteOut]:  # noqa: B008
+    rows = await session.scalars(
+        select(SiteRow).where(SiteRow.org_id == user.org_id, SiteRow.active).order_by(SiteRow.code)
+    )
+    return [SiteOut.model_validate(r, from_attributes=True) for r in rows]
+
+
+@router.get("/sites/{site_id}/summary")
+async def site_summary(
+    site_id: int, user: CurrentUser = Depends(current_user), session: AsyncSession = Depends(get_session)  # noqa: B008
+) -> SiteSummary:
+    site = await _site(session, site_id, user.org_id)
+    lv = DeviceStatusRow.last_values
+    q = (
+        select(
+            func.count(DeviceRow.id),
+            func.count().filter(DeviceStatusRow.status == "online"),
+            func.count().filter(DeviceStatusRow.status == "offline"),
+            func.coalesce(func.sum(cast(lv["ac_power_w"].astext, Float)).filter(DeviceStatusRow.status == "online"), 0),
+            func.coalesce(func.sum(cast(lv["energy_day_wh"].astext, Float)), 0),
+        )
+        .select_from(DeviceRow)
+        .join(GatewayRow, GatewayRow.id == DeviceRow.gateway_id)
+        .outerjoin(DeviceStatusRow, DeviceStatusRow.device_id == DeviceRow.id)
+        .where(GatewayRow.site_id == site.id, DeviceRow.enabled, DeviceRow.org_id == user.org_id)
+    )
+    total, online, offline, power, energy = (await session.execute(q)).one()
+    alarms = await session.scalar(
+        select(func.count()).select_from(EventRow).where(
+            EventRow.org_id == user.org_id, EventRow.site_id == site.id, EventRow.kind == "alarm",
+            EventRow.cleared_at.is_(None),
+        )
+    )
+    gw = (
+        await session.execute(
+            select(GatewayHealthRow.connected, func.count())
+            .join(GatewayRow, GatewayRow.id == GatewayHealthRow.gateway_id)
+            .where(GatewayRow.site_id == site.id, GatewayRow.active)
+            .group_by(GatewayHealthRow.connected)
+        )
+    ).all()
+    up = sum(n for c, n in gw if c)
+    return SiteSummary(
+        site_id=site.id, ts=datetime.now(UTC), power_w=float(power), energy_today_wh=float(energy),
+        installed_kw=site.installed_kw, devices=total, online=online, offline=offline,
+        unknown=total - online - offline, active_alarms=alarms or 0, gateways_up=up,
+        gateways_down=sum(n for c, n in gw if not c),
+    )
+
+
+def _device_out(d: DeviceRow, gw: GatewayRow, st: DeviceStatusRow | None, detail: bool) -> DeviceOut:
+    return DeviceOut(
+        id=d.id, site_id=gw.site_id, gateway=gw.code, name=d.name, slave_id=d.slave_id, profile=d.profile,
+        tags=list(d.tags), nominal_kw=d.nominal_kw, enabled=d.enabled,
+        status=st.status if st else "unknown", last_seen=st.last_seen if st else None,
+        last_values=(st.last_values if st else None) if detail else None,
+        static_info=(st.static_info if st else None) if detail else None,
+    )
+
+
+@router.get("/sites/{site_id}/devices")
+async def site_devices(
+    site_id: int, user: CurrentUser = Depends(current_user), session: AsyncSession = Depends(get_session)  # noqa: B008
+) -> list[DeviceOut]:
+    site = await _site(session, site_id, user.org_id)
+    rows = await session.execute(
+        select(DeviceRow, GatewayRow, DeviceStatusRow)
+        .join(GatewayRow, GatewayRow.id == DeviceRow.gateway_id)
+        .outerjoin(DeviceStatusRow, DeviceStatusRow.device_id == DeviceRow.id)
+        .where(GatewayRow.site_id == site.id, DeviceRow.org_id == user.org_id)
+        .order_by(GatewayRow.code, DeviceRow.slave_id)
+    )
+    return [_device_out(d, g, s, detail=False) for d, g, s in rows.tuples()]
+
+
+@router.get("/devices/{device_id}")
+async def get_device(
+    device_id: int, user: CurrentUser = Depends(current_user), session: AsyncSession = Depends(get_session)  # noqa: B008
+) -> DeviceOut:
+    d, gw = await _device(session, device_id, user.org_id)
+    return _device_out(d, gw, await session.get(DeviceStatusRow, d.id), detail=True)
+
+
+def choose_bucket(start: datetime, end: datetime) -> str:
+    span = end - start
+    if span <= timedelta(hours=6):
+        return "raw"
+    if span <= timedelta(days=3):
+        return "5m"
+    if span <= timedelta(days=60):
+        return "1h"
+    return "1d"
+
+
+@router.get("/devices/{device_id}/series")
+async def device_series(
+    device_id: int,
+    point: str = Query(..., max_length=64, pattern=r"^[a-z0-9_]+$"),
+    start: datetime = Query(..., alias="from"),
+    end: datetime = Query(..., alias="to"),
+    bucket: BucketParam = "auto",
+    user: CurrentUser = Depends(current_user),  # noqa: B008
+    session: AsyncSession = Depends(get_session),  # noqa: B008
+) -> SeriesOut:
+    if start.tzinfo is None or end.tzinfo is None:
+        raise HTTPException(422, "from/to saat dilimi içermeli (ör. 2026-06-21T00:00:00Z)")
+    if end <= start:
+        raise HTTPException(422, "to, from'dan sonra olmalı")
+    d, _ = await _device(session, device_id, user.org_id)
+    b = choose_bucket(start, end) if bucket == "auto" else bucket
+    if b != "raw" and (end - start) / WIDTH[b] > MAX_POINTS:
+        raise HTTPException(422, f"aralık çok geniş: en fazla {MAX_POINTS} nokta (daha büyük kova seçin)")
+    if point in MEASUREMENT_COLUMNS or point in MEASUREMENT_INT_COLUMNS:
+        col: Any = getattr(MeasurementRow, point)
+    else:
+        col = cast(MeasurementRow.extra[point].astext, Float)
+    where = and_(
+        MeasurementRow.device_id == d.id, MeasurementRow.org_id == user.org_id,
+        MeasurementRow.ts >= start, MeasurementRow.ts < end,
+    )
+    if b == "raw":
+        q = select(MeasurementRow.ts, col).where(where).order_by(MeasurementRow.ts).limit(MAX_POINTS + 1)
+    else:
+        bts = func.date_bin(text(f"INTERVAL '{int(WIDTH[b].total_seconds())} seconds'"), MeasurementRow.ts,
+                            text("TIMESTAMPTZ '2000-01-01 00:00:00+00'"))
+        agg = func.max(col) if point.startswith(CUMULATIVE) else func.avg(col)
+        q = select(bts.label("b"), agg).where(where).group_by(text("b")).order_by(text("b"))
+    rows = (await session.execute(q)).all()
+    if len(rows) > MAX_POINTS:
+        raise HTTPException(422, f"çok fazla nokta (>{MAX_POINTS}); daha kısa aralık veya kova seçin")
+    return SeriesOut(
+        device_id=d.id, point=point, unit=expected_unit(point), bucket=b,
+        points=[(t, None if v is None else float(v)) for t, v in rows],
+    )
+
+
+@router.get("/events")
+async def list_events(
+    site_id: int | None = None,
+    device_id: int | None = None,
+    kind: str | None = Query(None, max_length=32),
+    active: bool | None = None,
+    limit: int = Query(50, ge=1, le=500),
+    before_id: int | None = None,
+    user: CurrentUser = Depends(current_user),  # noqa: B008
+    session: AsyncSession = Depends(get_session),  # noqa: B008
+) -> EventPage:
+    q = select(EventRow).where(EventRow.org_id == user.org_id)
+    if site_id is not None:
+        q = q.where(EventRow.site_id == site_id)
+    if device_id is not None:
+        q = q.where(EventRow.device_id == device_id)
+    if kind is not None:
+        q = q.where(EventRow.kind == kind)
+    if active is not None:
+        q = q.where(EventRow.cleared_at.is_(None) if active else EventRow.cleared_at.is_not(None))
+    if before_id is not None:
+        q = q.where(EventRow.id < before_id)
+    rows = list(await session.scalars(q.order_by(EventRow.id.desc()).limit(limit + 1)))
+    items = [EventOut.model_validate(r, from_attributes=True) for r in rows[:limit]]
+    return EventPage(items=items, next_before_id=items[-1].id if len(rows) > limit else None)

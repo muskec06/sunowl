@@ -10,11 +10,6 @@ import typer
 app = typer.Typer(help="SunOwl: PV fleet monitoring and control.", no_args_is_help=True)
 
 
-def _not_yet(name: str) -> None:
-    typer.echo(f"'{name}' henüz yok")
-    raise typer.Exit(code=1)
-
-
 @app.command()
 def sim(
     sites: int = typer.Option(10, help="Number of simulated sites"),
@@ -219,9 +214,18 @@ def collect_status(
 
 
 @app.command()
-def api() -> None:
+def api(
+    host: str | None = typer.Option(None, help="Bind host (default: $SUNOWL_HOST or 127.0.0.1)"),
+    port: int | None = typer.Option(None, help="Port (default: $SUNOWL_PORT or 8000)"),
+) -> None:
     """Run the FastAPI server."""
-    _not_yet("api")
+    import uvicorn
+
+    from sunowl.api.app import create_app
+    from sunowl.api.settings import get_settings
+
+    s = get_settings()
+    uvicorn.run(create_app(s), host=host or s.host, port=port or s.port, log_level=s.log_level)
 
 
 @app.command()
