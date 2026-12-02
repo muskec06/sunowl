@@ -116,11 +116,15 @@ def import_legacy_cmd(
 def collect(
     config: Path = typer.Option(Path("data/fleet.yaml"), help="Fleet config path"),
     report_every: float = typer.Option(30.0, help="Print round stats every N seconds"),
+    db: bool = typer.Option(True, help="Write measurements to the database ($SUNOWL_DATABASE_URL)"),
+    url: str | None = typer.Option(None, help="DB URL override"),
+    spool_dir: Path = typer.Option(Path("data/spool"), help="Disk buffer while the DB is down"),
 ) -> None:
-    """Run the collector (reads only; storage arrives in faz-1/04)."""
+    """Run the collector (reads gateways, writes measurements)."""
     import asyncio
     import logging
 
+    from sunowl.collector.poller import Reading
     from sunowl.collector.service import Collector
     from sunowl.core.fleet import load_fleet
     from sunowl.drivers.profile import Group, load_profiles
@@ -131,14 +135,25 @@ def collect(
     async def run() -> None:
         col = Collector(fleet, load_profiles())
         col.start()
+        writer = None
+        wq: asyncio.Queue[Reading] = asyncio.Queue()
+        wtask: asyncio.Task[None] | None = None
+        if db:
+            from sunowl.db.engine import database_url
+            from sunowl.db.writer import MeasurementWriter
+
+            writer = MeasurementWriter(database_url(url), fleet.org.id, spool_dir=spool_dir)
+            wtask = asyncio.create_task(writer.run(wq))
         n = 0
         loop = asyncio.get_running_loop()
         next_report = loop.time() + report_every
         try:
             while True:
                 try:
-                    await asyncio.wait_for(col.readings.get(), timeout=1)
+                    reading = await asyncio.wait_for(col.readings.get(), timeout=1)
                     n += 1
+                    if writer is not None:
+                        wq.put_nowait(reading)
                 except TimeoutError:
                     pass
                 if loop.time() >= next_report:
@@ -150,8 +165,20 @@ def collect(
                                 f"{code}: fast {r.duration_s:.1f}s {r.requests} req {r.errors} err {r.skipped} skip"
                             )
                     typer.echo(f"readings: {n}")
+                    if writer is not None:
+                        st = writer.stats
+                        typer.echo(
+                            f"db: {'up' if st.db_up else 'DOWN'} written {st.written} buffered {writer.buffered()}"
+                        )
         finally:
             await col.stop()
+            if writer is not None and wtask is not None:
+                wtask.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await wtask
+                while not wq.empty():
+                    writer.add(wq.get_nowait())
+                await writer.close()
 
     with contextlib.suppress(KeyboardInterrupt):
         asyncio.run(run())
