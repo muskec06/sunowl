@@ -33,7 +33,7 @@ describe("AnalyticsPage", () => {
             start: "",
             end: "",
             threshold: 0.95,
-            devices: [{ site: "GES01", device: "GES01-INV14", index: 0.881, days: 7, days_below: 6, flagged: true, daily: [] }],
+            devices: [{ site: "GES01", device: "GES01-INV14", index: 0.881, baseline: 1.02, days: 7, days_below: 6, flagged: true, daily: [] }],
           }),
         );
       }),

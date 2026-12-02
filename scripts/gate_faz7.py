@@ -6,7 +6,8 @@ April 2026; every 5 minutes AC power and the lifetime energy counter (rounded th
 register) are written to a fresh database, as the collector would. Injected: 5 inverters with a lasting
 underperformance, 1 inverter with a single bad day (must not be flagged), a counter reset, a 2-hour data gap
 for a whole site and a 3-day midday curtailment (limit history in curtail_intervals). Then the production path
-runs: `rollup_day` for every April day, the monthly site report and the chronic underperformer list.
+runs: `rollup_day` for every day, the monthly site report and the chronic underperformer list (each inverter
+relative to its own baseline from the last week of March, before the faults start on 1 April).
 
 Pass: each site's April energy in the report within +-0.5 % of the simulator truth; all 5 underperformers flagged,
 the one-day device and every healthy device not; PDF and Excel render.
@@ -33,7 +34,7 @@ from sqlalchemy import select
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from gate_faz3 import fresh_db, plain_dsn
 
-from sunowl.analytics.performance import chronic
+from sunowl.analytics.queries import chronic_db
 from sunowl.analytics.rollup import rollup_day
 from sunowl.core.fleet import sim_fleet
 from sunowl.db.engine import database_url, make_engine, session_factory
@@ -56,6 +57,7 @@ RESET = ("GES02-INV21", datetime(2026, 4, 12, 12, 0, tzinfo=TZ).astimezone(UTC))
 GAP = ("GES01", datetime(2026, 4, 20, 10, 0, tzinfo=TZ).astimezone(UTC), datetime(2026, 4, 20, 12, 0, tzinfo=TZ))
 CURTAIL = ("GES02", [date(2026, 4, d) for d in (5, 6, 7)], time(11), time(14), 30.0)
 TOL = 0.005
+BASELINE_FROM = date(2026, 3, 25)  # first full simulated day
 
 
 def f32_kwh(wh: float) -> float:
@@ -85,8 +87,6 @@ async def main() -> None:
     async with sf() as s:
         ids: dict[str, int] = dict((await s.execute(select(DeviceRow.name, DeviceRow.id))).all())
         site_ids: dict[str, int] = dict((await s.execute(select(SiteRow.code, SiteRow.id))).all())
-    for name, f in WEAK.items():
-        simdev[name].underperform = f
     for dev in simdev.values():
         dev._set_reg(504, 10)  # inverter fallback timeout (min) > sample step, as keepalive would keep it
 
@@ -102,6 +102,8 @@ async def main() -> None:
             lt = local(t)
             for name, dev in simdev.items():
                 site = devs[name][0]
+                if name in WEAK:  # lasting fault from 1 April; the week before is the device's own baseline
+                    dev.underperform = WEAK[name] if lt.date() >= FIRST else 1.0
                 if name == ONE_BAD_DAY[0]:
                     dev.underperform = ONE_BAD_DAY[2] if lt.date() == ONE_BAD_DAY[1] else 1.0
                 limited = site == curtail_site and lt.date() in curtail_days and c_from <= lt.time() < c_to
@@ -140,7 +142,7 @@ async def main() -> None:
                 if site == curtail_site:
                     s.add(CurtailIntervalRow(org_id="demo", device_id=ids[name], pct=c_pct, start=a, end=b))
     t1 = wall.monotonic()
-    d = FIRST
+    d = BASELINE_FROM
     while d <= LAST:
         async with sf() as s, s.begin():
             await rollup_day(s, "demo", d)
@@ -170,23 +172,7 @@ async def main() -> None:
                 "pdf_bytes": len(pdf),
                 "xlsx_bytes": len(xlsx),
             }
-        perf_rows = [
-            (code, name, day, y, r)
-            for code, name, day, y, r in (
-                await s.execute(
-                    select(
-                        SiteRow.code,
-                        DeviceRow.name,
-                        EnergyDailyRow.day,
-                        EnergyDailyRow.perf_yield,
-                        EnergyDailyRow.perf_ref,
-                    )
-                    .join(SiteRow, SiteRow.id == EnergyDailyRow.site_id)
-                    .join(DeviceRow, DeviceRow.id == EnergyDailyRow.device_id)
-                    .where(EnergyDailyRow.day >= FIRST, EnergyDailyRow.day <= LAST)
-                )
-            ).all()
-        ]
+        perf = await chronic_db(s, "demo", FIRST, LAST)
         reset_dev, reset_day = ids[RESET[0]], local(RESET[1]).date()
         breaks = await s.scalar(
             select(EnergyDailyRow.counter_breaks).where(
@@ -194,7 +180,6 @@ async def main() -> None:
             )
         )
     await eng.dispose()
-    perf = chronic(perf_rows)
     flagged = {p.device: round(p.index or 0, 4) for p in perf if p.flagged}
     index = {p.device: round(p.index or 0, 4) for p in perf}
     missed = sorted(set(WEAK) - set(flagged))
@@ -206,6 +191,7 @@ async def main() -> None:
         "underperformers": {
             "injected": WEAK,
             "flagged": flagged,
+            "baseline_days": "2026-03-25..2026-03-31",
             "missed": missed,
             "false_positives": false_pos,
             "one_bad_day": {"device": ONE_BAD_DAY[0], "index": index.get(ONE_BAD_DAY[0])},

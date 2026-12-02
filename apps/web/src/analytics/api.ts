@@ -22,7 +22,8 @@ export interface EnergyReport {
 export interface DevicePerf {
   site: string;
   device: string;
-  index: number | null;
+  index: number | null; // relative to the device's own baseline when it has one
+  baseline: number | null;
   days: number;
   days_below: number;
   flagged: boolean;

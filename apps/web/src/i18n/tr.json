@@ -373,7 +373,7 @@
     "performance": "Düşük performans",
     "days": "Gün",
     "showAll": "Tümünü göster",
-    "perfHelp": "Aynı sahadaki akranların medyanına göre verim (ışınım sensörü yok, PR değil). Günlerin çoğunda %{{pct}} altında kalanlar işaretlenir.",
+    "perfHelp": "Aynı sahadaki akranların medyanına göre verim, inverterin kendi önceki 30 gününe göre (ışınım sensörü yok, PR değil). Günlerin çoğunda %{{pct}} altında kalanlar işaretlenir.",
     "device": "İnverter",
     "index": "Akran oranı",
     "daysBelow": "Eşik altı gün",

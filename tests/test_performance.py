@@ -9,7 +9,7 @@ import pytest
 from sqlalchemy import select
 
 from sunowl.analytics.energy import DeviceInfo, site_day_stats
-from sunowl.analytics.performance import chronic
+from sunowl.analytics.performance import baselines, chronic
 from sunowl.api.admin import add_user
 from sunowl.api.app import create_app
 from sunowl.api.settings import Settings
@@ -68,6 +68,24 @@ def test_chronic() -> None:
     assert flags == {"short": False, "weak": True, "oneday": False, "ok": False}
     weak = out[1]
     assert weak.index == pytest.approx(0.9) and weak.days_below == 7 and len(weak.daily) == 7
+
+
+def test_baseline_makes_design_spread_normal() -> None:
+    # "big" always yields 10 % more than its peers (more DC per inverter); "small" 9 % less by design
+    before = [
+        ("S", n, DAY - timedelta(days=20 + k), y, 100.0)
+        for k in range(10)
+        for n, y in (("big", 110.0), ("small", 91.0))
+    ]
+    before.append(("S", "new", DAY - timedelta(days=20), 90.0, 100.0))  # 1 day: too short for a baseline
+    base = baselines(before)
+    assert base == {("S", "big"): pytest.approx(1.1), ("S", "small"): pytest.approx(0.91)}
+    rows = [("S", n, DAY - timedelta(days=k), y, 100.0) for k in range(7) for n, y in (("big", 99.0), ("small", 91.0))]
+    rows += [("S", "new", DAY - timedelta(days=k), 90.0, 100.0) for k in range(7)]
+    out = {p.device: p for p in chronic(rows, baseline=base)}
+    assert out["big"].flagged and out["big"].index == pytest.approx(0.9)  # dropped 10 % against its own normal
+    assert not out["small"].flagged and out["small"].index == pytest.approx(1.0)
+    assert out["new"].flagged and out["new"].baseline is None  # no baseline: absolute index
 
 
 async def test_performance_api(db_url: str) -> None:

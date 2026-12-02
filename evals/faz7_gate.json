@@ -1,0 +1,67 @@
+{
+  "sim": {
+    "sites": 2,
+    "inverters": 70,
+    "month": "2026-04",
+    "step_min": 5,
+    "rows": 750120
+  },
+  "sites": {
+    "GES01": {
+      "truth_kwh": 219348.0,
+      "report_kwh": 219348.0,
+      "error_pct": -0.0,
+      "device_max_error_pct": 0.0001,
+      "device_max_error": "GES01-INV33",
+      "availability_pct": 99.47,
+      "curtail_loss_kwh": 0.0,
+      "curtailed_h": 0.0,
+      "missing_days": [],
+      "pdf_bytes": 28402,
+      "xlsx_bytes": 9312
+    },
+    "GES02": {
+      "truth_kwh": 215784.8,
+      "report_kwh": 215785.0,
+      "error_pct": 0.0001,
+      "device_max_error_pct": 0.0029,
+      "device_max_error": "GES02-INV21",
+      "availability_pct": 100.0,
+      "curtail_loss_kwh": 4749.5,
+      "curtailed_h": 315.0,
+      "missing_days": [],
+      "pdf_bytes": 28486,
+      "xlsx_bytes": 9382
+    }
+  },
+  "underperformers": {
+    "injected": {
+      "GES01-INV14": 0.9,
+      "GES01-INV25": 0.93,
+      "GES01-INV47": 0.88,
+      "GES02-INV12": 0.92,
+      "GES02-INV53": 0.85
+    },
+    "flagged": {
+      "GES02-INV53": 0.85,
+      "GES01-INV47": 0.882,
+      "GES01-INV14": 0.9021,
+      "GES02-INV12": 0.92,
+      "GES01-INV25": 0.9322
+    },
+    "baseline_days": "2026-03-25..2026-03-31",
+    "missed": [],
+    "false_positives": [],
+    "one_bad_day": {
+      "device": "GES01-INV33",
+      "index": 0.9893
+    },
+    "healthy_min_index": 0.9903
+  },
+  "counter_reset_breaks": 1,
+  "timing_s": {
+    "simulate_and_write": 101,
+    "rollup_30_days": 12.9
+  },
+  "pass": true
+}

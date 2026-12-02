@@ -10,7 +10,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from sunowl.analytics.performance import chronic
+from sunowl.analytics.queries import chronic_db
 from sunowl.db.schema import DeviceRow, EnergyDailyRow, EventRow, SiteRow
 
 SLOT_H = 0.25
@@ -115,7 +115,6 @@ async def build_site_report(
     rep = SiteReport(site.code, site.name, site.tz, start, end, (now or datetime.now(UTC)).astimezone(tz),
                      site.installed_kw)  # fmt: skip
     devs: dict[str, DeviceLine] = {}
-    perf_rows: list[tuple[str, str, date, float, float]] = []
     q = (
         select(EnergyDailyRow, DeviceRow.name)
         .join(DeviceRow, DeviceRow.id == EnergyDailyRow.device_id)
@@ -126,8 +125,7 @@ async def build_site_report(
         rep.total.add(r)
         rep.days.setdefault(r.day, Totals()).add(r)
         devs.setdefault(name, DeviceLine(name)).totals.add(r)
-        perf_rows.append((site.code, name, r.day, r.perf_yield, r.perf_ref))
-    for p in chronic(perf_rows, min_days=min(3, (end - start).days + 1)):
+    for p in await chronic_db(s, org_id, start, end, site.id):
         d = devs[p.device]
         d.perf_index, d.weak = p.index, p.flagged
     rep.devices = sorted(devs.values(), key=lambda d: d.name)

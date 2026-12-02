@@ -373,7 +373,7 @@
     "performance": "Underperformance",
     "days": "Days",
     "showAll": "Show all",
-    "perfHelp": "Yield relative to the median of peers at the same site (no irradiance sensor, not PR). Devices below {{pct}}% on most days are flagged.",
+    "perfHelp": "Yield relative to the median of peers at the same site, against the inverter's own previous 30 days (no irradiance sensor, not PR). Devices below {{pct}}% on most days are flagged.",
     "device": "Inverter",
     "index": "Peer ratio",
     "daysBelow": "Days below",
