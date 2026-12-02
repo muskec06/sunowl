@@ -210,7 +210,7 @@ async def main() -> None:
                             if ch.key.source == f.source and ch.key.code == f.expect:
                                 f.cleared = ts
                                 break
-                return all(f.cleared is not None for f in w) and not svc.engine.open_keys()
+                return all(f.cleared is not None for f in w) and not svc.engine.open_keys
 
             await run_for(policy.clear_s + 6 * fast_s + 30, all_clear)
             all_clear()
