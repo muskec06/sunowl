@@ -12,3 +12,10 @@
 - Sonraki adımın kullanacağı: `create_app(Settings(...))`, `Depends(get_session)`, testlerde `app.router.lifespan_context` + httpx.ASGITransport
 - Çalıştır: uv run sunowl api (OpenAPI: /docs)
 - Açık/sorun: jwt_secret varsayılanı yalnız geliştirme içindir, üretimde .env zorunlu (Faz 9)
+
+### faz-2/02-kimlik-rol — tamam (7a9cc19)
+- Ne var: sunowl/api/security.py (Role, hash/verify_password, create/decode_token), auth.py (/auth/login|refresh|logout|me, current_user, require_role, CurrentUser), users.py (/users, /users/{id}, PUT /users/{id}/role), admin.add_user; `sunowl user add`
+- Sonraki adımın kullanacağı: `user: CurrentUser = Depends(current_user)` ve her sorguda `org_id == user.org_id`; başka org → 404
+- Çalıştır: uv run sunowl user add --email admin@ornek.com --org demo
+- Karar: D-037
+- Açık/sorun: yenileme token'ı iptal listesi yok (logout yalnız çerezi siler); SSO/2FA Faz 9
