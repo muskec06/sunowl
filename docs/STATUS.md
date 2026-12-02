@@ -4,8 +4,8 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-5/01-alarm-motoru
-**Rapor sayacı:** 0/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Sıradaki adım:** faz-5/02-alarm-merkezi
+**Rapor sayacı:** 1/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** [2026-12-02-faz-4-faz-sonu](reports/2026-12-02-faz-4-faz-sonu.md)
 **Tamamlanan fazlar:** Faz 0 (6b028fe), Faz 1 (8a5e60f), Faz 2 (6cc03c2), Faz 3 (c7a1ae9), Faz 4 (c6d9ae9)
 
@@ -29,7 +29,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 
 | Adım | Durum | Commit |
 | --- | --- | --- |
-| [01-alarm-motoru](steps/faz-5/01-alarm-motoru.md) | bekliyor | |
+| [01-alarm-motoru](steps/faz-5/01-alarm-motoru.md) | tamam | 8924ba6 |
 | [02-alarm-merkezi](steps/faz-5/02-alarm-merkezi.md) | bekliyor | |
 | [03-bildirim](steps/faz-5/03-bildirim.md) | bekliyor | |
 | [04-faz5-kapisi](steps/faz-5/04-faz5-kapisi.md) | bekliyor | |
@@ -41,6 +41,13 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı
 (henüz yok)
 
 ## Son devir notları (en fazla 3; eskiler docs/history/<faz>.md'ye)
+
+### faz-5/01-alarm-motoru — tamam (8924ba6)
+- Ne var: sunowl/alarms/engine.py (AlarmEngine.observe/comm_event/evaluate/restore, AlarmKey, Change), store.py (AlarmStore.apply/load_active), service.py (AlarmService, collect'e bağlı); profil `alarms:` (Profile.alarms.severity), core AlarmPolicy (Fleet.alarms), Site.lat/lon, core/sun.py
+- Sonraki adımın kullanacağı: events kind='alarm' (code, severity, cleared_at, ack_at/ack_by, data.source/repeats); onay için ack_at/ack_by yazılır
+- Çalıştır: uv run pytest -q tests/test_alarms.py
+- Karar: D-055
+- Açık/sorun: HealthStore 'comm' olayları ayrıca kalıyor (günlük); alarm değişimleri henüz NOTIFY ile canlı yayılmıyor
 
 ### faz-4/06-faz4-kapisi — tamam (c6d9ae9)
 - Ne var: scripts/gate_faz4.py (sim+collect+api, yetkisiz komut reddi, 350 inverter %30, keepalive, collector SIGKILL, audit zinciri), evals/faz4_gate.json; runner.dispatch_pending (cihaz kesişimine göre paralel/sıralı), DeviceResult.readback_s
