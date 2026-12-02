@@ -2,9 +2,13 @@
 FROM python:3.12-slim AS base
 # Optional extra CA certificates (TLS-inspecting corporate proxy): deploy/certs/*.crt, trusted at build and run time
 COPY deploy/certs/ /usr/local/share/ca-certificates/sunowl/
-# PDF reports (WeasyPrint): Pango text layout + a font with Turkish glyphs; pg client for backups
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates libpango-1.0-0 libpangoft2-1.0-0 \
-    fonts-dejavu-core postgresql-client && rm -rf /var/lib/apt/lists/* && update-ca-certificates
+# PDF reports (WeasyPrint): Pango text layout + a font with Turkish glyphs. Backups: pg_dump/pg_restore of the
+# server's major version (16, from the PostgreSQL apt repository; a newer client writes dumps 16 cannot restore)
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates postgresql-common \
+    && update-ca-certificates && /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y \
+    && apt-get install -y --no-install-recommends libpango-1.0-0 libpangoft2-1.0-0 fonts-dejavu-core \
+       postgresql-client-16 && rm -rf /var/lib/apt/lists/*
+ENV PATH=/usr/lib/postgresql/16/bin:$PATH
 ENV SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
 COPY --from=ghcr.io/astral-sh/uv:0.5 /uv /usr/local/bin/uv
 WORKDIR /app

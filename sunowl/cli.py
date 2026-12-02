@@ -3,9 +3,13 @@
 from __future__ import annotations
 
 import contextlib
+import logging
+import os
 from pathlib import Path
 
 import typer
+
+from sunowl.core.logs import setup_logging
 
 app = typer.Typer(help="SunOwl: PV fleet monitoring and control.", no_args_is_help=True)
 
@@ -134,7 +138,7 @@ def collect(
     from sunowl.core.fleet import load_fleet
     from sunowl.drivers.profile import Group, load_profiles
 
-    logging.basicConfig(level=logging.WARNING, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    setup_logging(logging.WARNING, "collector")
     fleet = load_fleet(config)
 
     async def run() -> None:
@@ -261,7 +265,7 @@ def notify(
     from sunowl.core.fleet import load_fleet
     from sunowl.db.engine import database_url, make_engine, session_factory
 
-    logging.basicConfig(level=logging.INFO if test else logging.WARNING, format="%(asctime)s %(levelname)s %(message)s")
+    setup_logging(logging.INFO if test else logging.WARNING, "notify")
     fleet = load_fleet(config)
     channels = build_channels(NotifySecrets(), test=test)
 
@@ -307,7 +311,7 @@ def schedule(
     from sunowl.curtail.scheduler import Scheduler
     from sunowl.db.engine import database_url, make_engine, session_factory
 
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    setup_logging(logging.INFO, "schedule")
     fleet = load_fleet(config)
 
     async def run() -> None:
@@ -342,7 +346,7 @@ def rollup(
     from sunowl.analytics.rollup import Rollup, rollup_day
     from sunowl.db.engine import database_url, make_engine, session_factory
 
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    setup_logging(logging.INFO, "rollup")
 
     async def run() -> None:
         eng = make_engine(database_url(url))
@@ -434,7 +438,7 @@ def reports(
     from sunowl.db.engine import database_url, make_engine, session_factory
     from sunowl.reports.delivery import FakeMailer, Mailer, ReportDelivery
 
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    setup_logging(logging.INFO, "reports")
     fleet = load_fleet(config)
     sec = NotifySecrets()
     mailer: Mailer
@@ -565,7 +569,8 @@ def api(
     from sunowl.api.settings import get_settings
 
     s = get_settings()
-    uvicorn.run(create_app(s), host=host or s.host, port=port or s.port, log_level=s.log_level)
+    setup_logging(logging.getLevelNamesMapping().get(s.log_level.upper(), logging.INFO), "api")
+    uvicorn.run(create_app(s), host=host or s.host, port=port or s.port, log_level=s.log_level, log_config=None)
 
 
 @app.command()
@@ -817,6 +822,107 @@ def org_resume(org_id: str = typer.Argument(...), url: str | None = typer.Option
         return f"org yeniden aktif: {org_id}"
 
     typer.echo(_org_run(fn, url))
+
+
+backup_app = typer.Typer(help="Database backups (pg_dump + manifest), restore check, retention.", no_args_is_help=True)
+app.add_typer(backup_app, name="backup")
+BACKUP_DIR = Path(os.environ.get("SUNOWL_BACKUP_DIR", "backups"))
+
+
+def _backup_once(url: str | None, out: Path, keep_daily: int, keep_weekly: int, verify: bool) -> bool:
+    import asyncio
+    import json as _json
+
+    from sunowl.db.backup import prune, run_backup, verify_backup
+    from sunowl.db.engine import database_url
+
+    log = logging.getLogger("sunowl.backup")
+    m = asyncio.run(run_backup(database_url(url), out))
+    log.info("backup %s %d bytes %.1f s", m.file, m.bytes, m.seconds, extra={"file": m.file, "bytes": m.bytes})
+    typer.echo(f"yedek: {out / m.file} ({m.bytes / 1e6:.1f} MB, {sum(m.counts.values())} satır, {m.seconds} s)")
+    ok = True
+    if verify:
+        r = asyncio.run(verify_backup(database_url(url), out / m.file))
+        ok = r.ok
+        typer.echo(
+            f"doğrulama: {'tamam' if r.ok else 'HATA'} ({r.seconds} s)" + "".join(f"\n  {x}" for x in r.problems)
+        )
+        (out / "last_verify.json").write_text(_json.dumps({"file": r.file, "ok": r.ok, "problems": r.problems,
+                                                           "seconds": r.seconds}) + "\n")  # fmt: skip
+        if not r.ok:
+            log.error("backup verify failed: %s", "; ".join(r.problems), extra={"file": r.file})
+    removed = prune(out, keep_daily, keep_weekly)
+    if removed:
+        typer.echo(f"silinen eski yedek: {len(removed)}")
+    return ok
+
+
+@backup_app.command("run")
+def backup_run(
+    out: Path = typer.Option(BACKUP_DIR, "--dir", help="Backup directory ($SUNOWL_BACKUP_DIR)"),
+    keep_daily: int = typer.Option(7, help="Keep the newest backup of the last N days"),
+    keep_weekly: int = typer.Option(4, help="... and of the last N ISO weeks"),
+    verify: bool = typer.Option(True, help="Restore into a temporary database and compare with the manifest"),
+    url: str | None = typer.Option(None, help="DB URL override"),
+) -> None:
+    """One backup now (then retention)."""
+    setup_logging(logging.INFO, "backup")
+    if not _backup_once(url, out, keep_daily, keep_weekly, verify):
+        raise typer.Exit(code=1)
+
+
+@backup_app.command("verify")
+def backup_verify(
+    file: Path | None = typer.Argument(None, help="Dump file (default: newest in --dir)"),
+    out: Path = typer.Option(BACKUP_DIR, "--dir", help="Backup directory"),
+    url: str | None = typer.Option(None, help="DB URL override (server used for the temporary database)"),
+) -> None:
+    """Restore check: temporary database, schema version and every table's row count vs. the manifest."""
+    import asyncio
+
+    from sunowl.db.backup import backups, verify_backup
+    from sunowl.db.engine import database_url
+
+    if file is None:
+        items = backups(out)
+        if not items:
+            typer.echo(f"hata: {out} içinde yedek yok", err=True)
+            raise typer.Exit(code=1)
+        file = items[-1][1]
+    r = asyncio.run(verify_backup(database_url(url), file))
+    typer.echo(f"{r.file}: {'tamam' if r.ok else 'HATA'} ({r.seconds} s, {sum(r.restored_counts.values())} satır)")
+    for p in r.problems:
+        typer.echo(f"  {p}")
+    if not r.ok:
+        raise typer.Exit(code=1)
+
+
+@backup_app.command("watch")
+def backup_watch(
+    at: str = typer.Option("02:30", help="Local time (Europe/Istanbul) of the nightly backup"),
+    out: Path = typer.Option(BACKUP_DIR, "--dir", help="Backup directory"),
+    keep_daily: int = typer.Option(7),
+    keep_weekly: int = typer.Option(4),
+    url: str | None = typer.Option(None, help="DB URL override"),
+) -> None:
+    """Nightly backup + restore check + retention (the compose `backup` service)."""
+    import time
+    from datetime import UTC, datetime
+    from zoneinfo import ZoneInfo
+
+    from sunowl.db.backup import next_run
+
+    setup_logging(logging.INFO, "backup")
+    log = logging.getLogger("sunowl.backup")
+    tz = ZoneInfo("Europe/Istanbul")
+    while True:
+        due = next_run(datetime.now(UTC), at, tz)
+        log.info("next backup at %s", due.isoformat())
+        time.sleep(max(0.0, (due - datetime.now(UTC)).total_seconds()))
+        try:
+            _backup_once(url, out, keep_daily, keep_weekly, True)
+        except Exception:
+            log.exception("backup failed")
 
 
 @app.callback()

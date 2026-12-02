@@ -39,6 +39,7 @@ Deneme için `--demo`: simülatör filosu (2 saha × 5 inverter), gerçek cihaza
 | web | Caddy: arayüz, `/api` ve `/api/ws` yönlendirme, TLS, güvenlik başlıkları |
 | collector | Gateway okuma + komut yürütme (gateway başına tek bağlantı) |
 | schedule, rollup, notify, reports | Otomatik kısıtlama, günlük enerji özeti, bildirimler, e-posta raporları |
+| backup | Her gece (`SUNOWL_BACKUP_AT`, yerel saat) yedek + geçici veritabanında geri yükleme denetimi + saklama (7 gün, 4 hafta) |
 | sim | Yalnız `--profile sim` (demo ve kurulum testi) |
 
 Bildirim/rapor için Telegram ve SMTP bilgileri `deploy/.env`'e eklenir (örnek: `deploy/.env.example`), ardından `docker compose --project-directory deploy up -d`.
@@ -59,6 +60,18 @@ Kuruluş ve sınırlar (platform işletmecisi, D-080):
 ```bash
 docker compose --project-directory deploy run --rm migrate org list
 ```
+
+## Yedekleme
+`backup` servisi her gece `backups/sunowl-YYYYmmdd-HHMMSS.dump` ve yanında `.json` manifest yazar. Manifestte sha256, şema sürümü ve dökümle aynı anlık görüntüden alınmış tablo satır sayıları vardır. Ardından yedeği geçici bir veritabanına açar ve sayımları karşılaştırır; sonuç `backups/last_verify.json` dosyasına yazılır. `backups/` klasörünü sunucu dışına da kopyalayın (ör. rsync/rclone; kapsam dışı).
+
+Elle yedek almak ve en son yedeği doğrulamak için:
+```bash
+docker compose --project-directory deploy run --rm migrate backup run
+```
+```bash
+docker compose --project-directory deploy run --rm migrate backup verify
+```
+Loglar JSON satırıdır (`SUNOWL_LOG_FORMAT=json`): `docker compose --project-directory deploy logs collector | jq .`
 
 ## Yükseltme
 ```bash

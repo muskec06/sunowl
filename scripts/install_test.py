@@ -161,6 +161,8 @@ def main() -> None:
             dumps = sorted((app / "backups").glob("*.dump"))
             res["upgrade"] = {"rc": rc, "seconds": s, "backup_bytes": dumps[-1].stat().st_size if dumps else 0}
             res["after_upgrade"] = asyncio.run(probe())
+            rc, s = run([*dc, "run", "--rm", "-T", "migrate", "backup", "run"], app, env, log)
+            res["backup_verify"] = {"rc": rc, "seconds": s, "files": len(list((app / "backups").glob("sunowl-*.dump")))}
             rc, s = run(["bash", "scripts/install.sh", "--demo", "--yes"], app, env, log)
             res["reinstall"] = {"rc": rc, "seconds": s}
             out = subprocess.run(
@@ -185,6 +187,7 @@ def main() -> None:
         and res.get("upgrade", {}).get("backup_bytes", 0) > 0
         and https_ok(res.get("after_upgrade", {}))
         and res.get("reinstall", {}).get("rc") == 0
+        and res.get("backup_verify", {}).get("rc") == 0
         and " 1/∞ " in users_line  # still exactly one admin after the re-run
         and res.get("env_mode") == "0o600"
     )

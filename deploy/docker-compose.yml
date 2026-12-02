@@ -8,7 +8,9 @@ x-app: &app
   env_file: .env
   environment:
     SUNOWL_DATABASE_URL: postgresql+asyncpg://sunowl:${SUNOWL_DB_PASS:?set in deploy/.env}@db:5432/sunowl
-  volumes: ["../data:/data"]
+    SUNOWL_LOG_FORMAT: json
+    SUNOWL_BACKUP_DIR: /backups
+  volumes: ["../data:/data", "../backups:/backups"]
   restart: unless-stopped
   depends_on:
     migrate: { condition: service_completed_successfully }
@@ -72,6 +74,10 @@ services:
   reports:
     <<: *app
     command: ["reports", "--watch", "--config", "/data/fleet.yaml"]
+
+  backup:  # nightly pg_dump + restore check into a temporary database + retention (D-083)
+    <<: *app
+    command: ["backup", "watch", "--at", "${SUNOWL_BACKUP_AT:-02:30}"]
 
   web:
     image: sunowl-web:${SUNOWL_VERSION:-latest}
