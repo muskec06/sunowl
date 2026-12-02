@@ -26,7 +26,15 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sunowl.control.commands import CommandType
 from sunowl.control.executor import DeviceRef, DeviceResult, Executor
 from sunowl.control.service import load_policy
-from sunowl.db.schema import AuditRow, CommandRow, CurtailmentRow, DeviceRow, EventRow, GatewayRow
+from sunowl.db.schema import (
+    AuditRow,
+    CommandRow,
+    CurtailIntervalRow,
+    CurtailmentRow,
+    DeviceRow,
+    EventRow,
+    GatewayRow,
+)
 
 log = logging.getLogger(__name__)
 FAIL_EVENT_AFTER = 2  # consecutive keepalive failures before a warning event
@@ -54,6 +62,29 @@ class ControlGate:
             self.busy -= ids  # drops zero counts, so `id in busy` means "owned"
 
 
+async def track_intervals(
+    session: AsyncSession, org_id: str, devices: list[int], pct: float | None, command_id: int | None, now: datetime
+) -> None:
+    """Keep the limit history: close open intervals that differ from ``pct`` (None = no limit), open new ones."""
+    open_rows = {
+        r.device_id: r
+        for r in await session.scalars(
+            select(CurtailIntervalRow).where(
+                CurtailIntervalRow.device_id.in_(devices), CurtailIntervalRow.end.is_(None)
+            )
+        )
+    }
+    for dev in devices:
+        row = open_rows.get(dev)
+        if row is not None and pct is not None and row.pct == pct:
+            row.command_id = command_id or row.command_id
+            continue
+        if row is not None:
+            row.end = now
+        if pct is not None and pct < 100:
+            session.add(CurtailIntervalRow(org_id=org_id, device_id=dev, command_id=command_id, pct=pct, start=now))
+
+
 async def record(session: AsyncSession, cmd: CommandRow, results: dict[int, DeviceResult], now: datetime) -> None:
     """Update active curtailments after a command finished."""
     ok = [i for i, r in results.items() if r.ok]
@@ -63,6 +94,7 @@ async def record(session: AsyncSession, cmd: CommandRow, results: dict[int, Devi
     pct = float((cmd.params or {}).get("pct", 100))
     if cmd_type is CommandType.RESET_POWER or (cmd_type is CommandType.SET_POWER and pct >= 100):
         await session.execute(delete(CurtailmentRow).where(CurtailmentRow.device_id.in_(ok)))
+        await track_intervals(session, cmd.org_id, ok, None, cmd.id, now)
         return
     if cmd_type is not CommandType.SET_POWER:
         return
@@ -77,6 +109,7 @@ async def record(session: AsyncSession, cmd: CommandRow, results: dict[int, Devi
             )
         ).all()
     )
+    await track_intervals(session, cmd.org_id, ok, pct, cmd.id, now)
     for dev in ok:
         values: dict[str, Any] = {
             "org_id": cmd.org_id,
@@ -220,6 +253,7 @@ class KeepAlive:
                     data={"command_id": c.command_id, "pct": c.pct, "until": c.until.isoformat() if c.until else None},
                 )
             )
+            await track_intervals(s, self.org_id, [c.device_id], None, None, t)
             await s.delete(c)
         if rows:
             await s.flush()

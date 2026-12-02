@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 
 from sqlalchemy import (
     BigInteger,
     Boolean,
+    Date,
     DateTime,
     Float,
     ForeignKey,
@@ -301,6 +302,41 @@ class CurtailmentRow(Base):
     failures: Mapped[int] = mapped_column(Integer, default=0)  # consecutive keepalive failures
     last_error: Mapped[str | None] = mapped_column(Text)
     warned_at: Mapped[datetime | None] = mapped_column(TS)
+
+
+class CurtailIntervalRow(Base):
+    """History of active power limits per device (Faz 7/01): opened when a limit is recorded, closed on reset,
+    a different limit or lease lapse. Source for curtailment hours and estimated loss."""
+
+    __tablename__ = "curtail_intervals"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    org_id: Mapped[str] = mapped_column(String(32))
+    device_id: Mapped[int] = mapped_column(ForeignKey("devices.id", ondelete="CASCADE"))
+    command_id: Mapped[int | None] = mapped_column(ForeignKey("commands.id", ondelete="SET NULL"))
+    pct: Mapped[float] = mapped_column(Float)
+    start: Mapped[datetime] = mapped_column(TS)
+    end: Mapped[datetime | None] = mapped_column(TS)
+
+
+Index("ix_curtail_intervals_org_start", CurtailIntervalRow.org_id, CurtailIntervalRow.start)
+Index("ix_curtail_intervals_device_open", CurtailIntervalRow.device_id, CurtailIntervalRow.end)
+
+
+class EnergyDailyRow(Base):
+    """Daily rollup per device and local day (Faz 7/01, D-066). Recomputed idempotently by ``sunowl rollup``."""
+
+    __tablename__ = "energy_daily"
+    device_id: Mapped[int] = mapped_column(ForeignKey("devices.id", ondelete="CASCADE"), primary_key=True)
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    org_id: Mapped[str] = mapped_column(String(32), index=True)
+    site_id: Mapped[int] = mapped_column(ForeignKey("sites.id", ondelete="CASCADE"))
+    energy_wh: Mapped[float] = mapped_column(Float)
+    curtail_loss_wh: Mapped[float] = mapped_column(Float)
+    curtailed_slots: Mapped[int] = mapped_column(Integer)  # 15-min slots with a limit below 100 %
+    production_slots: Mapped[int] = mapped_column(Integer)
+    available_slots: Mapped[int] = mapped_column(Integer)
+    counter_breaks: Mapped[int] = mapped_column(Integer, default=0)
+    computed_at: Mapped[datetime] = mapped_column(TS)
 
 
 class AuditRow(Base):

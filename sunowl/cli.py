@@ -324,6 +324,50 @@ def schedule(
     asyncio.run(run())
 
 
+@app.command()
+def rollup(
+    org: str = typer.Option("demo", help="Org id"),
+    day: str | None = typer.Option(None, help="Local day YYYY-MM-DD (default: today and yesterday)"),
+    days: int = typer.Option(1, help="Number of days from --day"),
+    watch: bool = typer.Option(False, help="Keep refreshing today and yesterday"),
+    period: float = typer.Option(900.0, help="--watch period (s)"),
+    url: str | None = typer.Option(None, help="DB URL override"),
+) -> None:
+    """Daily energy rollup: energy (counter), curtailment loss, availability per device -> energy_daily."""
+    import asyncio
+    import logging
+    import signal
+    from datetime import date, timedelta
+
+    from sunowl.analytics.rollup import Rollup, rollup_day
+    from sunowl.db.engine import database_url, make_engine, session_factory
+
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+
+    async def run() -> None:
+        eng = make_engine(database_url(url))
+        sf = session_factory(eng)
+        try:
+            if watch:
+                stop = asyncio.Event()
+                loop = asyncio.get_running_loop()
+                for sig in (signal.SIGINT, signal.SIGTERM):
+                    loop.add_signal_handler(sig, stop.set)
+                await Rollup(org, sf).run(stop, period)
+            elif day is None:
+                typer.echo(f"{await Rollup(org, sf).tick()} satır")
+            else:
+                first = date.fromisoformat(day)
+                for i in range(days):
+                    async with sf() as s, s.begin():
+                        n = await rollup_day(s, org, first + timedelta(days=i))
+                    typer.echo(f"{first + timedelta(days=i)}: {n} satır")
+        finally:
+            await eng.dispose()
+
+    asyncio.run(run())
+
+
 prices_app = typer.Typer(help="Market prices (PTF).")
 app.add_typer(prices_app, name="prices")
 

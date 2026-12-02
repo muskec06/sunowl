@@ -1,0 +1,96 @@
+"""Energy analytics from the daily rollup (Faz 7/01): energy, curtailment loss, curtailed hours, availability."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import date, timedelta
+from typing import Literal
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from sunowl.api.auth import CurrentUser, current_user
+from sunowl.api.deps import get_session
+from sunowl.db.schema import DeviceRow, EnergyDailyRow, SiteRow
+
+router = APIRouter(tags=["analytics"])
+MAX_DAYS = 366
+SLOT_H = 0.25
+
+
+class EnergyOut(BaseModel):
+    period: str  # YYYY-MM-DD or YYYY-MM; "*" for the total
+    site: str  # "*" = fleet
+    device: str | None = None
+    energy_kwh: float
+    curtail_loss_kwh: float
+    curtailed_h: float
+    availability_pct: float | None
+
+
+class EnergyReport(BaseModel):
+    start: date
+    end: date
+    group: str
+    rows: list[EnergyOut]
+    total: EnergyOut
+
+
+@dataclass
+class _Acc:
+    energy: float = 0.0
+    loss: float = 0.0
+    curtailed: int = 0
+    production: int = 0
+    available: int = 0
+
+    def add(self, r: EnergyDailyRow) -> None:
+        self.energy += r.energy_wh
+        self.loss += r.curtail_loss_wh
+        self.curtailed += r.curtailed_slots
+        self.production += r.production_slots
+        self.available += r.available_slots
+
+    def out(self, period: str, site: str, device: str | None = None) -> EnergyOut:
+        return EnergyOut(
+            period=period,
+            site=site,
+            device=device,
+            energy_kwh=round(self.energy / 1000, 3),
+            curtail_loss_kwh=round(self.loss / 1000, 3),
+            curtailed_h=self.curtailed * SLOT_H,
+            availability_pct=round(100 * self.available / self.production, 2) if self.production else None,
+        )
+
+
+@router.get("/analytics/energy", response_model=EnergyReport)
+async def energy(
+    start: date,
+    end: date,
+    group: Literal["day", "month", "total"] = "day",
+    site_id: int | None = None,
+    user: CurrentUser = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+) -> EnergyReport:
+    """Per site (or per device with ``site_id``) and period; ``end`` inclusive. Read from the daily rollup."""
+    if not timedelta(0) <= end - start < timedelta(days=MAX_DAYS):
+        raise HTTPException(422, f"aralık 1–{MAX_DAYS} gün olmalı")
+    q = (
+        select(EnergyDailyRow, SiteRow.code, DeviceRow.name)
+        .join(SiteRow, SiteRow.id == EnergyDailyRow.site_id)
+        .join(DeviceRow, DeviceRow.id == EnergyDailyRow.device_id)
+        .where(EnergyDailyRow.org_id == user.org_id, EnergyDailyRow.day >= start, EnergyDailyRow.day <= end)
+    )
+    if site_id is not None:
+        q = q.where(EnergyDailyRow.site_id == site_id)
+    accs: dict[tuple[str, str, str | None], _Acc] = {}
+    total = _Acc()
+    for r, site, dev in (await session.execute(q)).all():
+        period = r.day.isoformat() if group == "day" else r.day.strftime("%Y-%m") if group == "month" else "*"
+        key = (period, site, dev if site_id is not None else None)
+        accs.setdefault(key, _Acc()).add(r)
+        total.add(r)
+    rows = [a.out(*k) for k, a in sorted(accs.items(), key=lambda kv: (kv[0][0], kv[0][1], kv[0][2] or ""))]
+    return EnergyReport(start=start, end=end, group=group, rows=rows, total=total.out("*", "*"))

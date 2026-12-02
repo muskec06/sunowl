@@ -68,7 +68,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
         return response
 
-    from sunowl.api import alarms, audit, auth, commands, curtail, fleet, live, prices, users
+    from sunowl.api import alarms, analytics, audit, auth, commands, curtail, fleet, live, prices, users
 
     app.include_router(auth.router)
     app.include_router(users.router)
@@ -79,6 +79,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(prices.router)
     app.include_router(curtail.router)
     app.include_router(live.router)
+    app.include_router(analytics.router)
 
     @app.get("/version", tags=["system"])
     async def version() -> dict[str, str]:  # pyright: ignore[reportUnusedFunction]
