@@ -31,9 +31,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.engine = engine
         app.state.sessions = session_factory(engine)
         app.state.settings = settings
+        from sunowl.api.live import LiveHub
+
+        app.state.live = LiveHub(settings.database_url)
         try:
             yield
         finally:
+            await app.state.live.stop()
             await engine.dispose()
 
     app = FastAPI(title="SunOwl API", version=__version__, lifespan=lifespan)
@@ -64,11 +68,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
         return response
 
-    from sunowl.api import auth, fleet, users
+    from sunowl.api import auth, fleet, live, users
 
     app.include_router(auth.router)
     app.include_router(users.router)
     app.include_router(fleet.router)
+    app.include_router(live.router)
 
     @app.get("/version", tags=["system"])
     async def version() -> dict[str, str]:  # pyright: ignore[reportUnusedFunction]

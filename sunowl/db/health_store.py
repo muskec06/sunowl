@@ -101,6 +101,8 @@ class HealthStore:
                 ]
                 if drows:
                     await conn.executemany(DEVICE_UPSERT, drows)
+                    payload = json.dumps({"org": self.org_id, "devices": sorted({r[0] for r in drows})})
+                    await conn.execute("SELECT pg_notify('live', $1)", payload)
             self._pending.clear()
             return True
         except (OSError, asyncpg.PostgresError, asyncpg.InterfaceError, TimeoutError) as e:
