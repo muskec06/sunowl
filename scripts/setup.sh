@@ -50,4 +50,8 @@ elif { $SUDO apt-get install -yq "timescaledb-2-postgresql-$PGVER"; } >>"$LOG" 2
 else
   say "WARN timescaledb not available; continuing with plain PostgreSQL (D-018)"
 fi
+# web (Faz 3+): pnpm deps; skipped when node/pnpm are missing
+if [ -f apps/web/package.json ] && command -v pnpm >/dev/null 2>&1; then
+  (cd apps/web && pnpm install --frozen-lockfile) >>"$LOG" 2>&1 && say "web deps ok" || say "WARN web deps failed (see $LOG)"
+fi
 say "done"

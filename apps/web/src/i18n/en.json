@@ -1,0 +1,25 @@
+{
+  "app": { "name": "SunOwl", "tagline": "PV fleet monitoring" },
+  "nav": { "overview": "Overview", "sites": "Sites", "events": "Events", "settings": "Settings" },
+  "auth": {
+    "title": "Sign in",
+    "email": "Email",
+    "password": "Password",
+    "submit": "Sign in",
+    "submitting": "Signing in…",
+    "logout": "Sign out",
+    "failed": "Wrong email or password",
+    "error": "Server unreachable"
+  },
+  "status": {
+    "online": "Running",
+    "warning": "Warning",
+    "fault": "Fault",
+    "offline": "No connection",
+    "unknown": "Unknown"
+  },
+  "theme": { "dark": "Dark theme", "light": "Light theme" },
+  "lang": { "switch": "Türkçe" },
+  "common": { "loading": "Loading…", "empty": "No records", "comingSoon": "This screen arrives in a later step." },
+  "role": { "viewer": "Viewer", "operator": "Operator", "admin": "Admin" }
+}

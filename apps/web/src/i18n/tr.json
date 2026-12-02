@@ -1,0 +1,25 @@
+{
+  "app": { "name": "SunOwl", "tagline": "GES filo izleme" },
+  "nav": { "overview": "Genel bakış", "sites": "Sahalar", "events": "Olaylar", "settings": "Ayarlar" },
+  "auth": {
+    "title": "Giriş yap",
+    "email": "E-posta",
+    "password": "Şifre",
+    "submit": "Giriş",
+    "submitting": "Giriş yapılıyor…",
+    "logout": "Çıkış",
+    "failed": "E-posta veya şifre hatalı",
+    "error": "Sunucuya ulaşılamadı"
+  },
+  "status": {
+    "online": "Çalışıyor",
+    "warning": "Uyarı",
+    "fault": "Arıza",
+    "offline": "Bağlantı yok",
+    "unknown": "Bilinmiyor"
+  },
+  "theme": { "dark": "Koyu tema", "light": "Açık tema" },
+  "lang": { "switch": "English" },
+  "common": { "loading": "Yükleniyor…", "empty": "Kayıt yok", "comingSoon": "Bu ekran sonraki adımlarda gelecek." },
+  "role": { "viewer": "İzleyici", "operator": "Operatör", "admin": "Yönetici" }
+}

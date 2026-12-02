@@ -1,0 +1,63 @@
+@import "tailwindcss";
+
+/* Design tokens. Status colours follow the Okabe-Ito palette (colour-blind safe) and are always
+   paired with an icon + text label, never colour alone. */
+@theme {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-fault: var(--fault);
+  --color-offline: var(--offline);
+  --color-info: var(--info);
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --text-kpi: 2.5rem;
+}
+
+:root,
+[data-theme="dark"] {
+  --bg: #0b1120;
+  --surface: #111a2e;
+  --surface-2: #1a2540;
+  --border: #26324d;
+  --fg: #e8edf7;
+  --muted: #94a3b8;
+  --accent: #f0b429;
+  --ok: #009e73;
+  --warn: #e69f00;
+  --fault: #d55e00;
+  --offline: #8a94a6;
+  --info: #56b4e9;
+  color-scheme: dark;
+}
+
+[data-theme="light"] {
+  --bg: #f5f7fb;
+  --surface: #ffffff;
+  --surface-2: #eef2f8;
+  --border: #d5dce8;
+  --fg: #0f172a;
+  --muted: #526077;
+  --accent: #b7791f;
+  --ok: #007a59;
+  --warn: #a66f00;
+  --fault: #b34700;
+  --offline: #64708a;
+  --info: #0072b2;
+  color-scheme: light;
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}

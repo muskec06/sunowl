@@ -1,0 +1,40 @@
+import { TIME_ZONE, locale } from "../i18n";
+
+const UNITS: Record<string, [number, string][]> = {
+  W: [
+    [1e9, "GW"],
+    [1e6, "MW"],
+    [1e3, "kW"],
+    [1, "W"],
+  ],
+  Wh: [
+    [1e9, "GWh"],
+    [1e6, "MWh"],
+    [1e3, "kWh"],
+    [1, "Wh"],
+  ],
+};
+
+/** Format an SI value with an auto-scaled prefix: 1234567 W -> "1,23 MW" (tr). */
+export function formatSi(value: number | null | undefined, unit: string, lang: string, digits = 2): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) return "—";
+  const scales = UNITS[unit];
+  let div = 1;
+  let label = unit;
+  if (scales) {
+    const hit = scales.find(([d]) => Math.abs(value) >= d) ?? scales[scales.length - 1]!;
+    [div, label] = hit;
+  }
+  const n = new Intl.NumberFormat(locale(lang), { maximumFractionDigits: digits }).format(value / div);
+  return `${n} ${label}`;
+}
+
+/** Timestamp shown in Europe/Istanbul regardless of the browser's zone. */
+export function formatTime(iso: string | null | undefined, lang: string): string {
+  if (!iso) return "—";
+  return new Intl.DateTimeFormat(locale(lang), {
+    timeZone: TIME_ZONE,
+    dateStyle: "short",
+    timeStyle: "medium",
+  }).format(new Date(iso));
+}
