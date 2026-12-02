@@ -1,0 +1,53 @@
+# GoodWe DT / SDT / SMT three-phase grid-tied inverters, GoodWe ARM Modbus protocol (running data 30100+).
+# Protocol addresses, holding registers FC03, 32-bit high word first. Monitoring only: the public map has no
+# documented active-power limit register for this family (step rule: no documented control -> monitor only).
+# Summary and connection notes: docs/vendors/goodwe.md. Verify offsets in the pilot (Faz 10).
+meta:
+  id: goodwe_dt
+  vendor: GoodWe
+  models: [GW50K-SMT, GW25K-DT, GW100K-MT]
+  description: GoodWe DT/SMT three-phase string inverter (RS-485 / WiFi-LAN kit Modbus TCP), monitoring only
+  doc: docs/vendors/goodwe.md
+transport:
+  address_base: 0
+  default_fc: 3
+  default_word_order: ABCD
+blocks:
+  - {name: running, start: 30100, count: 47, group: fast}
+points:
+  - {name: dc1_voltage_v, address: 30103, scale: 0.1, unit: V}
+  - {name: dc1_current_a, address: 30104, scale: 0.1, unit: A}
+  - {name: dc2_voltage_v, address: 30105, scale: 0.1, unit: V}
+  - {name: dc2_current_a, address: 30106, scale: 0.1, unit: A}
+  - {name: dc3_voltage_v, address: 30107, scale: 0.1, unit: V}
+  - {name: dc3_current_a, address: 30108, scale: 0.1, unit: A}
+  - {name: x_voltage_ab_v, address: 30115, scale: 0.1, unit: V}
+  - {name: ac_voltage_v, address: 30118, scale: 0.1, unit: V}
+  - {name: x_ac_voltage_l2_v, address: 30119, scale: 0.1, unit: V}
+  - {name: x_ac_voltage_l3_v, address: 30120, scale: 0.1, unit: V}
+  - {name: ac_current_a, address: 30121, scale: 0.1, unit: A}
+  - {name: x_ac_current_l2_a, address: 30122, scale: 0.1, unit: A}
+  - {name: x_ac_current_l3_a, address: 30123, scale: 0.1, unit: A}
+  - {name: frequency_hz, address: 30124, scale: 0.01, unit: Hz}
+  - {name: ac_power_w, address: 30127, type: i32, unit: W}
+  - {name: state, address: 30129, enum: work_mode}
+  - {name: x_error_codes, address: 30130, type: u32}
+  - {name: x_warning_code, address: 30132}
+  - {name: temp_inverter_c, address: 30141, type: i16, scale: 0.1, unit: °C}
+  - {name: energy_day_wh, address: 30142, scale: 100, unit: Wh}
+  - {name: energy_total_wh, address: 30143, type: u32, scale: 100, unit: Wh}
+enums:
+  work_mode:
+    0: Bekleme
+    1: Normal
+    2: Hata
+    4: Kontrol
+alarms:
+  state_point: state
+  fault_states: [2]
+sim:
+  states:
+    running: {state: 1}
+    idle: {state: 0}
+    remote_off: {state: 0}
+    fault: {state: 2}

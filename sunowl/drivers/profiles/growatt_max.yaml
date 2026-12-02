@@ -1,0 +1,91 @@
+# Growatt MAX / MID three-phase inverters, "Growatt Inverter Modbus RTU Protocol" V1.24 (legacy 0-124 map).
+# Protocol addresses 0-based; input registers FC04, holding FC03; 32-bit high word first.
+# Summary and connection notes: docs/vendors/growatt.md. Verify offsets in the pilot (Faz 10).
+meta:
+  id: growatt_max
+  vendor: Growatt
+  models: [MAX 50KTL3 LV, MAX 100KTL3-X LV, MID 25KTL3-X]
+  description: Growatt MAX/MID three-phase string inverter (RS-485 / ShineLAN-X Modbus TCP)
+  doc: docs/vendors/growatt.md
+transport:
+  address_base: 0
+  default_fc: 4
+  default_word_order: ABCD
+blocks:
+  - {name: pv, start: 0, count: 11, group: fast}
+  - {name: ac, start: 35, count: 23, group: fast}
+  - {name: temp_fault, start: 93, count: 18, group: slow}
+  - {name: holding, fc: 3, start: 0, count: 4, group: slow}
+points:
+  - {name: state, address: 0, enum: status}
+  - {name: dc_power_w, address: 1, type: u32, scale: 0.1, unit: W}
+  - {name: dc1_voltage_v, address: 3, scale: 0.1, unit: V}
+  - {name: dc1_current_a, address: 4, scale: 0.1, unit: A}
+  - {name: dc1_power_w, address: 5, type: u32, scale: 0.1, unit: W}
+  - {name: dc2_voltage_v, address: 7, scale: 0.1, unit: V}
+  - {name: dc2_current_a, address: 8, scale: 0.1, unit: A}
+  - {name: dc2_power_w, address: 9, type: u32, scale: 0.1, unit: W}
+  - {name: ac_power_w, address: 35, type: u32, scale: 0.1, unit: W}
+  - {name: frequency_hz, address: 37, scale: 0.01, unit: Hz}
+  - {name: ac_voltage_v, address: 38, scale: 0.1, unit: V}
+  - {name: ac_current_a, address: 39, scale: 0.1, unit: A}
+  - {name: x_ac_voltage_l2_v, address: 42, scale: 0.1, unit: V}
+  - {name: x_ac_current_l2_a, address: 43, scale: 0.1, unit: A}
+  - {name: x_ac_voltage_l3_v, address: 46, scale: 0.1, unit: V}
+  - {name: x_ac_current_l3_a, address: 47, scale: 0.1, unit: A}
+  - {name: energy_day_wh, address: 53, type: u32, scale: 100, unit: Wh}
+  - {name: energy_total_wh, address: 55, type: u32, scale: 100, unit: Wh}
+  - {name: temp_inverter_c, address: 93, type: i16, scale: 0.1, unit: °C}
+  - {name: x_temp_ipm_c, address: 94, type: i16, scale: 0.1, unit: °C}
+  - {name: x_derating_mode, address: 104}
+  - {name: alarm, address: 105, enum: fault}
+  - {name: x_warning_code, address: 110}
+  - {name: x_on_off, address: 0, fc: 3}
+  - {name: active_power_limit_pct, address: 3, fc: 3, unit: "%"}
+enums:
+  status:
+    0: Bekleme
+    1: Normal
+    3: Arıza
+  fault:
+    0: Arıza yok
+    24: Otomatik test başarısız
+    25: AC bağlantısı yok
+    26: PV izolasyon düşük
+    27: Kaçak akım yüksek
+    28: Çıkış DC akımı yüksek
+    29: PV gerilimi yüksek
+    30: AC gerilim aralık dışı
+    31: AC frekans aralık dışı
+    32: Modül aşırı sıcak
+capabilities:
+  set_active_power:
+    # Holding 3 "active power rate" (%). Holding writes go to EEPROM: no periodic rewrite, permanent only (D-076).
+    params: {percent: {min: 0, max: 100}}
+    variants:
+      - mode: permanent
+        steps: [{address: 3, value: $percent}]
+        readback: [{address: 3, expect: $percent}]
+  reset_active_power:
+    variants:
+      - steps: [{address: 3, value: 100}]
+        readback: [{address: 3, expect: 100}]
+  remote_on_off:
+    params: {state: {values: {"on": 1, "off": 0}}}
+    variants:
+      - steps: [{address: 0, value: $state}]
+        readback: [{address: 0, expect: $state}]
+alarms:
+  point: alarm
+  normal: [0]
+  warning: [32]
+  state_point: state
+  fault_states: [3]
+sim:
+  states:
+    running: {state: 1, alarm: 0}
+    idle: {state: 0, alarm: 0}
+    remote_off: {state: 0, alarm: 0}
+    fault: {state: 3}
+  holding_defaults: {0: 1, 3: 100}
+  control: {limit_pct: 3, connect: 0}

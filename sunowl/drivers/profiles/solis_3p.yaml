@@ -1,0 +1,100 @@
+# Solis (Ginlong) three-phase string inverters, "RS485 MODBUS Communication Protocol" (Solis inverter, V19+).
+# Protocol addresses as used on the wire (33xxx input registers FC04, 43xxx holding FC03), 32-bit high word
+# first. Summary and connection notes: docs/vendors/solis.md. Verify offsets in the pilot (Faz 10).
+meta:
+  id: solis_3p
+  vendor: Solis
+  models: [S5-GC50K, S5-GC60K, Solis-110K-5G]
+  description: Solis three-phase string inverter (RS-485 / data logger Modbus TCP)
+  doc: docs/vendors/solis.md
+transport:
+  address_base: 0
+  default_fc: 4
+  default_word_order: ABCD
+blocks:
+  - {name: info, start: 33000, count: 1, group: static}
+  - {name: energy, start: 33029, count: 7, group: fast}
+  - {name: dc_ac, start: 33049, count: 47, group: fast}
+  - {name: faults, start: 33116, count: 6, group: slow}
+  - {name: on_off, fc: 3, start: 43007, count: 1, group: slow}
+  - {name: limit, fc: 3, start: 43052, count: 1, group: slow}
+  - {name: limit_switch, fc: 3, start: 43070, count: 1, group: slow}
+points:
+  - {name: x_product_model, address: 33000}
+  - {name: energy_total_wh, address: 33029, type: u32, scale: 1000, unit: Wh}
+  - {name: energy_day_wh, address: 33035, scale: 100, unit: Wh}
+  - {name: dc1_voltage_v, address: 33049, scale: 0.1, unit: V}
+  - {name: dc1_current_a, address: 33050, scale: 0.1, unit: A}
+  - {name: dc2_voltage_v, address: 33051, scale: 0.1, unit: V}
+  - {name: dc2_current_a, address: 33052, scale: 0.1, unit: A}
+  - {name: dc3_voltage_v, address: 33053, scale: 0.1, unit: V}
+  - {name: dc3_current_a, address: 33054, scale: 0.1, unit: A}
+  - {name: dc4_voltage_v, address: 33055, scale: 0.1, unit: V}
+  - {name: dc4_current_a, address: 33056, scale: 0.1, unit: A}
+  - {name: dc_power_w, address: 33057, type: u32, unit: W}
+  - {name: ac_voltage_v, address: 33073, scale: 0.1, unit: V}
+  - {name: x_ac_voltage_l2_v, address: 33074, scale: 0.1, unit: V}
+  - {name: x_ac_voltage_l3_v, address: 33075, scale: 0.1, unit: V}
+  - {name: ac_current_a, address: 33076, scale: 0.1, unit: A}
+  - {name: x_ac_current_l2_a, address: 33077, scale: 0.1, unit: A}
+  - {name: x_ac_current_l3_a, address: 33078, scale: 0.1, unit: A}
+  - {name: ac_power_w, address: 33079, type: i32, unit: W}
+  - {name: ac_reactive_power_var, address: 33081, type: i32, unit: var}
+  - {name: temp_inverter_c, address: 33093, type: i16, scale: 0.1, unit: °C}
+  - {name: frequency_hz, address: 33094, scale: 0.01, unit: Hz}
+  - {name: state, address: 33095, enum: inverter_state}
+  - {name: x_fault1, address: 33116}
+  - {name: x_fault2, address: 33117}
+  - {name: x_fault3, address: 33118}
+  - {name: x_fault4, address: 33119}
+  - {name: x_working_status, address: 33121}
+  - {name: x_on_off, address: 43007, fc: 3}
+  - {name: active_power_limit_pct, address: 43052, fc: 3, scale: 0.01, unit: "%"}
+  - {name: x_limit_switch, address: 43070, fc: 3}
+enums:
+  inverter_state:
+    0: Bekleme
+    1: Açık çevrim
+    2: Yumuşak başlangıç
+    3: Üretim
+    4100: Şebeke aşırı gerilim
+    4101: Şebeke düşük gerilim
+    4102: Şebeke aşırı frekans
+    4103: Şebeke düşük frekans
+    4104: Şebeke empedansı yüksek
+    4105: Şebeke yok
+    4106: Şebeke dengesiz
+    4112: PV aşırı gerilim
+    4128: Aşırı sıcaklık
+    4144: İzolasyon arızası
+    4145: Kaçak akım arızası
+    8192: Uzaktan kapalı
+capabilities:
+  set_active_power:
+    # 43070 = 0xAA enables the limit in 43052 (0.01 %, 10000 = 100 %); no revert timer (D-074 principle).
+    params: {percent: {min: 0, max: 100}}
+    variants:
+      - steps: [{address: 43070, value: 170}, {address: 43052, value: "$percent*100"}]
+        readback: [{address: 43070, expect: 170}, {address: 43052, expect: "$percent*100", tolerance: 1}]
+  reset_active_power:
+    variants:
+      - steps: [{address: 43070, value: 85}]
+        readback: [{address: 43070, expect: 85}]
+  remote_on_off:
+    params: {state: {values: {"on": 190, "off": 222}}}
+    variants:
+      - steps: [{address: 43007, value: $state}]
+        readback: [{address: 43007, expect: $state}]
+alarms:
+  point: state
+  normal: [0, 1, 2, 3, 8192]
+  warning: [4128]
+sim:
+  states:
+    running: {state: 3}
+    idle: {state: 0}
+    remote_off: {state: 8192}
+    fault: {state: 4105}
+  holding_defaults: {43007: 190, 43052: 10000, 43070: 85}
+  control: {limit_pct: 43052, limit_scale: 0.01, limit_enable: 43070, limit_enable_value: 170, connect: 43007,
+            connect_on: 190, connect_off: 222}
