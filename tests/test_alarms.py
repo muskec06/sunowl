@@ -74,6 +74,12 @@ def test_fault_state_iso_temp_delays() -> None:
     assert _codes(ch) == {("13", "temp_high")} and "82.0 °C" in ch[0].message
 
 
+def test_root_cause_suppresses_follow_on_alarms() -> None:
+    e = _engine(underperf_for_s=0)
+    _feed(e, DAY, s11={"alarm": 38, "state": 9, "ac_power_w": 0.0}, s12={"state": 10, "ac_power_w": 0.0})
+    assert _codes(e.evaluate(DAY)) == {("11", "alarm:38"), ("12", "state:10")}  # no state:9, no underperf
+
+
 def test_underperformance_against_peers_only_in_sun() -> None:
     e = _engine(underperf_for_s=900)
     _feed(e, DAY, s14={"ac_power_w": 12_000.0})  # 60 % of the 20 kW peers

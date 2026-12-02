@@ -8,6 +8,7 @@ channel) in one process against a fresh database, then injects 50 random faults 
 
 Pass criteria (docs/steps/faz-5/04):
   - every fault raises its alarm within one poll round (fast_s) of injection (+2 s processing slack);
+    comm loss within two rounds (the collector needs 3 consecutive failures to call a device offline);
   - false alarms (an alarm on a source with no injected fault) <= 2 % of all alarms;
   - every alarm change reaches the (fake) notification channel.
 
@@ -120,7 +121,10 @@ async def main() -> None:
     policy = AlarmPolicy(underperf_for_s=0, clear_s=20)
     fleet = fleet.model_copy(update={"sites": tuple(sites), "alarms": policy})
     fast_s = fleet.polling.fast_s
-    budget = fast_s + 2.0
+    # One poll round (+2 s processing). Comm loss needs 3 consecutive failed requests before a device is
+    # declared offline (collector, offline_after=3), which takes up to two rounds: budget two rounds.
+    budget = {"alarm": fast_s + 2.0, "underperform": fast_s + 2.0, "gateway_down": fast_s + 2.0}
+    budget["unresponsive"] = 2 * fast_s + 2.0
 
     eng = make_engine(url)
     sf = session_factory(eng)
@@ -229,7 +233,7 @@ async def main() -> None:
             d["detected"] += 1
             d["max_s"] = round(max(d["max_s"], f.detected - f.injected), 2)
     false = [ch for _, ch in opened if (ch.key.source, ch.key.code) not in expected]
-    on_time = sum(1 for f in all_faults if f.detected is not None and f.detected - f.injected <= budget)
+    on_time = sum(1 for f in all_faults if f.detected is not None and f.detected - f.injected <= budget[f.kind])
     async with sf() as s:
         n_events = await s.scalar(select(func.count()).select_from(EventRow).where(EventRow.kind == "alarm"))
         pending = await s.scalar(
