@@ -7,6 +7,7 @@ Every query must be scoped by ``user.org_id``; resources of another org answer 4
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel
@@ -17,7 +18,7 @@ from sunowl.api.deps import get_session
 from sunowl.api.security import Role, create_token, decode_token, verify_password
 from sunowl.api.settings import Settings
 from sunowl.db.audit import audit
-from sunowl.db.schema import UserRow
+from sunowl.db.schema import OrgRow, UserRow
 
 ACCESS_COOKIE = "sunowl_access"
 REFRESH_COOKIE = "sunowl_refresh"
@@ -63,10 +64,26 @@ async def current_user(request: Request, session: AsyncSession = Depends(get_ses
     data = decode_token(_settings(request).jwt_secret, token, "access") if token else None
     if data is None:
         raise HTTPException(401, "oturum gerekli")
-    user = await session.get(UserRow, int(data["sub"]))
-    if user is None or not user.active or user.org_id != data["org"]:
+    user = await valid_user(session, data)
+    if user is None:
         raise HTTPException(401, "oturum geçersiz")
     return CurrentUser(user.id, user.org_id, Role.parse(user.role), user.email)
+
+
+async def valid_user(session: AsyncSession, claims: dict[str, Any]) -> UserRow | None:
+    """The token's user if it still exists, is active, belongs to the token's org and that org is not suspended."""
+    try:
+        user = await session.get(UserRow, int(claims["sub"]))
+    except (KeyError, TypeError, ValueError):
+        return None
+    if user is None or not user.active or user.org_id != claims.get("org"):
+        return None
+    return user if await org_active(session, user.org_id) else None
+
+
+async def org_active(session: AsyncSession, org_id: str) -> bool:
+    org = await session.get(OrgRow, org_id)
+    return org is not None and org.active
 
 
 def require_role(minimum: Role):  # type: ignore[no-untyped-def]  # returns a FastAPI dependency
@@ -103,6 +120,10 @@ async def login(
             audit(session, user.org_id, user.email, "auth.login_failed", f"user:{user.id}", ip=ip)
             await session.commit()
         raise HTTPException(401, "e-posta veya şifre hatalı")
+    if not await org_active(session, user.org_id):
+        audit(session, user.org_id, user.email, "auth.login_failed", f"user:{user.id}", ip=ip, reason="org_suspended")
+        await session.commit()
+        raise HTTPException(403, "kuruluş hesabı askıda")
     audit(session, user.org_id, user.email, "auth.login", f"user:{user.id}", ip=ip)
     await session.commit()
     _set_cookies(response, _settings(request), user)
@@ -113,8 +134,8 @@ async def login(
 async def refresh(request: Request, response: Response, session: AsyncSession = Depends(get_session)) -> UserOut:
     token = request.cookies.get(REFRESH_COOKIE)
     data = decode_token(_settings(request).jwt_secret, token, "refresh") if token else None
-    user = await session.get(UserRow, int(data["sub"])) if data else None
-    if user is None or not user.active:
+    user = await valid_user(session, data) if data else None
+    if user is None:
         raise HTTPException(401, "oturum yenilenemedi")
     _set_cookies(response, _settings(request), user)
     return _out(user)

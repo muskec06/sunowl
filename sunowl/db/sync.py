@@ -8,6 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from sunowl.core.models import Fleet
+from sunowl.db.orgs import check_limits
 from sunowl.db.schema import DeviceRow, GatewayRow, OrgRow, SiteRow
 
 
@@ -121,4 +122,5 @@ async def sync_fleet(session: AsyncSession, fleet: Fleet) -> SyncReport:
             drow.enabled = False
             rep.deactivated.append(f"device {drow.name}")
     await session.flush()
+    await check_limits(session, org_id)  # OrgLimitError -> the caller's transaction rolls back
     return rep

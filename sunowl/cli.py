@@ -698,6 +698,112 @@ def user_add(
         raise typer.Exit(code=1) from None
 
 
+org_app = typer.Typer(help="Orgs (tenants): platform operator commands.", no_args_is_help=True)
+app.add_typer(org_app, name="org")
+
+
+def _org_run(fn, url: str | None) -> str:  # type: ignore[no-untyped-def]  # fn: async (session) -> str
+    import asyncio
+
+    from sunowl.db.engine import make_engine, session_factory
+
+    async def run() -> str:
+        engine = make_engine(url)
+        try:
+            async with session_factory(engine)() as s, s.begin():
+                return str(await fn(s))
+        finally:
+            await engine.dispose()
+
+    try:
+        return asyncio.run(run())
+    except ValueError as e:
+        typer.echo(f"hata: {e}", err=True)
+        raise typer.Exit(code=1) from None
+
+
+@org_app.command("add")
+def org_add(
+    org_id: str = typer.Argument(..., help="Org id (lowercase, digits, - _)"),
+    name: str = typer.Option("", help="Display name"),
+    url: str | None = typer.Option(None, help="DB URL override"),
+) -> None:
+    """Create an org (then: sunowl user add --org ID for its first admin)."""
+    from sunowl.db.orgs import create_org
+
+    async def fn(s):  # type: ignore[no-untyped-def]
+        o = await create_org(s, org_id, name)
+        return f"org eklendi: {o.id} ({o.name})"
+
+    typer.echo(_org_run(fn, url))
+
+
+@org_app.command("list")
+def org_list(url: str | None = typer.Option(None, help="DB URL override")) -> None:
+    """Orgs with status, usage and limits."""
+    from sunowl.db.orgs import list_orgs
+
+    def cap(used: int, mx: int | None) -> str:
+        return f"{used}/{'∞' if mx is None else mx}"
+
+    async def fn(s):  # type: ignore[no-untyped-def]
+        lines = [f"{'org':<16} {'durum':<7} {'saha':>8} {'cihaz':>10} {'kullanıcı':>10}  ad"]
+        for o, u in await list_orgs(s):
+            lines.append(
+                f"{o.id:<16} {'aktif' if o.active else 'askıda':<7} {cap(u.sites, o.max_sites):>8} "
+                f"{cap(u.devices, o.max_devices):>10} {cap(u.users, o.max_users):>10}  {o.name}"
+            )
+        return "\n".join(lines)
+
+    typer.echo(_org_run(fn, url))
+
+
+@org_app.command("limits")
+def org_limits(
+    org_id: str = typer.Argument(...),
+    max_sites: int | None = typer.Option(None, help="Max active sites (omit = unlimited)"),
+    max_devices: int | None = typer.Option(None, help="Max enabled devices (omit = unlimited)"),
+    max_users: int | None = typer.Option(None, help="Max active users (omit = unlimited)"),
+    url: str | None = typer.Option(None, help="DB URL override"),
+) -> None:
+    """Set an org's plan limits (all three at once; an omitted one becomes unlimited)."""
+    from sunowl.db.orgs import limit_errors, set_limits, usage
+
+    async def fn(s):  # type: ignore[no-untyped-def]
+        o = await set_limits(s, org_id, max_sites=max_sites, max_devices=max_devices, max_users=max_users)
+        errs = limit_errors(o, await usage(s, org_id))
+        warn = ("\nuyarı (mevcut kullanım sınırın üstünde, yeni ekleme reddedilir): " + "; ".join(errs)) if errs else ""
+        return f"sınırlar: saha {max_sites}, cihaz {max_devices}, kullanıcı {max_users}{warn}"
+
+    typer.echo(_org_run(fn, url))
+
+
+@org_app.command("suspend")
+def org_suspend(
+    org_id: str = typer.Argument(...), url: str | None = typer.Option(None, help="DB URL override")
+) -> None:
+    """Suspend an org: its users cannot log in or use the API/live stream (data and collection are kept)."""
+    from sunowl.db.orgs import set_active
+
+    async def fn(s):  # type: ignore[no-untyped-def]
+        await set_active(s, org_id, False)
+        return f"org askıya alındı: {org_id}"
+
+    typer.echo(_org_run(fn, url))
+
+
+@org_app.command("resume")
+def org_resume(org_id: str = typer.Argument(...), url: str | None = typer.Option(None, help="DB URL override")) -> None:
+    """Lift an org's suspension."""
+    from sunowl.db.orgs import set_active
+
+    async def fn(s):  # type: ignore[no-untyped-def]
+        await set_active(s, org_id, True)
+        return f"org yeniden aktif: {org_id}"
+
+    typer.echo(_org_run(fn, url))
+
+
 @app.callback()
 def main() -> None:
     """SunOwl CLI."""

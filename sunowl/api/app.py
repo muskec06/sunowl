@@ -68,10 +68,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
         return response
 
-    from sunowl.api import alarms, analytics, audit, auth, commands, curtail, fleet, live, prices, reports, users
+    from sunowl.api import alarms, analytics, audit, auth, commands, curtail, fleet, live, org, prices, reports, users
 
     app.include_router(auth.router)
     app.include_router(users.router)
+    app.include_router(org.router)
     app.include_router(fleet.router)
     app.include_router(commands.router)
     app.include_router(audit.router)

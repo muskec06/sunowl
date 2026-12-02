@@ -22,7 +22,7 @@ from typing import Any
 import asyncpg
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
-from sunowl.api.auth import ACCESS_COOKIE
+from sunowl.api.auth import ACCESS_COOKIE, valid_user
 from sunowl.api.security import decode_token
 from sunowl.db.writer import NOTIFY_CHANNEL, plain_dsn
 
@@ -181,6 +181,10 @@ def _ws_user(ws: WebSocket) -> dict[str, Any] | None:
 async def live_ws(ws: WebSocket) -> None:
     claims = _ws_user(ws)
     await ws.accept()  # accept first so browsers see the 4401 close code instead of a bare HTTP 403
+    if claims is not None:  # deactivated user / suspended org: the token alone is not enough
+        async with ws.app.state.sessions() as session:
+            if await valid_user(session, claims) is None:
+                claims = None
     if claims is None:
         await ws.close(code=4401, reason="kimlik doğrulama gerekli")
         return

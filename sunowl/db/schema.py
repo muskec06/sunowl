@@ -45,6 +45,10 @@ class OrgRow(Base):
     name: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(TS, server_default=func.now())
     settings: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default="{}")  # e.g. control policy
+    active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")  # suspended: no login/API
+    max_sites: Mapped[int | None] = mapped_column(Integer, nullable=True)  # None = unlimited
+    max_devices: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    max_users: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
 
 class SiteRow(Base):
