@@ -1,0 +1,60 @@
+import { Link } from "@tanstack/react-router";
+import { useTranslation } from "react-i18next";
+import type { Site, SiteSummary } from "../api/types";
+import { formatSi } from "../components/format";
+import { StatusBadge } from "../components/StatusBadge";
+import { siteHealth } from "../live/store";
+
+export function SiteCard({ site, summary }: { site: Site; summary: SiteSummary | undefined }) {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language;
+  const installedW = site.installed_kw * 1000;
+  const pct = summary && installedW > 0 ? Math.min(100, (summary.power_w / installedW) * 100) : 0;
+  return (
+    <Link
+      to="/sites/$siteId"
+      params={{ siteId: String(site.id) }}
+      className="block rounded-xl border border-border bg-surface p-4 hover:border-accent focus-visible:border-accent"
+      aria-label={`${site.code} ${site.name}`}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <p className="font-semibold">{site.code}</p>
+          <p className="text-xs text-muted">{site.name}</p>
+        </div>
+        <StatusBadge status={siteHealth(summary)} />
+      </div>
+      <p className="tabular mt-3 text-2xl font-semibold">
+        {formatSi(summary?.power_w, "W", lang, 1)}
+        <span className="text-sm font-normal whitespace-nowrap text-muted"> / {formatSi(installedW, "W", lang, 1)}</span>
+      </p>
+      <div
+        className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-2"
+        role="meter"
+        aria-label={t("overview.power")}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(pct)}
+      >
+        <div className="h-full rounded-full bg-accent" style={{ width: `${pct}%` }} />
+      </div>
+      <dl className="tabular mt-3 grid grid-cols-2 gap-x-2 gap-y-1 text-sm">
+        <dt className="text-muted">{t("overview.energy")}</dt>
+        <dd className="text-right">{formatSi(summary?.energy_today_wh, "Wh", lang, 1)}</dd>
+        <dt className="text-muted">{t("overview.devices")}</dt>
+        <dd className="text-right">
+          {summary ? t("overview.online", { online: summary.online, total: summary.devices }) : "—"}
+        </dd>
+        <dt className="text-muted">{t("overview.alarms")}</dt>
+        <dd className={`text-right ${summary?.active_alarms ? "font-semibold text-fault" : ""}`}>
+          {summary?.active_alarms ?? "—"}
+        </dd>
+        {summary && summary.gateways_down > 0 ? (
+          <dd className="col-span-2 text-warn">
+            {t("overview.gateways", { up: summary.gateways_up, total: summary.gateways_up + summary.gateways_down })}
+          </dd>
+        ) : null}
+      </dl>
+    </Link>
+  );
+}

@@ -7,6 +7,7 @@ import {
   type RouterHistory,
 } from "@tanstack/react-router";
 import { useMe } from "../auth/useAuth";
+import { OverviewPage } from "../fleet/OverviewPage";
 import { LoginPage } from "../pages/LoginPage";
 import { Placeholder } from "../pages/Placeholder";
 import { AppShell } from "./AppShell";
@@ -22,8 +23,13 @@ function LoginRoute() {
 const loginRoute = createRoute({ getParentRoute: () => rootRoute, path: "/login", component: LoginRoute });
 const appRoute = createRoute({ getParentRoute: () => rootRoute, id: "app", component: AppShell });
 const placeholder = (titleKey: string) => () => <Placeholder titleKey={titleKey} />;
-const overviewRoute = createRoute({ getParentRoute: () => appRoute, path: "/", component: placeholder("nav.overview") });
+const overviewRoute = createRoute({ getParentRoute: () => appRoute, path: "/", component: () => <OverviewPage /> });
 const sitesRoute = createRoute({ getParentRoute: () => appRoute, path: "/sites", component: placeholder("nav.sites") });
+const siteRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/sites/$siteId",
+  component: placeholder("nav.sites"),
+});
 const eventsRoute = createRoute({ getParentRoute: () => appRoute, path: "/events", component: placeholder("nav.events") });
 const settingsRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -33,7 +39,7 @@ const settingsRoute = createRoute({
 
 const routeTree = rootRoute.addChildren([
   loginRoute,
-  appRoute.addChildren([overviewRoute, sitesRoute, eventsRoute, settingsRoute]),
+  appRoute.addChildren([overviewRoute, sitesRoute, siteRoute, eventsRoute, settingsRoute]),
 ]);
 
 export function makeRouter(history?: RouterHistory) {

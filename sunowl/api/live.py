@@ -41,7 +41,11 @@ Summary = dict[str, Any]
 
 def summarize(row: asyncpg.Record) -> Summary:
     lv: dict[str, Any] = json.loads(row["last_values"]) if row["last_values"] else {}
-    out: Summary = {"status": row["status"], "last_seen": row["last_seen"].isoformat() if row["last_seen"] else None}
+    out: Summary = {
+        "site_id": row["site_id"],
+        "status": row["status"],
+        "last_seen": row["last_seen"].isoformat() if row["last_seen"] else None,
+    }
     out.update({k: lv.get(k) for k in FIELDS})
     return out
 

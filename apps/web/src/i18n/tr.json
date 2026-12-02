@@ -1,6 +1,14 @@
 {
-  "app": { "name": "SunOwl", "tagline": "GES filo izleme" },
-  "nav": { "overview": "Genel bakış", "sites": "Sahalar", "events": "Olaylar", "settings": "Ayarlar" },
+  "app": {
+    "name": "SunOwl",
+    "tagline": "GES filo izleme"
+  },
+  "nav": {
+    "overview": "Genel bakış",
+    "sites": "Sahalar",
+    "events": "Olaylar",
+    "settings": "Ayarlar"
+  },
   "auth": {
     "title": "Giriş yap",
     "email": "E-posta",
@@ -18,8 +26,38 @@
     "offline": "Bağlantı yok",
     "unknown": "Bilinmiyor"
   },
-  "theme": { "dark": "Koyu tema", "light": "Açık tema" },
-  "lang": { "switch": "English" },
-  "common": { "loading": "Yükleniyor…", "empty": "Kayıt yok", "comingSoon": "Bu ekran sonraki adımlarda gelecek." },
-  "role": { "viewer": "İzleyici", "operator": "Operatör", "admin": "Yönetici" }
+  "theme": {
+    "dark": "Koyu tema",
+    "light": "Açık tema"
+  },
+  "lang": {
+    "switch": "English"
+  },
+  "common": {
+    "loading": "Yükleniyor…",
+    "empty": "Kayıt yok",
+    "comingSoon": "Bu ekran sonraki adımlarda gelecek."
+  },
+  "role": {
+    "viewer": "İzleyici",
+    "operator": "Operatör",
+    "admin": "Yönetici"
+  },
+  "overview": {
+    "title": "Filo genel bakış",
+    "power": "Anlık güç",
+    "capacity": "Kurulu güç {{kw}} · %{{pct}}",
+    "energy": "Bugünkü üretim",
+    "devices": "Çalışan inverter",
+    "devicesHint": "{{offline}} bağlantısız",
+    "alarms": "Aktif alarm",
+    "sites": "Sahalar",
+    "online": "{{online}}/{{total}}",
+    "gateways": "Gateway {{up}}/{{total}}",
+    "live": "Canlı",
+    "connecting": "Bağlanıyor…",
+    "closed": "Canlı bağlantı koptu, yeniden deneniyor",
+    "updated": "Son güncelleme {{time}}",
+    "error": "Saha listesi alınamadı"
+  }
 }

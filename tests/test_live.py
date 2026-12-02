@@ -91,6 +91,7 @@ def test_ws_snapshot_and_delta(db_url: str) -> None:
             snap = ws.receive_json()
             assert snap["type"] == "snapshot" and snap["sites"] == [ids["site"]]
             assert len(snap["devices"]) == 2 and snap["devices"][str(dev)]["status"] == "unknown"
+            assert snap["devices"][str(dev)]["site_id"] == ids["site"]
             time.sleep(0.3)  # let the hub's LISTEN connection come up
             asyncio.run(_set_status(db_url, dev, 1234.0))
             msg = ws.receive_json()
@@ -100,4 +101,6 @@ def test_ws_snapshot_and_delta(db_url: str) -> None:
             assert "temp_inverter_c" not in d  # unchanged (None -> None) fields are not sent
             asyncio.run(_set_status(db_url, dev, 1300.0))
             d2 = ws.receive_json()["devices"][str(dev)]
-            assert d2["ac_power_w"] == 1300.0 and "status" not in d2 and "energy_day_wh" not in d2
+            assert (
+                d2["ac_power_w"] == 1300.0 and "status" not in d2 and "energy_day_wh" not in d2 and "site_id" not in d2
+            )

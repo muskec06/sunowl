@@ -1,6 +1,14 @@
 {
-  "app": { "name": "SunOwl", "tagline": "PV fleet monitoring" },
-  "nav": { "overview": "Overview", "sites": "Sites", "events": "Events", "settings": "Settings" },
+  "app": {
+    "name": "SunOwl",
+    "tagline": "PV fleet monitoring"
+  },
+  "nav": {
+    "overview": "Overview",
+    "sites": "Sites",
+    "events": "Events",
+    "settings": "Settings"
+  },
   "auth": {
     "title": "Sign in",
     "email": "Email",
@@ -18,8 +26,38 @@
     "offline": "No connection",
     "unknown": "Unknown"
   },
-  "theme": { "dark": "Dark theme", "light": "Light theme" },
-  "lang": { "switch": "Türkçe" },
-  "common": { "loading": "Loading…", "empty": "No records", "comingSoon": "This screen arrives in a later step." },
-  "role": { "viewer": "Viewer", "operator": "Operator", "admin": "Admin" }
+  "theme": {
+    "dark": "Dark theme",
+    "light": "Light theme"
+  },
+  "lang": {
+    "switch": "Türkçe"
+  },
+  "common": {
+    "loading": "Loading…",
+    "empty": "No records",
+    "comingSoon": "This screen arrives in a later step."
+  },
+  "role": {
+    "viewer": "Viewer",
+    "operator": "Operator",
+    "admin": "Admin"
+  },
+  "overview": {
+    "title": "Fleet overview",
+    "power": "Power now",
+    "capacity": "Installed {{kw}} · {{pct}}%",
+    "energy": "Energy today",
+    "devices": "Inverters running",
+    "devicesHint": "{{offline}} disconnected",
+    "alarms": "Active alarms",
+    "sites": "Sites",
+    "online": "{{online}}/{{total}}",
+    "gateways": "Gateway {{up}}/{{total}}",
+    "live": "Live",
+    "connecting": "Connecting…",
+    "closed": "Live connection lost, retrying",
+    "updated": "Updated {{time}}",
+    "error": "Could not load sites"
+  }
 }
