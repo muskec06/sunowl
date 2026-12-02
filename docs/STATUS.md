@@ -4,8 +4,8 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-8/01a-sunspec-surucu
-**Rapor sayacı:** 0/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Sıradaki adım:** faz-8/01b-sunspec-sim
+**Rapor sayacı:** 1/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** [2026-12-02-faz-7-faz-sonu](reports/2026-12-02-faz-7-faz-sonu.md)
 **Tamamlanan fazlar:** Faz 0 (6b028fe), Faz 1 (8a5e60f), Faz 2 (6cc03c2), Faz 3 (c7a1ae9), Faz 4 (c6d9ae9), Faz 5 (03e7e73), Faz 6 (f1cab3d), Faz 7 (250a39e)
 
@@ -29,7 +29,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 
 | Adım | Durum | Commit |
 | --- | --- | --- |
-| [01a-sunspec-surucu](steps/faz-8/01a-sunspec-surucu.md) | bekliyor | |
+| [01a-sunspec-surucu](steps/faz-8/01a-sunspec-surucu.md) | tamam | 95c4ffe |
 | [01b-sunspec-sim](steps/faz-8/01b-sunspec-sim.md) | bekliyor | |
 | [02-huawei](steps/faz-8/02-huawei.md) | bekliyor | |
 | [03-sungrow](steps/faz-8/03-sungrow.md) | bekliyor | |
@@ -46,4 +46,9 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı · ertelendi
 
 ## Son devir notları (en fazla 3; eskiler docs/history/<faz>.md'ye)
 
-(henüz yok)
+### 01a-sunspec-surucu — tamam (95c4ffe)
+- Ne var: drivers/sunspec.py (discover, build_profile, discover_profile, ModelRef, model_points); profile `Point.scale_sf`; codec `apply_sf`, `decode_block(..., known)`, `encode_point(..., sf)`; poller SF'leri `known`'da tutar
+- Sonraki adımın kullanacağı: `await discover_profile(read)` → Profile (FC03, address_base 0, id `sunspec_<modeller>`); sim için `encode_point(p, v, order, sf)`
+- Çalıştır: uv run pytest -q tests/test_sunspec.py
+- Karar: D-072 (profil keşiften; SF her okumada; 123 ile kısıtlama, RvrtTms 600 s)
+- Açık/sorun: model ofsetleri bellekten (SunSpec referansı) — pilotta gerçek haritayla doğrula; 124 ve 704 eşlenmedi
