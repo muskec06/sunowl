@@ -16,6 +16,8 @@ dependencies = [
     "pydantic-settings>=2.4",
     "argon2-cffi>=23.1",
     "pyjwt>=2.9",
+    "weasyprint>=62",
+    "openpyxl>=3.1",
 ]
 
 [project.scripts]
@@ -29,6 +31,7 @@ dev = [
     "pyright>=1.1.380",
     "types-pyyaml",
     "httpx>=0.27",
+    "types-openpyxl>=3.1.5.20261122",
 ]
 
 [build-system]
@@ -60,6 +63,6 @@ markers = ["slow: long-running tests (run at phase gates / nightly)"]
 include = ["sunowl", "tests"]
 pythonVersion = "3.12"
 typeCheckingMode = "standard"
-strict = ["sunowl/drivers", "sunowl/collector", "sunowl/control", "sunowl/alarms", "sunowl/curtail", "sunowl/prices", "sunowl/analytics"]
+strict = ["sunowl/drivers", "sunowl/collector", "sunowl/control", "sunowl/alarms", "sunowl/curtail", "sunowl/prices", "sunowl/analytics", "sunowl/reports"]
 venvPath = "."
 venv = ".venv"

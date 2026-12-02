@@ -377,6 +377,7 @@
     "device": "İnverter",
     "index": "Akran oranı",
     "daysBelow": "Eşik altı gün",
-    "noWeak": "Kronik düşük performanslı inverter yok."
+    "noWeak": "Kronik düşük performanslı inverter yok.",
+    "report": "Rapor"
   }
 }

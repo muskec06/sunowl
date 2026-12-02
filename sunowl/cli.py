@@ -368,6 +368,54 @@ def rollup(
     asyncio.run(run())
 
 
+@app.command()
+def report(
+    site: str = typer.Argument(..., help="Site code, e.g. GES01"),
+    day: str | None = typer.Option(None, help="Local day YYYY-MM-DD (daily report)"),
+    month: str | None = typer.Option(None, help="YYYY-MM (monthly report)"),
+    fmt: str = typer.Option("pdf", "--format", help="pdf | xlsx | html"),
+    out: Path | None = typer.Option(None, "-o", "--out", help="Output file (default: sunowl-<site>-<period>.<fmt>)"),
+    org: str = typer.Option("demo", help="Org id"),
+    lang: str = typer.Option("tr", help="tr | en"),
+    url: str | None = typer.Option(None, help="DB URL override"),
+) -> None:
+    """Site report from the daily rollup (run `sunowl rollup` first)."""
+    import asyncio
+    from datetime import date, timedelta
+
+    from sqlalchemy import select
+
+    from sunowl.db.engine import database_url, make_engine, session_factory
+    from sunowl.db.schema import SiteRow
+    from sunowl.reports.data import build_site_report
+    from sunowl.reports.render import to_html, to_pdf, to_xlsx
+
+    if (day is None) == (month is None) or fmt not in ("pdf", "xlsx", "html") or lang not in ("tr", "en"):
+        raise typer.BadParameter("--day veya --month (yalnız biri); --format pdf|xlsx|html; --lang tr|en")
+    if day is not None:
+        start = end = date.fromisoformat(day)
+    else:
+        start = date.fromisoformat(f"{month}-01")
+        end = (start.replace(day=28) + timedelta(days=4)).replace(day=1) - timedelta(days=1)
+
+    async def run() -> None:
+        eng = make_engine(database_url(url))
+        try:
+            async with session_factory(eng)() as s:
+                site_id = await s.scalar(select(SiteRow.id).where(SiteRow.org_id == org, SiteRow.code == site))
+                if site_id is None:
+                    raise typer.BadParameter(f"saha yok: {site}")
+                rep = await build_site_report(s, org, site_id, start, end)
+        finally:
+            await eng.dispose()
+        body = to_html(rep, lang).encode() if fmt == "html" else (to_pdf if fmt == "pdf" else to_xlsx)(rep, lang)
+        path = out or Path(f"sunowl-{rep.site_code}-{rep.period}.{fmt}")
+        path.write_bytes(body)
+        typer.echo(f"{path} ({len(body)} bayt)")
+
+    asyncio.run(run())
+
+
 prices_app = typer.Typer(help="Market prices (PTF).")
 app.add_typer(prices_app, name="prices")
 

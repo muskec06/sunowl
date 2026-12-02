@@ -25,6 +25,7 @@ describe("AnalyticsPage", () => {
       "fetch",
       vi.fn(async (url: string) => {
         urls.push(url);
+        if (url === "/api/sites") return new Response(JSON.stringify([{ id: 7, code: "GES01", name: "S1", tz: "Europe/Istanbul", installed_kw: 966, curtail_mode: "dynamic" }]));
         if (url.startsWith("/api/analytics/energy"))
           return new Response(JSON.stringify({ start: "", end: "", group: "total", rows: [e("GES01", 4.2), e("GES02", 3)], total: e("*", 7.2) }));
         return new Response(
@@ -49,6 +50,10 @@ describe("AnalyticsPage", () => {
     const energy = screen.getByRole("region", { name: "Enerji" });
     expect((await within(energy).findByText("GES01")).closest("tr")).toHaveTextContent("GES014,20123,599,5");
     expect(within(energy).getByText("GES02").closest("tr")).toHaveTextContent("–");
+    const pdf = await within(energy).findByRole("link", { name: "GES01 PDF" });
+    expect(pdf.getAttribute("href")).toMatch(/^\/api\/reports\/site\/7\?start=\d{4}-\d{2}-01&end=\d{4}-\d{2}-\d{2}&format=pdf&lang=tr$/);
+    expect(within(energy).getByRole("link", { name: "GES01 Excel" }).getAttribute("href")).toContain("format=xlsx");
+    expect(within(energy).queryByRole("link", { name: "GES02 PDF" })).toBeNull(); // unknown site id
     expect(within(energy).getByText("Toplam").closest("tr")).toHaveTextContent("7,20");
     const perf = screen.getByRole("region", { name: "Düşük performans" });
     expect((await within(perf).findByText("GES01-INV14")).closest("tr")).toHaveTextContent("%88,16/7");

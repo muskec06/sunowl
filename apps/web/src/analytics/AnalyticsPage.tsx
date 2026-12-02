@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { API_PREFIX } from "../api/client";
 import { formatNum } from "../components/format";
+import { useSites } from "../fleet/hooks";
 import { TIME_ZONE } from "../i18n";
-import { type EnergyRow, useEnergy, usePerformance } from "./api";
+import { type EnergyRow, monthRange, useEnergy, usePerformance } from "./api";
 
 const field = "rounded-lg border border-border bg-surface-2 px-2 py-1.5";
 
@@ -18,15 +20,32 @@ export function AnalyticsPage() {
   const [days, setDays] = useState(7);
   const [all, setAll] = useState(false);
   const energy = useEnergy(month);
+  const sites = useSites();
+  const [first, last] = monthRange(month);
+  const report = (siteId: number, fmt: "pdf" | "xlsx") =>
+    `${API_PREFIX}/reports/site/${siteId}?start=${first}&end=${last}&format=${fmt}&lang=${i18n.language === "en" ? "en" : "tr"}`;
+  const siteId = (code: string) => sites.data?.find((s) => s.code === code)?.id;
   const perf = usePerformance(localDay(-1), days, all);
   const n = (v: number | null, d = 1) => (v === null ? "–" : formatNum(v, i18n.language, d));
-  const row = (r: EnergyRow, label: string) => (
+  const row = (r: EnergyRow, label: string, id?: number) => (
     <tr key={label} className="border-t border-border">
       <td className="p-1 font-medium">{label}</td>
       <td className="p-1 text-right">{n(r.energy_kwh / 1000, 2)}</td>
       <td className="p-1 text-right">{n(r.curtail_loss_kwh, 0)}</td>
       <td className="p-1 text-right">{n(r.curtailed_h, 1)}</td>
       <td className="p-1 text-right">{n(r.availability_pct, 1)}</td>
+      <td className="p-1 text-right whitespace-nowrap">
+        {id === undefined ? null : (
+          <>
+            <a className="text-accent underline" href={report(id, "pdf")} aria-label={`${label} PDF`}>
+              PDF
+            </a>{" "}
+            <a className="text-accent underline" href={report(id, "xlsx")} aria-label={`${label} Excel`}>
+              Excel
+            </a>
+          </>
+        )}
+      </td>
     </tr>
   );
   return (
@@ -50,10 +69,11 @@ export function AnalyticsPage() {
                   <th className="p-1 text-right">{t("analytics.lossKwh")}</th>
                   <th className="p-1 text-right">{t("analytics.curtailedH")}</th>
                   <th className="p-1 text-right">{t("analytics.availability")}</th>
+                  <th className="p-1 text-right">{t("analytics.report")}</th>
                 </tr>
               </thead>
               <tbody>
-                {energy.data.rows.map((r) => row(r, r.site))}
+                {energy.data.rows.map((r) => row(r, r.site, siteId(r.site)))}
                 {row(energy.data.total, t("analytics.total"))}
               </tbody>
             </table>

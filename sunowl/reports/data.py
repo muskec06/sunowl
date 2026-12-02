@@ -1,0 +1,166 @@
+"""Site report data (Faz 7/04a): one site, a range of local days, from the daily rollup and the alarm events."""
+
+from __future__ import annotations
+
+from collections import Counter
+from dataclasses import dataclass, field
+from datetime import UTC, date, datetime, time, timedelta
+from zoneinfo import ZoneInfo
+
+from sqlalchemy import or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from sunowl.analytics.performance import chronic
+from sunowl.db.schema import DeviceRow, EnergyDailyRow, EventRow, SiteRow
+
+SLOT_H = 0.25
+MAX_ALARMS = 200  # listed in the report (counts cover all)
+
+
+@dataclass
+class Totals:
+    energy_wh: float = 0.0
+    loss_wh: float = 0.0
+    curtailed_slots: int = 0
+    production_slots: int = 0
+    available_slots: int = 0
+
+    def add(self, r: EnergyDailyRow) -> None:
+        self.energy_wh += r.energy_wh
+        self.loss_wh += r.curtail_loss_wh
+        self.curtailed_slots += r.curtailed_slots
+        self.production_slots += r.production_slots
+        self.available_slots += r.available_slots
+
+    @property
+    def energy_kwh(self) -> float:
+        return self.energy_wh / 1000
+
+    @property
+    def loss_kwh(self) -> float:
+        return self.loss_wh / 1000
+
+    @property
+    def curtailed_h(self) -> float:
+        return self.curtailed_slots * SLOT_H
+
+    @property
+    def availability_pct(self) -> float | None:
+        return 100 * self.available_slots / self.production_slots if self.production_slots else None
+
+
+@dataclass
+class DeviceLine:
+    name: str
+    totals: Totals = field(default_factory=Totals)
+    perf_index: float | None = None
+    weak: bool = False
+
+
+@dataclass
+class AlarmLine:
+    ts: datetime  # local
+    device: str
+    severity: str
+    code: str
+    message: str
+    cleared: datetime | None  # local
+
+    @property
+    def duration_min(self) -> float | None:
+        return None if self.cleared is None else (self.cleared - self.ts).total_seconds() / 60
+
+
+@dataclass
+class SiteReport:
+    site_code: str
+    site_name: str
+    tz: str
+    start: date
+    end: date  # inclusive
+    generated_at: datetime
+    installed_kw: float
+    total: Totals = field(default_factory=Totals)
+    days: dict[date, Totals] = field(default_factory=dict[date, Totals])
+    devices: list[DeviceLine] = field(default_factory=list[DeviceLine])
+    alarms: list[AlarmLine] = field(default_factory=list[AlarmLine])
+    alarm_counts: Counter[str] = field(default_factory=Counter[str])
+    missing_days: list[date] = field(default_factory=list[date])
+
+    @property
+    def kind(self) -> str:
+        return "daily" if self.start == self.end else "monthly" if self.start.day == 1 else "range"
+
+    @property
+    def period(self) -> str:
+        if self.kind == "daily":
+            return self.start.isoformat()
+        if self.kind == "monthly" and (self.end + timedelta(days=1)).day == 1:
+            return self.start.strftime("%Y-%m")
+        return f"{self.start.isoformat()}_{self.end.isoformat()}"
+
+    @property
+    def specific_yield(self) -> float | None:
+        """kWh per installed kWp-AC over the period."""
+        return self.total.energy_kwh / self.installed_kw if self.installed_kw else None
+
+
+async def build_site_report(
+    s: AsyncSession, org_id: str, site_id: int, start: date, end: date, now: datetime | None = None
+) -> SiteReport:
+    site = await s.get(SiteRow, site_id)
+    if site is None or site.org_id != org_id:
+        raise LookupError(site_id)
+    tz = ZoneInfo(site.tz)
+    rep = SiteReport(site.code, site.name, site.tz, start, end, (now or datetime.now(UTC)).astimezone(tz),
+                     site.installed_kw)  # fmt: skip
+    devs: dict[str, DeviceLine] = {}
+    perf_rows: list[tuple[str, str, date, float, float]] = []
+    q = (
+        select(EnergyDailyRow, DeviceRow.name)
+        .join(DeviceRow, DeviceRow.id == EnergyDailyRow.device_id)
+        .where(EnergyDailyRow.site_id == site.id, EnergyDailyRow.day >= start, EnergyDailyRow.day <= end)
+        .order_by(DeviceRow.name, EnergyDailyRow.day)
+    )
+    for r, name in (await s.execute(q)).all():
+        rep.total.add(r)
+        rep.days.setdefault(r.day, Totals()).add(r)
+        devs.setdefault(name, DeviceLine(name)).totals.add(r)
+        perf_rows.append((site.code, name, r.day, r.perf_yield, r.perf_ref))
+    for p in chronic(perf_rows, min_days=min(3, (end - start).days + 1)):
+        d = devs[p.device]
+        d.perf_index, d.weak = p.index, p.flagged
+    rep.devices = sorted(devs.values(), key=lambda d: d.name)
+    d = start
+    while d <= end:
+        if d not in rep.days:
+            rep.missing_days.append(d)
+        d += timedelta(days=1)
+    a = datetime.combine(start, time(0), tz).astimezone(UTC)
+    b = datetime.combine(end + timedelta(days=1), time(0), tz).astimezone(UTC)
+    ev = (
+        select(EventRow, DeviceRow.name)
+        .outerjoin(DeviceRow, DeviceRow.id == EventRow.device_id)
+        .where(
+            EventRow.org_id == org_id,
+            EventRow.site_id == site.id,
+            EventRow.kind == "alarm",
+            EventRow.ts < b,
+            or_(EventRow.ts >= a, EventRow.cleared_at.is_(None), EventRow.cleared_at >= a),
+        )
+        .order_by(EventRow.ts)
+    )
+    for e, name in (await s.execute(ev)).all():
+        rep.alarm_counts[e.severity] += 1
+        if len(rep.alarms) < MAX_ALARMS:
+            rep.alarms.append(
+                AlarmLine(
+                    e.ts.astimezone(tz),
+                    name or "",
+                    e.severity,
+                    e.code or "",
+                    e.message,
+                    e.cleared_at.astimezone(tz) if e.cleared_at else None,
+                )
+            )
+    return rep

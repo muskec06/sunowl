@@ -377,6 +377,7 @@
     "device": "Inverter",
     "index": "Peer ratio",
     "daysBelow": "Days below",
-    "noWeak": "No chronically underperforming inverters."
+    "noWeak": "No chronically underperforming inverters.",
+    "report": "Report"
   }
 }
