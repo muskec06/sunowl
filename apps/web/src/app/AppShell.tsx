@@ -14,6 +14,7 @@ export const NAV = [
   { to: "/analytics", key: "nav.analytics" },
   { to: "/alarms", key: "nav.alarms" },
   { to: "/audit", key: "nav.audit", admin: true },
+  { to: "/system", key: "nav.system", admin: true },
   { to: "/settings", key: "nav.settings" },
 ] as const;
 

@@ -13,7 +13,8 @@
     "audit": "Audit",
     "alarms": "Alarms",
     "plan": "Plan",
-    "analytics": "Analytics"
+    "analytics": "Analytics",
+    "system": "System"
   },
   "auth": {
     "title": "Sign in",
@@ -416,5 +417,30 @@
     "users": "Users",
     "unlimited": "unlimited",
     "error": "Action failed"
+  },
+  "system": {
+    "title": "System health",
+    "error": "Could not load health",
+    "service": "Service",
+    "instance": "Instance",
+    "version": "Version",
+    "started": "Started",
+    "lastSeen": "Last heartbeat",
+    "gateway": "Gateway",
+    "site": "Site",
+    "errorRate": "Error rate",
+    "devicesOnline": "Online",
+    "lastOk": "Last answer",
+    "services": "Services",
+    "gateways": "Gateways",
+    "devices": "Devices",
+    "backup": "Last backup",
+    "none": "none",
+    "hoursAgo": "{{h}} h ago",
+    "verified": "Restore check passed",
+    "notVerified": "Restore check failed",
+    "noBackupService": "Backup service not running",
+    "down_one": "{{count}} service not responding",
+    "down_other": "{{count}} services not responding"
   }
 }

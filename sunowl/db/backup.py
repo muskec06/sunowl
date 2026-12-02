@@ -244,3 +244,16 @@ def next_run(now: datetime, at_local: str, tz: Any) -> datetime:
     if cand <= local:
         cand = (cand + timedelta(days=1)).replace(hour=hh, minute=mm)
     return cand.astimezone(UTC)
+
+
+def backup_status(out_dir: Path, at: str = "") -> dict[str, Any]:
+    """Heartbeat info of the backup service: newest manifest and the last restore check."""
+    info: dict[str, Any] = {"dir": str(out_dir), "at": at, "count": len(backups(out_dir))}
+    m = latest_manifest(out_dir)
+    if m is not None:
+        info["last"] = {"file": m.file, "created_at": m.created_at, "bytes": m.bytes, "rows": sum(m.counts.values())}
+    v = out_dir / "last_verify.json"
+    if v.exists():
+        with contextlib.suppress(ValueError):
+            info["verify"] = json.loads(v.read_text())
+    return info

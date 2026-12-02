@@ -24,6 +24,7 @@ const PlanPage = lazy(() => import("../plan/PlanPage").then((m) => ({ default: m
 const AlarmsPage = lazy(() => import("../alarms/AlarmsPage").then((m) => ({ default: m.AlarmsPage })));
 const AuditPage = lazy(() => import("../audit/AuditPage").then((m) => ({ default: m.AuditPage })));
 const SettingsPage = lazy(() => import("../settings/SettingsPage").then((m) => ({ default: m.SettingsPage })));
+const SystemPage = lazy(() => import("../system/SystemPage").then((m) => ({ default: m.SystemPage })));
 const ChartsPage = lazy(() => import("../history/ChartsPage").then((m) => ({ default: m.ChartsPage })));
 
 function Loading({ children }: { children: React.ReactNode }) {
@@ -142,9 +143,19 @@ const settingsRoute = createRoute({
   ),
 });
 
+const systemRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/system",
+  component: () => (
+    <Loading>
+      <SystemPage />
+    </Loading>
+  ),
+});
+
 const routeTree = rootRoute.addChildren([
   loginRoute,
-  appRoute.addChildren([overviewRoute, sitesRoute, siteRoute, deviceRoute, chartsRoute, controlRoute, planRoute, analyticsRoute, alarmsRoute, auditRoute, settingsRoute]),
+  appRoute.addChildren([overviewRoute, sitesRoute, siteRoute, deviceRoute, chartsRoute, controlRoute, planRoute, analyticsRoute, alarmsRoute, auditRoute, systemRoute, settingsRoute]),
 ]);
 
 export function makeRouter(history?: RouterHistory) {

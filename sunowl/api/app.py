@@ -34,13 +34,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         from sunowl.api.live import LiveHub
 
         app.state.live = LiveHub(settings.database_url)
+        hb = None
+        if settings.heartbeat:
+            from sunowl.db.heartbeat import Heartbeat
+
+            hb = Heartbeat(settings.database_url, "api").start()
         try:
             yield
         finally:
+            if hb is not None:
+                hb.stop()
             await app.state.live.stop()
             await engine.dispose()
 
     app = FastAPI(title="SunOwl API", version=__version__, lifespan=lifespan)
+    from sunowl.api.system import RequestMetrics
+
+    app.state.request_metrics = RequestMetrics()
     errors.install(app)
     if settings.cors_origins:
         app.add_middleware(
@@ -57,6 +67,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         request.state.request_id = rid
         t0 = time.perf_counter()
         response = await call_next(request)
+        route = request.scope.get("route")
+        app.state.request_metrics.observe(
+            request.method, getattr(route, "path", "(unmatched)"), response.status_code, time.perf_counter() - t0
+        )
         response.headers["x-request-id"] = rid
         log.info(
             "%s %s %s %.1fms rid=%s",
@@ -81,6 +95,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         org,
         prices,
         reports,
+        system,
         users,
     )
 
@@ -97,6 +112,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(live.router)
     app.include_router(analytics.router)
     app.include_router(reports.router)
+    app.include_router(system.router)
 
     @app.get("/version", tags=["system"])
     async def version() -> dict[str, str]:  # pyright: ignore[reportUnusedFunction]

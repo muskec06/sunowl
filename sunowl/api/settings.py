@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     log_level: str = "info"
     cors_origins: list[str] = []
     jwt_secret: str = "dev-only-insecure-secret-change-me-in-env"  # must be overridden in production (.env)
+    metrics_token: str = ""  # Prometheus /metrics bearer token; empty = endpoint disabled
+    heartbeat: bool = True  # write the api process heartbeat (service_heartbeats)
 
 
 @lru_cache

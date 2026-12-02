@@ -13,7 +13,8 @@
     "audit": "Denetim",
     "alarms": "Alarmlar",
     "plan": "Plan",
-    "analytics": "Analiz"
+    "analytics": "Analiz",
+    "system": "Sistem"
   },
   "auth": {
     "title": "Giriş yap",
@@ -416,5 +417,30 @@
     "users": "Kullanıcı",
     "unlimited": "sınırsız",
     "error": "İşlem başarısız"
+  },
+  "system": {
+    "title": "Sistem sağlığı",
+    "error": "Sağlık bilgisi alınamadı",
+    "service": "Servis",
+    "instance": "Örnek",
+    "version": "Sürüm",
+    "started": "Başlangıç",
+    "lastSeen": "Son nabız",
+    "gateway": "Gateway",
+    "site": "Saha",
+    "errorRate": "Hata oranı",
+    "devicesOnline": "Çevrimiçi",
+    "lastOk": "Son yanıt",
+    "services": "Servisler",
+    "gateways": "Gateway'ler",
+    "devices": "Cihazlar",
+    "backup": "Son yedek",
+    "none": "yok",
+    "hoursAgo": "{{h}} sa önce",
+    "verified": "Geri yükleme denetimi geçti",
+    "notVerified": "Geri yükleme denetimi başarısız",
+    "noBackupService": "Yedek servisi çalışmıyor",
+    "down_one": "{{count}} servis yanıt vermiyor",
+    "down_other": "{{count}} servis yanıt vermiyor"
   }
 }

@@ -5,13 +5,26 @@ from __future__ import annotations
 import contextlib
 import logging
 import os
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 import typer
 
 from sunowl.core.logs import setup_logging
 
 app = typer.Typer(help="SunOwl: PV fleet monitoring and control.", no_args_is_help=True)
+
+
+def _heartbeat(url: str | None, service: str, org_id: str | None = None, enabled: bool = True,
+               info: Callable[[], dict[str, Any]] | None = None) -> None:  # fmt: skip
+    """Liveness row for the health screen and /metrics (D-084); a daemon thread, stops with the process."""
+    if not enabled:
+        return
+    from sunowl.db.engine import database_url
+    from sunowl.db.heartbeat import Heartbeat
+
+    Heartbeat(database_url(url), service, org_id=org_id, info=info).start()
 
 
 @app.command()
@@ -140,6 +153,7 @@ def collect(
 
     setup_logging(logging.WARNING, "collector")
     fleet = load_fleet(config)
+    _heartbeat(url, "collector", fleet.org.id, db)
 
     async def run() -> None:
         from sunowl.db.engine import database_url
@@ -267,6 +281,7 @@ def notify(
 
     setup_logging(logging.INFO if test else logging.WARNING, "notify")
     fleet = load_fleet(config)
+    _heartbeat(url, "notify", fleet.org.id, not send_test)
     channels = build_channels(NotifySecrets(), test=test)
 
     async def run() -> None:
@@ -313,6 +328,7 @@ def schedule(
 
     setup_logging(logging.INFO, "schedule")
     fleet = load_fleet(config)
+    _heartbeat(url, "schedule", fleet.org.id)
 
     async def run() -> None:
         eng = make_engine(database_url(url))
@@ -347,6 +363,7 @@ def rollup(
     from sunowl.db.engine import database_url, make_engine, session_factory
 
     setup_logging(logging.INFO, "rollup")
+    _heartbeat(url, "rollup", org, watch)
 
     async def run() -> None:
         eng = make_engine(database_url(url))
@@ -440,6 +457,7 @@ def reports(
 
     setup_logging(logging.INFO, "reports")
     fleet = load_fleet(config)
+    _heartbeat(url, "reports", fleet.org.id, watch)
     sec = NotifySecrets()
     mailer: Mailer
     if test:
@@ -832,6 +850,7 @@ BACKUP_DIR = Path(os.environ.get("SUNOWL_BACKUP_DIR", "backups"))
 def _backup_once(url: str | None, out: Path, keep_daily: int, keep_weekly: int, verify: bool) -> bool:
     import asyncio
     import json as _json
+    from datetime import UTC, datetime
 
     from sunowl.db.backup import prune, run_backup, verify_backup
     from sunowl.db.engine import database_url
@@ -848,6 +867,7 @@ def _backup_once(url: str | None, out: Path, keep_daily: int, keep_weekly: int, 
             f"doğrulama: {'tamam' if r.ok else 'HATA'} ({r.seconds} s)" + "".join(f"\n  {x}" for x in r.problems)
         )
         (out / "last_verify.json").write_text(_json.dumps({"file": r.file, "ok": r.ok, "problems": r.problems,
+                                                           "at": datetime.now(UTC).isoformat(),
                                                            "seconds": r.seconds}) + "\n")  # fmt: skip
         if not r.ok:
             log.error("backup verify failed: %s", "; ".join(r.problems), extra={"file": r.file})
@@ -910,11 +930,12 @@ def backup_watch(
     from datetime import UTC, datetime
     from zoneinfo import ZoneInfo
 
-    from sunowl.db.backup import next_run
+    from sunowl.db.backup import backup_status, next_run
 
     setup_logging(logging.INFO, "backup")
     log = logging.getLogger("sunowl.backup")
     tz = ZoneInfo("Europe/Istanbul")
+    _heartbeat(url, "backup", info=lambda: backup_status(out, at))
     while True:
         due = next_run(datetime.now(UTC), at, tz)
         log.info("next backup at %s", due.isoformat())

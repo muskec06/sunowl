@@ -73,6 +73,17 @@ docker compose --project-directory deploy run --rm migrate backup verify
 ```
 Loglar JSON satırıdır (`SUNOWL_LOG_FORMAT=json`): `docker compose --project-directory deploy logs collector | jq .`
 
+## Gözlem
+- **Web → Sistem** (yalnız yönetici) şunları gösterir:
+  - servislerin son nabzı (her süreç 30 sn'de bir yazar, 3 kez kaçırırsa "yanıt vermiyor");
+  - gateway bağlantısı ve gecikmesi;
+  - cihaz durumu;
+  - son yedek ve geri yükleme denetiminin sonucu.
+- **Prometheus:** `https://<alan>/api/metrics` adresine `Authorization: Bearer $SUNOWL_METRICS_TOKEN` başlığıyla istek atın (`deploy/.env`; kurulum üretir, boşsa uç kapalıdır). Başlıca metrikler:
+  - `sunowl_service_up`, `sunowl_gateway_connected`, `sunowl_devices`;
+  - `sunowl_backup_age_seconds`, `sunowl_backup_verify_ok`;
+  - `sunowl_http_requests_total`, `sunowl_http_request_duration_seconds_bucket`.
+
 ## Yükseltme
 ```bash
 git pull && bash scripts/upgrade.sh

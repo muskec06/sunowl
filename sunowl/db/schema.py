@@ -394,6 +394,20 @@ class ReportDeliveryRow(Base):
     last_error: Mapped[str | None] = mapped_column(Text)
 
 
+class ServiceHeartbeatRow(Base):
+    """Liveness of long-running processes (collector, schedule, rollup, notify, reports, backup, api), D-084."""
+
+    __tablename__ = "service_heartbeats"
+    service: Mapped[str] = mapped_column(String(32), primary_key=True)
+    instance: Mapped[str] = mapped_column(String(128), primary_key=True)  # host:pid
+    org_id: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    version: Mapped[str] = mapped_column(String(32))
+    started_at: Mapped[datetime] = mapped_column(TS)
+    last_seen: Mapped[datetime] = mapped_column(TS)
+    interval_s: Mapped[float] = mapped_column(Float)
+    info: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default="{}")
+
+
 class AuditRow(Base):
     __tablename__ = "audit_log"
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
