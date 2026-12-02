@@ -13,3 +13,10 @@
 - Çalıştır: uv run pytest -q tests/test_2fa.py tests/test_tenancy.py
 - Karar: D-081 (TOTP, kilit, org zorunluluğu)
 - Açık/sorun: web'de kullanıcı yönetimi listesi yok (API var); kurtarma e-postası yok (admin sıfırlar)
+
+### 02-kurulum-paketi — tamam (601b4f5)
+- Ne var: Dockerfile (base + webbuild + Caddy `web`), deploy/docker-compose.yml (db, migrate, api, collector, schedule, rollup, notify, reports, web, `--profile sim`), deploy/Caddyfile, deploy/.env.example, deploy/certs/ (ek CA), scripts/install.sh, scripts/upgrade.sh, scripts/install_test.py, `sunowl config demo`, docs/kurulum.md
+- Sonraki adımın kullanacağı: upgrade.sh'deki pg_dump/pg_restore akışı (03 yedekleme), `docker compose --project-directory deploy run --rm migrate <komut>`
+- Çalıştır: uv run python scripts/install_test.py --ca /root/.ccr/ca-bundle.crt --json evals/install_test.json (~2 dk, Docker gerekir; bu konteynerde önce `dockerd &`)
+- Karar: D-082 (Compose + Caddy otomatik TLS, sihirbaz, yükseltme)
+- Açık/sorun: imajlar sunucuda derleniyor (kayıt defteri/hazır imaj yok); temiz VM yerine konteyner içi Docker'da temiz kopya ile test edildi
