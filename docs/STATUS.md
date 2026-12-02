@@ -5,8 +5,8 @@ Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu bur
 docs/steps/<faz>/ dosya adlarından kurulur.
 
 **Sıradaki adım:** faz-0/05a-simulator-okuma
-**Rapor sayacı:** 4/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
-**Son rapor:** yok
+**Rapor sayacı:** 0/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Son rapor:** [2026-12-02-faz-0-ara](reports/2026-12-02-faz-0-ara.md)
 **Tamamlanan fazlar:** yok
 
 ## Fazlar
