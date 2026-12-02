@@ -13,6 +13,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import logging
+from collections import Counter
 from collections.abc import AsyncGenerator, Callable, Iterable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -40,17 +41,17 @@ class ControlGate:
     """Serialises command dispatch and keepalive so their writes never interleave on a device."""
 
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)
-    busy: set[int] = field(default_factory=set[int])  # devices a running command owns
+    busy: Counter[int] = field(default_factory=Counter[int])  # devices owned by queued/running commands
 
     @contextlib.asynccontextmanager
     async def claim(self, device_ids: Iterable[int]) -> AsyncGenerator[None]:
-        ids = set(device_ids)
+        ids = Counter(set(device_ids))
         async with self.lock:
-            self.busy |= ids
+            self.busy += ids
         try:
             yield
         finally:
-            self.busy -= ids
+            self.busy -= ids  # drops zero counts, so `id in busy` means "owned"
 
 
 async def record(session: AsyncSession, cmd: CommandRow, results: dict[int, DeviceResult], now: datetime) -> None:

@@ -90,6 +90,7 @@ class CommandRunner:
         self._wake = asyncio.Event()
         self._listener = Listener(url, NOTIFY_CHANNEL, self._on_notify)
         self.executed = 0
+        self._inflight: dict[asyncio.Task[None], set[int]] = {}
         self.gate = gate or ControlGate()
         self.now = now  # clock for active curtailment times (keepalive uses the same one)
 
@@ -104,7 +105,7 @@ class CommandRunner:
         while True:
             try:
                 await self._listener.ensure()
-                await self.run_pending()
+                await self.dispatch_pending()
             except asyncio.CancelledError:
                 raise
             except Exception:
@@ -113,21 +114,44 @@ class CommandRunner:
                 await asyncio.wait_for(self._wake.wait(), self.poll_s)
             self._wake.clear()
 
-    async def close(self) -> None:
+    async def close(self, drain_s: float = 30.0) -> None:
+        """Let running commands finish (they are on the wire), then disconnect."""
+        if self._inflight:
+            _, late = await asyncio.wait(list(self._inflight), timeout=drain_s)
+            for t in late:
+                t.cancel()
         await self._listener.close()
         await self._engine.dispose()
 
     async def run_pending(self) -> int:
-        """Expire stale commands, then execute approved ones one by one (oldest first)."""
+        """Dispatch approved commands and wait until all of them finished (tests, one-shot runs)."""
+        n = await self.dispatch_pending()
+        while self._inflight:
+            await asyncio.gather(*list(self._inflight), return_exceptions=True)
+        return n
+
+    async def dispatch_pending(self) -> int:
+        """Expire stale commands, then start approved ones (oldest first).
+
+        Commands on disjoint devices run in parallel; a command that shares a device with an
+        earlier one waits for it, so writes to one device keep their order.
+        """
         async with self._sessions() as s, s.begin():
             await expire_due(s, org_id=self.org_id)
         n = 0
-        while (cmd_id := await self._claim()) is not None:
-            await self._execute(cmd_id)
+        while (claimed := await self._claim()) is not None:
             n += 1
+            cmd_id, refs, slaves = claimed
+            if not refs:
+                continue
+            ids = {r.device_id for r in refs}
+            deps = [t for t, d in self._inflight.items() if d & ids]
+            task = asyncio.create_task(self._execute(cmd_id, refs, slaves, deps), name=f"command-{cmd_id}")
+            self._inflight[task] = ids
+            task.add_done_callback(lambda t: self._inflight.pop(t, None))
         return n
 
-    async def _claim(self) -> int | None:
+    async def _claim(self) -> tuple[int, list[DeviceRef], dict[str, set[int]]] | None:
         async with self._sessions() as s, s.begin():
             cmd = await s.scalar(
                 select(CommandRow)
@@ -139,19 +163,22 @@ class CommandRunner:
             if cmd is None:
                 return None
             await advance(s, cmd, Status.QUEUED)
-            return cmd.id
-
-    async def _execute(self, cmd_id: int) -> None:
-        async with self._sessions() as s, s.begin():
-            cmd = await s.get(CommandRow, cmd_id)
-            assert cmd is not None
             refs, slaves = await target_devices(s, cmd.org_id, cmd.target or {})
             if not refs:
                 await advance(s, cmd, Status.FAILED, data={"error": "hedefte etkin cihaz yok"})
-                return
-            await advance(s, cmd, Status.SENT, data={"devices": len(refs)})
-            cmd_type, params, mode = CommandType(cmd.cmd_type), dict(cmd.params or {}), cmd.mode
+            return cmd.id, refs, slaves
+
+    async def _execute(
+        self, cmd_id: int, refs: list[DeviceRef], slaves: dict[str, set[int]], deps: list[asyncio.Task[None]]
+    ) -> None:
         async with self.gate.claim(r.device_id for r in refs):
+            if deps:
+                await asyncio.gather(*deps, return_exceptions=True)
+            async with self._sessions() as s, s.begin():
+                cmd = await s.get(CommandRow, cmd_id)
+                assert cmd is not None
+                await advance(s, cmd, Status.SENT, data={"devices": len(refs)})
+                cmd_type, params, mode = CommandType(cmd.cmd_type), dict(cmd.params or {}), cmd.mode
             try:
                 results = await self.executor.execute(cmd_type, params, mode, refs, gateway_slaves=slaves)
                 error = None

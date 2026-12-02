@@ -1,6 +1,7 @@
 """Dynamic keepalive and forgotten permanent limits, against the simulator (accelerated clock)."""
 
 import asyncio
+from collections import Counter
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -134,7 +135,9 @@ async def test_keepalive_failure_event_and_busy_skip(env: Env) -> None:
                 refreshed_at=t_old,
             )
         )
-    ka = KeepAlive(env.runner.sessions, "demo", env.runner.executor, gate=ControlGate(busy={dev}), now=env.clock.now)
+    ka = KeepAlive(
+        env.runner.sessions, "demo", env.runner.executor, gate=ControlGate(busy=Counter({dev: 1})), now=env.clock.now
+    )
     assert (await ka.tick()).refreshed == 0  # a running command owns the device
 
     ka.gate = env.runner.gate

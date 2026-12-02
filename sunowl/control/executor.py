@@ -45,6 +45,7 @@ class DeviceResult:
     power_w: float | None = None
     ceiling_w: float | None = None
     duration_s: float = 0.0
+    readback_s: float | None = None  # written and read back (before any ceiling wait)
 
     def to_json(self) -> dict[str, Any]:
         d: dict[str, Any] = {"ok": self.ok, "attempts": self.attempts, "duration_s": round(self.duration_s, 2)}
@@ -58,6 +59,8 @@ class DeviceResult:
             d["power_w"] = round(self.power_w, 1)
         if self.ceiling_w is not None:
             d["ceiling_w"] = round(self.ceiling_w, 1)
+        if self.readback_s is not None:
+            d["readback_s"] = round(self.readback_s, 2)
         return d
 
 
@@ -235,6 +238,7 @@ class Executor:
                 continue
             if ok:
                 res.error = None
+                res.readback_s = self._now() - t0
                 break
             res.error = "geri okuma uyuşmuyor"
         else:

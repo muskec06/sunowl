@@ -236,3 +236,44 @@ async def test_runner_fails_without_workers(db_url: str) -> None:
         assert row is not None and row.status == Status.FAILED.value
         assert row.result is not None and "gateway" in row.result["devices"][str(dev)]["error"]
     await eng.dispose()
+
+
+class SlowFake:
+    """Executor stand-in: records when each command ran."""
+
+    def __init__(self) -> None:
+        self.spans: list[tuple[frozenset[int], float, float]] = []
+
+    async def execute(self, cmd_type: CommandType, params: Any, mode: Any, refs: Any, **_: Any) -> dict[int, Any]:
+        from sunowl.control.executor import DeviceResult
+
+        loop = asyncio.get_running_loop()
+        t0 = loop.time()
+        await asyncio.sleep(0.3)
+        self.spans.append((frozenset(r.device_id for r in refs), t0, loop.time()))
+        return {r.device_id: DeviceResult(ok=True, attempts=1) for r in refs}
+
+
+async def test_runner_parallel_on_disjoint_devices_ordered_on_shared(db_url: str) -> None:
+    await asyncio.to_thread(upgrade, db_url)
+    eng = make_engine(db_url)
+    async with session_factory(eng)() as s, s.begin():
+        await sync_fleet(s, sim_fleet(1, 2))
+        d1, d2 = list(await s.scalars(select(DeviceRow.id).order_by(DeviceRow.id)))
+        for dev in (d1, d2, d1):
+            await create_command(
+                s,
+                org_id="demo",
+                actor="op@demo.io",
+                role="operator",
+                req=CommandRequest.model_validate({"cmd_type": "reset_power", "target": {"devices": [dev]}}),
+            )
+    await eng.dispose()
+    fake = SlowFake()
+    runner = CommandRunner(db_url, "demo", fake)  # type: ignore[arg-type]
+    assert await runner.run_pending() == 3
+    await runner.close()
+    a, b, c = sorted(fake.spans, key=lambda x: x[1])
+    assert a[0] != b[0] and b[1] < a[2]  # d1 and d2 overlapped
+    late = c if c[0] == frozenset({d1}) and c[1] >= a[2] else None
+    assert late is not None  # second d1 command started after the first one finished

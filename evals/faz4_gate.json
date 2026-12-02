@@ -1,0 +1,50 @@
+{
+  "refusals": {
+    "no_login": true,
+    "viewer_create": true,
+    "operator_approve": true,
+    "other_org_create": true,
+    "other_org_approve": true,
+    "self_approve": true,
+    "no_device_change": true
+  },
+  "curtail": {
+    "commands": 10,
+    "statuses": [
+      "verified"
+    ],
+    "devices": 350,
+    "devices_ok": 350,
+    "broadcast": 350,
+    "verify_all_s": 43.8,
+    "send_max_s": 4.44,
+    "truth_limit_max_pct": 30.0,
+    "truth_power_max_w": 8280.0,
+    "truth_power_sum_kw": 2898.0
+  },
+  "keepalive": {
+    "held_s": 150.6,
+    "truth_limit_max_pct": 30.0,
+    "curtailments": 350,
+    "failures": 0
+  },
+  "fallback": {
+    "first_rise_s": 110.0,
+    "all_100_s": 152.9,
+    "truth_limit_min_pct": 100.0
+  },
+  "audit": {
+    "commands_complete": 10,
+    "refused_logged_as_cancelled": true
+  },
+  "checks": {
+    "refusals": true,
+    "curtail_350_verified_90s": true,
+    "broadcast_send_10s": true,
+    "truth_at_limit": true,
+    "keepalive_holds": true,
+    "fallback_after_timeout": true,
+    "audit_complete": true
+  },
+  "passed": true
+}
