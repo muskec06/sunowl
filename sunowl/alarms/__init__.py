@@ -1,1 +1,1 @@
-"""SunOwl alarms package."""
+"""Alarm engine and store (Faz 5)."""

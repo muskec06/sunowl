@@ -79,7 +79,14 @@ def sim_fleet(
         )
         gw = Gateway(code=f"{code}-GW1", host="127.0.0.1", port=base_port + n, devices=devices)
         site_list.append(
-            Site(code=code, name=f"GES {n:02d} (sim)", installed_kw=round(nominal_kw * inverters, 1), gateways=(gw,))
+            Site(
+                code=code,
+                name=f"GES {n:02d} (sim)",
+                installed_kw=round(nominal_kw * inverters, 1),
+                lat=round(38.4 + 0.05 * (n - 1), 4),  # same spot the simulator puts the site
+                lon=round(27.1 + 0.1 * (n - 1), 4),
+                gateways=(gw,),
+            )
         )
     return Fleet(org=Org(id="demo", name="Demo Org"), sites=tuple(site_list))
 

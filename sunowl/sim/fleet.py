@@ -36,7 +36,11 @@ class SimFleet:
         self.ports: dict[str, tuple[str, int]] = {}
         for i, site in enumerate(fleet.sites):
             clouds = CloudModel(stable_seed(seed, site.code))
-            loc = Location(lat=38.4 + 0.05 * i, lon=27.1 + 0.1 * i)
+            loc = (
+                Location(lat=site.lat, lon=site.lon)
+                if site.lat is not None and site.lon is not None
+                else Location(lat=38.4 + 0.05 * i, lon=27.1 + 0.1 * i)
+            )
             for gw in site.gateways:
                 devs = {
                     d.slave_id: SimInverter(

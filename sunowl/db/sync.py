@@ -34,7 +34,7 @@ async def sync_fleet(session: AsyncSession, fleet: Fleet) -> SyncReport:
     rep = SyncReport()
     org_id = fleet.org.id
     org = await session.get(OrgRow, org_id)
-    settings = {"control": fleet.control.model_dump(mode="json")}
+    settings = {"control": fleet.control.model_dump(mode="json"), "alarms": fleet.alarms.model_dump(mode="json")}
     if org is None:
         session.add(OrgRow(id=org_id, name=fleet.org.name, settings=settings))
         rep.added.append(f"org {org_id}")

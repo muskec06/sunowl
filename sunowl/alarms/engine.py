@@ -1,0 +1,207 @@
+"""Alarm engine: device values + comm events -> alarm open/clear changes (Faz 5/01).
+
+Pure and time-injected (no I/O): the collector feeds readings and comm events, calls
+``evaluate(now)`` periodically and hands the changes to the store.
+
+Sources: device alarm code and fault states (from the profile's ``alarms`` table), communication
+loss, under-performance against the site peer median while the sun is up, low isolation
+resistance and high temperature. A condition must hold ``*_for_s`` to open and be gone
+``clear_s`` to close. At night only gateway alarms are raised.
+"""
+
+from __future__ import annotations
+
+import statistics
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass, field
+from datetime import datetime
+from functools import partial
+from typing import Literal
+
+from sunowl.collector.health import CommEvent
+from sunowl.collector.poller import Reading
+from sunowl.core.models import AlarmPolicy, Fleet
+from sunowl.core.sun import solar_elevation_deg
+from sunowl.drivers.codec import Value
+from sunowl.drivers.profile import Profile, Severity
+
+ChangeKind = Literal["open", "clear"]
+
+
+@dataclass(frozen=True)
+class AlarmKey:
+    site: str  # site code
+    source: str  # "GW/slave" for devices, gateway code for gateway alarms
+    code: str  # e.g. "alarm:38", "state:9", "comm_lost", "underperf", "iso_low", "temp_high", "gateway_down"
+
+
+@dataclass(frozen=True)
+class Condition:
+    severity: Severity
+    message: str
+    for_s: float
+    data: dict[str, Value] = field(default_factory=dict[str, Value])
+
+
+@dataclass(frozen=True)
+class Change:
+    kind: ChangeKind
+    key: AlarmKey
+    ts: datetime
+    severity: Severity = "info"
+    message: str = ""
+    data: Mapping[str, Value] = field(default_factory=dict[str, Value])
+
+
+@dataclass
+class _Dev:
+    site: str
+    gateway: str
+    name: str
+    nominal_w: float
+    profile: Profile
+    values: dict[str, Value] = field(default_factory=dict[str, Value])
+    offline: bool = False
+
+
+@dataclass
+class _Track:
+    since: datetime | None = None  # condition true since
+    gone: datetime | None = None  # condition false since (while open)
+    open: bool = False
+
+
+def _num(v: Value | None) -> float | None:
+    return float(v) if isinstance(v, int | float) and not isinstance(v, bool) else None
+
+
+class AlarmEngine:
+    def __init__(self, fleet: Fleet, profiles: Mapping[str, Profile], policy: AlarmPolicy | None = None) -> None:
+        self.policy = policy or fleet.alarms
+        self.sites = {s.code: s for s in fleet.sites}
+        self.devs: dict[str, _Dev] = {}
+        self.gw_site: dict[str, str] = {}
+        self.gw_down: set[str] = set()
+        for s in fleet.sites:
+            for g in s.gateways:
+                self.gw_site[g.code] = s.code
+                for d in g.devices:
+                    if d.enabled and d.profile in profiles:
+                        self.devs[f"{g.code}/{d.slave_id}"] = _Dev(
+                            s.code, g.code, d.name, d.nominal_kw * 1000, profiles[d.profile]
+                        )
+        self._tracks: dict[AlarmKey, _Track] = {}
+
+    # ---- inputs ------------------------------------------------------------------------------
+    def observe(self, reading: Reading) -> None:
+        d = self.devs.get(reading.device_id)
+        if d is not None and reading.values:
+            d.values.update(reading.values)
+            d.offline = False
+
+    def comm_event(self, ev: CommEvent) -> None:
+        if ev.code == "gateway_down":
+            self.gw_down.add(ev.gateway)
+        elif ev.code == "gateway_up":
+            self.gw_down.discard(ev.gateway)
+        elif ev.slave is not None and (d := self.devs.get(f"{ev.gateway}/{ev.slave}")) is not None:
+            d.offline = ev.code == "device_offline"
+
+    def restore(self, keys: Iterable[AlarmKey]) -> None:
+        """Alarms already open in the database (after a restart): they close normally when gone."""
+        for k in keys:
+            self._tracks[k] = _Track(open=True)
+
+    # ---- evaluation --------------------------------------------------------------------------
+    def is_night(self, site: str, now: datetime) -> bool:
+        s = self.sites[site]
+        if s.lat is not None and s.lon is not None:
+            return solar_elevation_deg(now, s.lat, s.lon) < self.policy.night_elevation_deg
+        # no location: night when no online inverter of the site produces anything
+        powers = [_num(d.values.get("ac_power_w")) for d in self.devs.values() if d.site == site and not d.offline]
+        return not any(p and p > 0 for p in powers)
+
+    def conditions(self, now: datetime) -> dict[AlarmKey, Condition]:
+        p = self.policy
+        out: dict[AlarmKey, Condition] = {}
+        for gw in self.gw_down:
+            out[AlarmKey(self.gw_site.get(gw, "?"), gw, "gateway_down")] = Condition(
+                "critical", f"{gw}: gateway bağlantısı yok", p.comm_for_s
+            )
+        night = {s: self.is_night(s, now) for s in self.sites}
+        ratios: dict[str, list[float]] = {}
+        for d in self.devs.values():
+            ac = _num(d.values.get("ac_power_w"))
+            if not d.offline and ac is not None and d.gateway not in self.gw_down:
+                ratios.setdefault(d.site, []).append(ac / d.nominal_w)
+        median = {s: statistics.median(v) for s, v in ratios.items() if v}
+        for ref, d in self.devs.items():
+            if night[d.site] or d.gateway in self.gw_down:
+                continue
+            k = partial(AlarmKey, d.site, ref)
+            if d.offline:
+                out[k("comm_lost")] = Condition("warning", f"{d.name}: haberleşme yok", p.comm_for_s)
+                continue
+            a = d.profile.alarms
+            code = _num(d.values.get(a.point)) if a.point else None
+            if code is not None and int(code) not in a.normal and int(code) not in a.night:
+                c = int(code)
+                label = d.profile.enum_label(a.point, c) if a.point else None
+                out[k(f"alarm:{c}")] = Condition(a.severity(c), f"{d.name}: {label or c}", p.code_for_s, {"code": c})
+            st = _num(d.values.get(a.state_point)) if a.state_point else None
+            if st is not None and int(st) in a.fault_states:
+                label = d.profile.enum_label(a.state_point, int(st)) if a.state_point else None
+                out[k(f"state:{int(st)}")] = Condition(
+                    "critical", f"{d.name}: {label or int(st)}", p.code_for_s, {"state": int(st)}
+                )
+            iso = _num(d.values.get("iso_resistance_mohm"))
+            if iso is not None and iso < p.iso_min_mohm:
+                out[k("iso_low")] = Condition(
+                    "critical", f"{d.name}: izolasyon direnci düşük ({iso:.2f} MΩ)", p.iso_for_s, {"iso_mohm": iso}
+                )
+            temp = _num(d.values.get("temp_inverter_c"))
+            if temp is not None and temp > p.temp_max_c:
+                out[k("temp_high")] = Condition(
+                    "warning", f"{d.name}: sıcaklık yüksek ({temp:.1f} °C)", p.temp_for_s, {"temp_c": temp}
+                )
+            ac = _num(d.values.get("ac_power_w"))
+            med = median.get(d.site)
+            if ac is not None and med is not None and med * 100 >= p.underperf_min_median_pct:
+                ratio = ac / d.nominal_w
+                if ratio < med * p.underperf_pct / 100:
+                    out[k("underperf")] = Condition(
+                        "warning",
+                        f"{d.name}: düşük performans (%{ratio * 100:.0f}, saha medyanı %{med * 100:.0f})",
+                        p.underperf_for_s,
+                        {"ratio_pct": round(ratio * 100, 1), "median_pct": round(med * 100, 1)},
+                    )
+        return out
+
+    def evaluate(self, now: datetime) -> list[Change]:
+        conds = self.conditions(now)
+        changes: list[Change] = []
+        for key, c in conds.items():
+            t = self._tracks.setdefault(key, _Track())
+            t.gone = None
+            if t.since is None:
+                t.since = now
+            if not t.open and (now - t.since).total_seconds() >= c.for_s:
+                t.open = True
+                changes.append(Change("open", key, now, c.severity, c.message, c.data))
+        for key, t in list(self._tracks.items()):
+            if key in conds:
+                continue
+            t.since = None
+            if not t.open:
+                del self._tracks[key]
+                continue
+            if t.gone is None:
+                t.gone = now
+            if (now - t.gone).total_seconds() >= self.policy.clear_s:
+                del self._tracks[key]
+                changes.append(Change("clear", key, now))
+        return changes
+
+    @property
+    def open_keys(self) -> set[AlarmKey]:
+        return {k for k, t in self._tracks.items() if t.open}

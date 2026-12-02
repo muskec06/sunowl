@@ -6,6 +6,8 @@ sites:
 - code: GES01
   name: GES 01 (sim)
   installed_kw: 966.0
+  lat: 38.4
+  lon: 27.1
   gateways:
   - code: GES01-GW1
     host: 127.0.0.1
@@ -49,6 +51,8 @@ sites:
 - code: GES02
   name: GES 02 (sim)
   installed_kw: 966.0
+  lat: 38.45
+  lon: 27.2
   gateways:
   - code: GES02-GW1
     host: 127.0.0.1
@@ -92,6 +96,8 @@ sites:
 - code: GES03
   name: GES 03 (sim)
   installed_kw: 966.0
+  lat: 38.5
+  lon: 27.3
   gateways:
   - code: GES03-GW1
     host: 127.0.0.1
@@ -135,6 +141,8 @@ sites:
 - code: GES04
   name: GES 04 (sim)
   installed_kw: 966.0
+  lat: 38.55
+  lon: 27.4
   gateways:
   - code: GES04-GW1
     host: 127.0.0.1
@@ -178,6 +186,8 @@ sites:
 - code: GES05
   name: GES 05 (sim)
   installed_kw: 966.0
+  lat: 38.6
+  lon: 27.5
   gateways:
   - code: GES05-GW1
     host: 127.0.0.1
@@ -221,6 +231,8 @@ sites:
 - code: GES06
   name: GES 06 (sim)
   installed_kw: 966.0
+  lat: 38.65
+  lon: 27.6
   gateways:
   - code: GES06-GW1
     host: 127.0.0.1
@@ -264,6 +276,8 @@ sites:
 - code: GES07
   name: GES 07 (sim)
   installed_kw: 966.0
+  lat: 38.7
+  lon: 27.7
   gateways:
   - code: GES07-GW1
     host: 127.0.0.1
@@ -307,6 +321,8 @@ sites:
 - code: GES08
   name: GES 08 (sim)
   installed_kw: 966.0
+  lat: 38.75
+  lon: 27.8
   gateways:
   - code: GES08-GW1
     host: 127.0.0.1
@@ -350,6 +366,8 @@ sites:
 - code: GES09
   name: GES 09 (sim)
   installed_kw: 966.0
+  lat: 38.8
+  lon: 27.9
   gateways:
   - code: GES09-GW1
     host: 127.0.0.1
@@ -393,6 +411,8 @@ sites:
 - code: GES10
   name: GES 10 (sim)
   installed_kw: 966.0
+  lat: 38.85
+  lon: 28.0
   gateways:
   - code: GES10-GW1
     host: 127.0.0.1

@@ -11,6 +11,8 @@ import random
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
+from sunowl.core import sun
+
 
 @dataclass(frozen=True)
 class Location:
@@ -19,16 +21,7 @@ class Location:
 
 
 def solar_elevation_deg(t: datetime, loc: Location) -> float:
-    t = t.astimezone(UTC)
-    n = t.timetuple().tm_yday
-    decl = math.radians(23.44) * math.sin(2 * math.pi * (284 + n) / 365)
-    b = 2 * math.pi * (n - 81) / 364
-    eot_min = 9.87 * math.sin(2 * b) - 7.53 * math.cos(b) - 1.5 * math.sin(b)
-    solar_min = t.hour * 60 + t.minute + t.second / 60 + loc.lon * 4 + eot_min
-    hour_angle = math.radians(solar_min / 4 - 180)
-    lat = math.radians(loc.lat)
-    s = math.sin(lat) * math.sin(decl) + math.cos(lat) * math.cos(decl) * math.cos(hour_angle)
-    return math.degrees(math.asin(max(-1.0, min(1.0, s))))
+    return sun.solar_elevation_deg(t, loc.lat, loc.lon)
 
 
 def clear_sky_ghi(elevation_deg: float) -> float:

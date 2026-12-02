@@ -286,6 +286,15 @@ enums:
     62: "Grid df/dt (W015)"
     63: "Den Switch Open (W016)"
     64: "Jbox Fail (W017)"
+alarms:
+  # Severity from the code suffix: (Wnnn) warning, (Ennn) and unnumbered faults critical.
+  point: alarm
+  normal: [0]
+  night: [1, 3, 5, 54, 55]  # sun low, input UV/UC, zero power: dawn/dusk/night
+  warning: [11, 13, 32, 33, 34, 35, 36, 46, 47, 52, 53, 62, 63, 64]
+  info: [50]  # remote off: our own command
+  state_point: state
+  fault_states: [9, 10, 13, 15]  # ground / OTH / self test / leak fault
 capabilities:
   set_active_power:
     params: {percent: {min: 0, max: 100}}

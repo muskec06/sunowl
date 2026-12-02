@@ -81,6 +81,8 @@ class Site(_Model):
     tz: str = "Europe/Istanbul"
     installed_kw: float = Field(gt=0)
     curtail_mode: CurtailMode = CurtailMode.DYNAMIC
+    lat: float | None = Field(default=None, ge=-90, le=90)  # for sun position (night suppression)
+    lon: float | None = Field(default=None, ge=-180, le=180)
     gateways: tuple[Gateway, ...] = ()
 
     @field_validator("tz")
@@ -122,10 +124,31 @@ class ControlPolicy(_Model):
     permanent_reminder_h: int = Field(default=24, ge=1, le=24 * 365)  # permanent limit without 'until' -> warning
 
 
+class AlarmPolicy(_Model):
+    """Alarm rules (Faz 5), times in seconds.
+
+    A condition must hold ``*_for_s`` to open and be gone ``clear_s`` to close.
+    """
+
+    underperf_pct: float = Field(default=85, gt=0, lt=100)  # device below this % of the site peer median
+    underperf_min_median_pct: float = Field(default=10, ge=0, le=100)  # of nominal; below = dawn/cloud, no check
+    underperf_for_s: float = Field(default=900, ge=0)
+    iso_min_mohm: float = Field(default=1.0, ge=0)
+    iso_for_s: float = Field(default=60, ge=0)
+    temp_max_c: float = Field(default=75, gt=0)
+    temp_for_s: float = Field(default=300, ge=0)
+    code_for_s: float = Field(default=0, ge=0)  # device alarm codes and fault states
+    comm_for_s: float = Field(default=0, ge=0)  # the collector already waits 3 failures (D-033)
+    clear_s: float = Field(default=120, ge=0)
+    merge_s: float = Field(default=600, ge=0)  # reopen instead of a new alarm when it returns within this
+    night_elevation_deg: float = Field(default=3, ge=-18, le=30)  # sun below this: only gateway alarms
+
+
 class Fleet(_Model):
     org: Org
     polling: Polling = Polling()
     control: ControlPolicy = ControlPolicy()
+    alarms: AlarmPolicy = AlarmPolicy()
     sites: tuple[Site, ...] = ()
 
     @model_validator(mode="after")

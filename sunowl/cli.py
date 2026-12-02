@@ -161,6 +161,12 @@ def collect(
             keepalive = KeepAlive(runner.sessions, fleet.org.id, runner.executor, gate=runner.gate)
             ktask = asyncio.create_task(keepalive.run())
         rtask = asyncio.create_task(runner.run()) if runner else None
+        from sunowl.alarms.service import AlarmService
+        from sunowl.db.engine import make_engine, session_factory
+
+        db_engine = make_engine(database_url(url)) if db else None
+        alarms = AlarmService(fleet, profiles, session_factory(db_engine) if db_engine else None)
+        await alarms.start()
         n = 0
         loop = asyncio.get_running_loop()
         next_report = loop.time() + report_every
@@ -170,6 +176,7 @@ def collect(
                 try:
                     reading = await asyncio.wait_for(col.readings.get(), timeout=1)
                     n += 1
+                    alarms.observe(reading)
                     if writer is not None:
                         wq.put_nowait(reading)
                 except TimeoutError:
@@ -181,6 +188,7 @@ def collect(
                         logging.getLogger("sunowl.health").warning(e.message)
                     if store is not None:
                         await store.save(monitor.snapshot, events, monitor.devices)
+                    await alarms.tick(events)
                 if loop.time() >= next_report:
                     next_report += report_every
                     for code, p in col.pollers.items():
@@ -203,6 +211,8 @@ def collect(
                         await task
             if runner is not None:
                 await runner.close()
+            if db_engine is not None:
+                await db_engine.dispose()
             await col.stop()
             if wtask is not None:
                 wtask.cancel()

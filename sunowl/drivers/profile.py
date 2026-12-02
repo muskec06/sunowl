@@ -208,6 +208,27 @@ class SimHints(_M):
     control: SimControl = SimControl()
 
 
+Severity = Literal["info", "warning", "critical"]
+
+
+class Alarms(_M):
+    """How the device reports its own alarms (Faz 5). Codes not listed default to ``default_severity``."""
+
+    point: str | None = None  # enum point with the current alarm code
+    normal: tuple[int, ...] = (0,)  # "no alarm"
+    night: tuple[int, ...] = ()  # expected when there is no sun (never raised)
+    default_severity: Severity = "critical"
+    warning: tuple[int, ...] = ()
+    info: tuple[int, ...] = ()
+    state_point: str | None = None  # operating state point
+    fault_states: tuple[int, ...] = ()  # states that are a fault on their own
+
+    def severity(self, code: int) -> Severity:
+        if code in self.info:
+            return "info"
+        return "warning" if code in self.warning else self.default_severity
+
+
 class Profile(_M):
     meta: Meta
     transport: Transport = Transport()
@@ -216,6 +237,7 @@ class Profile(_M):
     points: tuple[Point, ...] = ()
     enums: dict[str, dict[int, str]] = {}
     capabilities: dict[CapabilityName, Capability] = {}
+    alarms: Alarms = Alarms()
     sim: SimHints = SimHints()
 
     def fc_of(self, item: Block | Point | Identity) -> int:
@@ -252,6 +274,9 @@ class Profile(_M):
         errors: list[str] = []
         names = [p.name for p in self.points]
         errors += [f"tekrar eden nokta: {n}" for n in sorted({n for n in names if names.count(n) > 1})]
+        for ap in (self.alarms.point, self.alarms.state_point):
+            if ap is not None and ap not in names:
+                errors.append(f"alarms: bilinmeyen nokta {ap}")
         for p in self.points:
             if (msg := check_point_name(p.name, p.unit)) is not None:
                 errors.append(msg)
