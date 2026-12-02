@@ -20,3 +20,10 @@
 - Çalıştır: uv run python scripts/install_test.py --ca /root/.ccr/ca-bundle.crt --json evals/install_test.json (~2 dk, Docker gerekir; bu konteynerde önce `dockerd &`)
 - Karar: D-082 (Compose + Caddy otomatik TLS, sihirbaz, yükseltme)
 - Açık/sorun: imajlar sunucuda derleniyor (kayıt defteri/hazır imaj yok); temiz VM yerine konteyner içi Docker'da temiz kopya ile test edildi
+
+### 03a-yedekleme — tamam (5032e77)
+- Ne var: db/backup.py (`run_backup` pg_export_snapshot + manifest, `verify_backup` geçici DB, `to_prune`, `latest_manifest`), `sunowl backup run|verify|watch`, compose `backup` servisi, core/logs.py (`setup_logging`, JSON), imajda pg client 16 (PGDG)
+- Sonraki adımın kullanacağı: `latest_manifest(dir)` ve backups/last_verify.json (03b metrik/sağlık ekranı)
+- Çalıştır: uv run pytest -q tests/test_backup.py
+- Karar: D-083 (yedek, doğrulama, saklama, JSON log)
+- Açık/sorun: PITR yok; sunucu dışı kopya müşteride; docker build için bu konteynerde deploy/certs/build-ca.crt gerekir (gitignore)
