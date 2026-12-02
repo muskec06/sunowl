@@ -10,9 +10,3 @@ def test_help() -> None:
     assert result.exit_code == 0
     for cmd in ("sim", "collect", "api", "bench"):
         assert cmd in result.output
-
-
-def test_stub_commands_say_not_yet() -> None:
-    result = runner.invoke(app, ["api"])
-    assert result.exit_code == 1
-    assert "henüz yok" in result.output

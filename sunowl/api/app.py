@@ -1,0 +1,76 @@
+"""FastAPI application factory."""
+
+from __future__ import annotations
+
+import logging
+import time
+import uuid
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager
+
+from fastapi import Depends, FastAPI, Request, Response
+from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from sunowl import __version__
+from sunowl.api import errors
+from sunowl.api.deps import get_session
+from sunowl.api.settings import Settings, get_settings
+from sunowl.db.engine import make_engine, session_factory
+
+log = logging.getLogger("sunowl.api")
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or get_settings()
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        engine = make_engine(settings.database_url)
+        app.state.engine = engine
+        app.state.sessions = session_factory(engine)
+        app.state.settings = settings
+        try:
+            yield
+        finally:
+            await engine.dispose()
+
+    app = FastAPI(title="SunOwl API", version=__version__, lifespan=lifespan)
+    errors.install(app)
+    if settings.cors_origins:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=settings.cors_origins,
+            allow_credentials=True,
+            allow_methods=["*"],
+            allow_headers=["*"],
+        )
+
+    @app.middleware("http")
+    async def request_id(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:  # pyright: ignore[reportUnusedFunction]
+        rid = request.headers.get("x-request-id") or uuid.uuid4().hex[:16]
+        request.state.request_id = rid
+        t0 = time.perf_counter()
+        response = await call_next(request)
+        response.headers["x-request-id"] = rid
+        log.info(
+            "%s %s %s %.1fms rid=%s",
+            request.method,
+            request.url.path,
+            response.status_code,
+            (time.perf_counter() - t0) * 1000,
+            rid,
+        )
+        return response
+
+    @app.get("/version", tags=["system"])
+    async def version() -> dict[str, str]:  # pyright: ignore[reportUnusedFunction]
+        return {"version": __version__}
+
+    @app.get("/health", tags=["system"])
+    async def health(session: AsyncSession = Depends(get_session)) -> dict[str, str]:  # noqa: B008  # pyright: ignore[reportUnusedFunction]
+        await session.execute(text("SELECT 1"))
+        return {"status": "ok", "db": "ok"}
+
+    return app
