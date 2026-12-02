@@ -5,17 +5,17 @@ Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu bur
 docs/steps/<faz>/ dosya adlarından kurulur.
 
 **Sıradaki adım:** faz-2/01-api-iskelet
-**Rapor sayacı:** 2/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
-**Son rapor:** [2026-12-02-faz-1-ara](reports/2026-12-02-faz-1-ara.md)
-**Tamamlanan fazlar:** Faz 0 (6b028fe)
+**Rapor sayacı:** 0/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Son rapor:** [2026-12-02-faz-1-faz-sonu](reports/2026-12-02-faz-1-faz-sonu.md)
+**Tamamlanan fazlar:** Faz 0 (6b028fe), Faz 1 (8a5e60f)
 
 ## Fazlar
 
 | Faz | Ad | Adım | Durum |
 | --- | --- | --- | --- |
 | 0 | Temel | 8 | tamam |
-| 1 | Toplayıcı | 6 | aktif |
-| 2 | API | 5 | bekliyor |
+| 1 | Toplayıcı | 6 | tamam |
+| 2 | API | 5 | aktif |
 | 3 | Web arayüzü | 6 | bekliyor |
 | 4 | Güvenli kontrol | 6 | bekliyor |
 | 5 | Alarm ve bildirim | 4 | bekliyor |
@@ -25,16 +25,15 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | 9 | Ürünleşme | 6 | bekliyor |
 | 10 | Pilot (gerçek sahalar) | 5 | bekliyor |
 
-## Faz 1 — Toplayıcı
+## Faz 2 — API
 
 | Adım | Durum | Commit |
 | --- | --- | --- |
-| [01-gateway-worker](steps/faz-1/01-gateway-worker.md) | tamam | 01688d4 |
-| [02-okuma-planlayici](steps/faz-1/02-okuma-planlayici.md) | tamam | 8c14d89 |
-| [03-veritabani-sema](steps/faz-1/03-veritabani-sema.md) | tamam | 9a6ff3a |
-| [04-yazici](steps/faz-1/04-yazici.md) | tamam | 30e98ae |
-| [05-haberlesme-sagligi](steps/faz-1/05-haberlesme-sagligi.md) | tamam | df8d601 |
-| [06-faz1-kapisi](steps/faz-1/06-faz1-kapisi.md) | tamam | 8a5e60f |
+| [01-api-iskelet](steps/faz-2/01-api-iskelet.md) | bekliyor | |
+| [02-kimlik-rol](steps/faz-2/02-kimlik-rol.md) | bekliyor | |
+| [03-okuma-uclari](steps/faz-2/03-okuma-uclari.md) | bekliyor | |
+| [04-canli-akis](steps/faz-2/04-canli-akis.md) | bekliyor | |
+| [05-faz2-kapisi](steps/faz-2/05-faz2-kapisi.md) | bekliyor | |
 
 Durum değerleri: bekliyor · yarım · tamam · atlandı
 
@@ -42,7 +41,7 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı
 
 (henüz yok)
 
-## Son devir notları (en fazla 3; eskiler docs/history/faz-0.md'ye)
+## Son devir notları (en fazla 3; eskiler docs/history/<faz>.md'ye)
 
 ### faz-1/06-faz1-kapisi — tamam (8a5e60f)
 - Ne var: sunowl/bench.py (run_bench, average, compare), `sunowl bench [--start night --save-baseline]`, evals/faz1_gate.json, evals/bench_baseline.json
@@ -51,17 +50,3 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı
 - Çalıştır: uv run sunowl bench (temelle kıyaslar)
 - Karar: D-036
 
-### faz-1/05-haberlesme-sagligi — tamam (df8d601)
-- Ne var: sunowl/collector/health.py (HealthMonitor.check → CommEvent, GatewayHealth p50/p95/hata/tur/son OK, DeviceComm), db/health_store.py (HealthStore.save), db/status.py, migration 0003 gateway_health; `sunowl collect` artık grup: `collect --config ...` ve `collect status`
-- Sonraki adımın kullanacağı: gateway_health, device_status, events(kind='comm', code gateway_down|gateway_up|device_offline|device_online)
-- Çalıştır: uv run sunowl collect status --org demo
-- Karar: D-035 (cihaz durumunun tek kaynağı worker sağlığı)
-- Açık/sorun: olaylar DB yokken bellekte (10k sınır) tutulur, süreç durursa kaybolur
-
-### faz-1/04-yazici — tamam (30e98ae)
-- Ne var: sunowl/db/writer.py (MeasurementWriter.add/run/flush/close, WriterStats, NOTIFY 'live' {org, rows, devices}), `sunowl collect --db/--no-db --spool-dir`
-- Sonraki adımın kullanacağı: device_status (status/last_seen/consecutive_failures/last_values/static_info), writer.stats.db_up, worker.health
-- Çalıştır: uv run sunowl sim & uv run sunowl collect --config examples/fleet.example.yaml
-- Test: DB 1 sn (hızlı) ve 60 sn (slow) kapalıyken kayıp yok; uçtan uca 350 cihaz online
-- Karar: D-034
-- Açık/sorun: device_status offline mantığı yazıcıda basit (3 ardışık hata); asıl sağlık 05'te worker.health'ten

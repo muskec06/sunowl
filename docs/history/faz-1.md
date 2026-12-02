@@ -26,3 +26,38 @@
 - Çalıştır: uv run sunowl db upgrade && uv run sunowl config sync --config examples/fleet.example.yaml
 - Karar: D-032, D-033
 - Açık/sorun: TimescaleDB konteynerde yok → Timescale rollup testi atlandı (plain date_bin yolu test edildi); 0002 Timescale'li ortamda hiç çalıştırılmadı
+
+### faz-1/04-yazici — tamam (30e98ae)
+- Ne var: sunowl/db/writer.py (MeasurementWriter.add/run/flush/close, WriterStats, NOTIFY 'live' {org, rows, devices}), `sunowl collect --db/--no-db --spool-dir`
+- Sonraki adımın kullanacağı: device_status (status/last_seen/consecutive_failures/last_values/static_info), writer.stats.db_up, worker.health
+- Çalıştır: uv run sunowl sim & uv run sunowl collect --config examples/fleet.example.yaml
+- Test: DB 1 sn (hızlı) ve 60 sn (slow) kapalıyken kayıp yok; uçtan uca 350 cihaz online
+- Karar: D-034
+- Açık/sorun: device_status offline mantığı yazıcıda basit (3 ardışık hata); asıl sağlık 05'te worker.health'ten
+
+### faz-1/05-haberlesme-sagligi — tamam (df8d601)
+- Ne var: sunowl/collector/health.py (HealthMonitor.check → CommEvent, GatewayHealth p50/p95/hata/tur/son OK, DeviceComm), db/health_store.py (HealthStore.save), db/status.py, migration 0003 gateway_health; `sunowl collect` artık grup: `collect --config ...` ve `collect status`
+- Sonraki adımın kullanacağı: gateway_health, device_status, events(kind='comm', code gateway_down|gateway_up|device_offline|device_online)
+- Çalıştır: uv run sunowl collect status --org demo
+- Karar: D-035 (cihaz durumunun tek kaynağı worker sağlığı)
+- Açık/sorun: olaylar DB yokken bellekte (10k sınır) tutulur, süreç durursa kaybolur
+
+
+### faz-1/06-faz1-kapisi — tamam (8a5e60f)
+- Ne var: sunowl/bench.py (run_bench, average, compare), `sunowl bench [--start night --save-baseline]`, evals/faz1_gate.json, evals/bench_baseline.json
+- Sonuç: 10×35, speed 60, 24 sa sim gün: hızlı tur p50 4,47 / maks 4,53 sn (≤15), 61 260 satır, kayıp 0, günlük enerji maks hata %0,014 (≤%0,5)
+- Temel: p95 4,49 sn, hata 0, 40,9 satır/sn (2×120 sn)
+- Çalıştır: uv run sunowl bench (temelle kıyaslar)
+- Karar: D-036
+
+
+## Faz 1 — Toplayıcı
+
+| Adım | Durum | Commit |
+| --- | --- | --- |
+| [01-gateway-worker](steps/faz-1/01-gateway-worker.md) | tamam | 01688d4 |
+| [02-okuma-planlayici](steps/faz-1/02-okuma-planlayici.md) | tamam | 8c14d89 |
+| [03-veritabani-sema](steps/faz-1/03-veritabani-sema.md) | tamam | 9a6ff3a |
+| [04-yazici](steps/faz-1/04-yazici.md) | tamam | 30e98ae |
+| [05-haberlesme-sagligi](steps/faz-1/05-haberlesme-sagligi.md) | tamam | df8d601 |
+| [06-faz1-kapisi](steps/faz-1/06-faz1-kapisi.md) | tamam | 8a5e60f |
