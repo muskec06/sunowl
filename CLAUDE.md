@@ -113,5 +113,5 @@ Bağlam dolmak üzereyse veya çözülemeyen bir sorun varsa durmadan önce:
   İngilizce de), STATUS, devir notları, kararlar ve raporlar Türkçe.
 
 ## Mevcut faz
-Faz 9 — Ürünleşme (çok kiracılı, kurulum paketi, yedekleme/gözlem, lisans, edge seçeneği).
-Yalnız simülatör.
+Faz 10 — Pilot (gerçek sahalar). Gerçek cihaza okuma/yazma yalnız kullanıcının o oturumdaki açık onayıyla;
+onay yoksa adıma başlama, sor.

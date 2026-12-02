@@ -34,3 +34,17 @@
 - Çalıştır: uv run pytest -q tests/test_system.py
 - Karar: D-084 (nabız, metrikler, sağlık ekranı)
 - Açık/sorun: alarm kuralı/Alertmanager yok (harici izleme kapsam dışı); metrikler tek API örneğinden
+
+## Faz 9 tablosu (kapandı, f7c1159)
+
+| Adım | Durum | Commit |
+| --- | --- | --- |
+| [01a-org-yonetimi-izolasyon](../steps/faz-9/01a-org-yonetimi-izolasyon.md) | tamam | a44a22a |
+| [01b-totp-2fa](../steps/faz-9/01b-totp-2fa.md) | tamam | ac24d72 |
+| [02-kurulum-paketi](../steps/faz-9/02-kurulum-paketi.md) | tamam | 601b4f5 |
+| [03a-yedekleme](../steps/faz-9/03a-yedekleme.md) | tamam | 5032e77 |
+| [03b-gozlem](../steps/faz-9/03b-gozlem.md) | tamam | e7532c1 |
+| [04-lisans](../steps/faz-9/04-lisans.md) | tamam | f93921f |
+| [05-edge-secenegi](../steps/faz-9/05-edge-secenegi.md) | tamam | 978e394 |
+| [06-faz9-kapisi](../steps/faz-9/06-faz9-kapisi.md) | tamam | f7c1159 |
+| [faz-6/01b-epias-ptf](../steps/faz-6/01b-epias-ptf.md) | ertelendi (EPİAŞ hesabı) | |

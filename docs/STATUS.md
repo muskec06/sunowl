@@ -6,8 +6,8 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 
 **Sıradaki adım:** faz-10/01-salt-okuma-ges01
 **Rapor sayacı:** 0/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
-**Son rapor:** [2026-12-02-faz-9-ara](reports/2026-12-02-faz-9-ara.md)
-**Tamamlanan fazlar:** Faz 0 (6b028fe), Faz 1 (8a5e60f), Faz 2 (6cc03c2), Faz 3 (c7a1ae9), Faz 4 (c6d9ae9), Faz 5 (03e7e73), Faz 6 (f1cab3d), Faz 7 (250a39e), Faz 8 (e829502)
+**Son rapor:** [2026-12-02-faz-9-faz-sonu](reports/2026-12-02-faz-9-faz-sonu.md)
+**Tamamlanan fazlar:** Faz 0 (6b028fe), Faz 1 (8a5e60f), Faz 2 (6cc03c2), Faz 3 (c7a1ae9), Faz 4 (c6d9ae9), Faz 5 (03e7e73), Faz 6 (f1cab3d), Faz 7 (250a39e), Faz 8 (e829502), Faz 9 (f7c1159)
 
 ## Fazlar
 
@@ -22,21 +22,20 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | 6 | Kısıtlama otomasyonu | 6 | tamam (01b ertelendi) |
 | 7 | Analitik ve rapor | 7 | tamam |
 | 8 | Çok marka | 8 | tamam |
-| 9 | Ürünleşme | 8 | aktif |
-| 10 | Pilot (gerçek sahalar) | 5 | bekliyor |
+| 9 | Ürünleşme | 8 | tamam |
+| 10 | Pilot (gerçek sahalar) | 5 | aktif |
 
-## Faz 9 — Ürünleşme
+## Faz 10 — Pilot (gerçek sahalar)
+
+**Gerçek cihaz: her okuma/yazma adımı kullanıcının o oturumdaki açık onayıyla başlar (CLAUDE.md "Saha güvenliği").**
 
 | Adım | Durum | Commit |
 | --- | --- | --- |
-| [01a-org-yonetimi-izolasyon](steps/faz-9/01a-org-yonetimi-izolasyon.md) | tamam | a44a22a |
-| [01b-totp-2fa](steps/faz-9/01b-totp-2fa.md) | tamam | ac24d72 |
-| [02-kurulum-paketi](steps/faz-9/02-kurulum-paketi.md) | tamam | 601b4f5 |
-| [03a-yedekleme](steps/faz-9/03a-yedekleme.md) | tamam | 5032e77 |
-| [03b-gozlem](steps/faz-9/03b-gozlem.md) | tamam | e7532c1 |
-| [04-lisans](steps/faz-9/04-lisans.md) | tamam | f93921f |
-| [05-edge-secenegi](steps/faz-9/05-edge-secenegi.md) | tamam | 978e394 |
-| [06-faz9-kapisi](steps/faz-9/06-faz9-kapisi.md) | tamam | f7c1159 |
+| [01-salt-okuma-ges01](steps/faz-10/01-salt-okuma-ges01.md) | bekliyor | |
+| [02-tum-sahalar-okuma](steps/faz-10/02-tum-sahalar-okuma.md) | bekliyor | |
+| [03-tek-inverter-kontrol](steps/faz-10/03-tek-inverter-kontrol.md) | bekliyor | |
+| [04-saha-kontrol](steps/faz-10/04-saha-kontrol.md) | bekliyor | |
+| [05-otomatik-plan](steps/faz-10/05-otomatik-plan.md) | bekliyor | |
 | [faz-6/01b-epias-ptf](steps/faz-6/01b-epias-ptf.md) | ertelendi (EPİAŞ hesabı) | |
 
 Durum değerleri: bekliyor · yarım · tamam · atlandı · ertelendi
