@@ -20,3 +20,35 @@
 - Çalıştır: sim (--control-port ile underperform enjekte) + collect + api + pnpm dev → /sites/1
 - Karar: D-044
 - Açık/sorun: sim bulut gölgesi string bazlı olduğundan bulutlu anda çok sapan çıkabiliyor (liste 8 ile sınırlı)
+
+### faz-3/04-inverter-ekrani — tamam (1419c75)
+- Ne var: API /devices/{id}/setpoint (SetpointOut), /profiles/{ad}/enums; web src/device (InverterPage, points: unitOf/formatPoint/dcInputs/stringInputs, hooks useDevice/useSetpoint/useDeviceEvents/useProfileEnums)
+- Sonraki adımın kullanacağı: `formatPoint(name, value, fmt, enums)`, `/devices/{id}/series` (henüz grafik yok → 05), `<EChart>`
+- Çalıştır: sim + collect + api + pnpm dev → /devices/<id>
+- Karar: D-045
+- Açık/sorun: ABB profilinde normalize active_power_limit_pct yok → "Gerçekleşen" şimdilik "—" (Faz 4)
+
+### faz-3/05-grafikler — tamam (1a6a353)
+- Ne var: web src/history (ChartsPage + parseSearch, csv.toCsv/downloadText, types), components/time (zonedMidnight, rangeFor, shiftDate, localDate), /charts rotası (validateSearch), menüde "Grafikler", inverter ekranında grafik bağlantısı
+- Sonraki adımın kullanacağı: duman akışı giriş → / → /sites/1 → /devices/<id> → /charts?site=1&devices=<id>
+- Çalıştır: sim + collect + api + pnpm dev → /charts
+- Karar: D-046
+
+### faz-3/06-faz3-kapisi — tamam (c7a1ae9)
+- Ne var: scripts/gate_faz3.py (süreçleri başlatır, duman + Lighthouse), apps/web/e2e/smoke.cjs, evals/faz3_gate.json, docs/screens/01–07*.png; router'da tembel yüklenen Site/Inverter/Charts sayfaları
+- Sonuç: duman testi 6/6 adım hatasız; FCP giriş 88 ms, filo 52 ms; Lighthouse mobil 93 (FCP 1,52 sn), masaüstü 100
+- Sonraki adımın kullanacağı: komut uçları için /devices/{id}/setpoint (hedef=commands), InverterPage setpoint paneli
+- Çalıştır: uv run python scripts/gate_faz3.py --json evals/faz3_gate.json
+- Karar: D-047
+
+
+## Faz 3 — Web arayüzü
+
+| Adım | Durum | Commit |
+| --- | --- | --- |
+| [01-web-iskelet](../steps/faz-3/01-web-iskelet.md) | tamam | 5907f8b |
+| [02-filo-genel-bakis](../steps/faz-3/02-filo-genel-bakis.md) | tamam | d7b2710 |
+| [03-saha-ekrani](../steps/faz-3/03-saha-ekrani.md) | tamam | bac568e |
+| [04-inverter-ekrani](../steps/faz-3/04-inverter-ekrani.md) | tamam | 1419c75 |
+| [05-grafikler](../steps/faz-3/05-grafikler.md) | tamam | 1a6a353 |
+| [06-faz3-kapisi](../steps/faz-3/06-faz3-kapisi.md) | tamam | c7a1ae9 |

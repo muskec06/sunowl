@@ -113,4 +113,4 @@ Bağlam dolmak üzereyse veya çözülemeyen bir sorun varsa durmadan önce:
   İngilizce de), STATUS, devir notları, kararlar ve raporlar Türkçe.
 
 ## Mevcut faz
-Faz 3 — Web arayüzü (React iskeleti, filo genel bakış, saha ve inverter ekranları, grafikler).
+Faz 4 — Güvenli kontrol (komut modeli, yürütücü, keepalive, kontrol API/UI, audit). Yalnız simülatör.
