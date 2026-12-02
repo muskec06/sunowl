@@ -4,8 +4,8 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-3/04-inverter-ekrani
-**Rapor sayacı:** 3/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Sıradaki adım:** faz-3/05-grafikler
+**Rapor sayacı:** 0/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** [2026-12-02-faz-3-ara](reports/2026-12-02-faz-3-ara.md)
 **Tamamlanan fazlar:** Faz 0 (6b028fe), Faz 1 (8a5e60f), Faz 2 (6cc03c2)
 
@@ -32,7 +32,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | [01-web-iskelet](steps/faz-3/01-web-iskelet.md) | tamam | 5907f8b |
 | [02-filo-genel-bakis](steps/faz-3/02-filo-genel-bakis.md) | tamam | d7b2710 |
 | [03-saha-ekrani](steps/faz-3/03-saha-ekrani.md) | tamam | bac568e |
-| [04-inverter-ekrani](steps/faz-3/04-inverter-ekrani.md) | bekliyor | |
+| [04-inverter-ekrani](steps/faz-3/04-inverter-ekrani.md) | tamam | 1419c75 |
 | [05-grafikler](steps/faz-3/05-grafikler.md) | bekliyor | |
 | [06-faz3-kapisi](steps/faz-3/06-faz3-kapisi.md) | bekliyor | |
 
@@ -43,6 +43,13 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı
 (henüz yok)
 
 ## Son devir notları (en fazla 3; eskiler docs/history/<faz>.md'ye)
+
+### faz-3/04-inverter-ekrani — tamam (1419c75)
+- Ne var: API /devices/{id}/setpoint (SetpointOut), /profiles/{ad}/enums; web src/device (InverterPage, points: unitOf/formatPoint/dcInputs/stringInputs, hooks useDevice/useSetpoint/useDeviceEvents/useProfileEnums)
+- Sonraki adımın kullanacağı: `formatPoint(name, value, fmt, enums)`, `/devices/{id}/series` (henüz grafik yok → 05), `<EChart>`
+- Çalıştır: sim + collect + api + pnpm dev → /devices/<id>
+- Karar: D-045
+- Açık/sorun: ABB profilinde normalize active_power_limit_pct yok → "Gerçekleşen" şimdilik "—" (Faz 4)
 
 ### faz-3/03-saha-ekrani — tamam (bac568e)
 - Ne var: API /sites/{id}/gateways (GatewayHealthOut), /sites/{id}/power (SitePowerOut); web src/site (SitePage, Heatmap, heatmap.buildHeatmap/median/pctColor, GatewayPanel, PowerChart, hooks), charts/EChart.tsx (tree-shaken echarts), components/time.startOfDay (DST güvenli)
@@ -57,10 +64,3 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı
 - Çalıştır: sim + collect + api + `cd apps/web && pnpm dev` (10×35 sim ile canlı doğrulandı)
 - Karar: D-043
 - Açık/sorun: kısıtlama rozeti ve harita yok (kısıtlama verisi Faz 4/6'da, sahalarda koordinat yok)
-
-### faz-3/01-web-iskelet — tamam (5907f8b)
-- Ne var: apps/web (Vite+React+TS); src/api/client.ts (api<T>, ApiError, /api öneki, 401→refresh), auth/useAuth.ts (useMe/useLogin/useLogout), app/router.tsx (makeRouter), app/AppShell.tsx (menü, tema, dil, çıkış), components (KpiCard, StatusBadge, DataTable, format.formatSi/formatTime, theme), i18n tr/en
-- Sonraki adımın kullanacağı: `api<T>("/sites")`, `<KpiCard>`, `<StatusBadge status>`, `<DataTable columns rows rowKey>`; yer tutucu rotalar router.tsx'te değiştirilecek
-- Çalıştır: cd apps/web && pnpm dev (yanında uv run sunowl api)
-- Karar: D-041 (/api öneki), D-042 (web yığını, tokenlar)
-- Açık/sorun: girişten sonra hedef sayfaya dönüş (redirect) yok; ECharts kurulu, kullanım 05'te
