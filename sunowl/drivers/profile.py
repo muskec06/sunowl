@@ -212,6 +212,9 @@ class SimControl(_M):
     revert_s: int | None = None
     connect: int | None = None  # 0 = disconnected (remote off), 1 = connected
     limit_scale: float = 1.0  # limit register unit in percent (e.g. 0.1 for a 0.1 % register)
+    limit_enable_value: int = 1  # value of limit_enable that turns the limit on (anything else: off)
+    connect_on: int = 1
+    connect_off: int = 0
 
 
 class SimHints(_M):

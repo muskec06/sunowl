@@ -283,16 +283,16 @@ class SimInverter:
     def _on_write(self, plc: int, v: int, now: datetime) -> None:
         c = self.profile.sim.control
         if c.limit_pct is not None and plc in (c.limit_pct, c.limit_enable, c.revert_s):
-            if self._reg(c.limit_enable, 1) == 1:
+            if self._reg(c.limit_enable, c.limit_enable_value) == c.limit_enable_value:
                 pct = _i16(self._reg(c.limit_pct)) * c.limit_scale * 10.0 ** _i16(self._reg(c.limit_sf, 0))
                 self.cmd_mode = "dynamic" if self._reg(c.revert_s, 0) > 0 else "permanent"
                 self.cmd_pct, self.cmd_t = max(0.0, min(100.0, pct)), now
             else:
                 self.cmd_mode, self.cmd_pct = "none", 100.0
         elif c.connect is not None and plc == c.connect:
-            if v == 0:
+            if v == c.connect_off:
                 self.condition = "remote_off"
-            elif self.condition == "remote_off":
+            elif v == c.connect_on and self.condition == "remote_off":
                 self.condition = "fault" if self.alarm_code is not None else "running"
         elif plc == c.mode:
             if v == 1:

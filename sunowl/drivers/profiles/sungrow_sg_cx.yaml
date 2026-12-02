@@ -1,0 +1,175 @@
+# Sungrow SG string inverters (SG33CX..SG125CX / SG110CX), "Communication Protocol of PV Grid-Connected String
+# Inverters". Addresses as in the document (1-based); protocol address = address - 1. Input registers FC04,
+# holding FC03; 32-bit values low word first. Summary and connection notes: docs/vendors/sungrow.md.
+# Offsets from the public protocol document; verify in the pilot (Faz 10).
+meta:
+  id: sungrow_sg_cx
+  vendor: Sungrow
+  models: [SG110CX, SG125CX, SG50CX]
+  description: Sungrow SG CX three-phase string inverter (WiNet-S / Logger1000 Modbus TCP, RS-485)
+  doc: docs/vendors/sungrow.md
+transport:
+  address_base: 1
+  default_fc: 4
+  default_word_order: CDAB
+blocks:
+  - {name: info, start: 4990, count: 13, group: static}
+  - {name: run, start: 5003, count: 43, group: fast}
+  - {name: iso, start: 5071, count: 1, group: slow}
+  - {name: mppt_ext, start: 5115, count: 12, group: slow}
+  - {name: strings, start: 7013, count: 18, group: slow}
+  - {name: control, fc: 3, start: 5006, count: 3, group: slow}
+points:
+  - {name: serial_number, address: 4990, type: ascii, count: 10}
+  - {name: x_device_type, address: 5000}
+  - {name: x_rated_w, address: 5001, scale: 100, unit: W}  # 0.1 kW
+  - {name: x_output_type, address: 5002}
+  - {name: energy_day_wh, address: 5003, scale: 100, unit: Wh}  # 0.1 kWh
+  - {name: energy_total_wh, address: 5004, type: u32, scale: 1000, unit: Wh}  # kWh
+  - {name: x_running_time_h, address: 5006, type: u32, unit: h}
+  - {name: temp_inverter_c, address: 5008, type: i16, scale: 0.1, unit: °C}
+  - {name: x_apparent_power_va, address: 5009, type: u32, unit: VA}
+  - {name: dc1_voltage_v, address: 5011, scale: 0.1, unit: V}
+  - {name: dc1_current_a, address: 5012, scale: 0.1, unit: A}
+  - {name: dc2_voltage_v, address: 5013, scale: 0.1, unit: V}
+  - {name: dc2_current_a, address: 5014, scale: 0.1, unit: A}
+  - {name: dc3_voltage_v, address: 5015, scale: 0.1, unit: V}
+  - {name: dc3_current_a, address: 5016, scale: 0.1, unit: A}
+  - {name: dc_power_w, address: 5017, type: u32, unit: W}
+  - {name: ac_voltage_v, address: 5019, scale: 0.1, unit: V}  # phase A (A-B line voltage on 3P3L)
+  - {name: x_ac_voltage_l2_v, address: 5020, scale: 0.1, unit: V}
+  - {name: x_ac_voltage_l3_v, address: 5021, scale: 0.1, unit: V}
+  - {name: ac_current_a, address: 5022, scale: 0.1, unit: A}
+  - {name: x_ac_current_l2_a, address: 5023, scale: 0.1, unit: A}
+  - {name: x_ac_current_l3_a, address: 5024, scale: 0.1, unit: A}
+  - {name: ac_power_w, address: 5031, type: u32, unit: W}
+  - {name: ac_reactive_power_var, address: 5033, type: i32, unit: var}
+  - {name: cos_phi, address: 5035, type: i16, scale: 0.001}
+  - {name: frequency_hz, address: 5036, scale: 0.1, unit: Hz}
+  - {name: state, address: 5038, enum: work_state}
+  - {name: alarm, address: 5045, enum: fault_code}
+  - {name: iso_resistance_mohm, address: 5071, scale: 0.001, unit: MOhm}  # kOhm
+  - {name: dc4_voltage_v, address: 5115, scale: 0.1, unit: V}
+  - {name: dc4_current_a, address: 5116, scale: 0.1, unit: A}
+  - {name: dc5_voltage_v, address: 5117, scale: 0.1, unit: V}
+  - {name: dc5_current_a, address: 5118, scale: 0.1, unit: A}
+  - {name: dc6_voltage_v, address: 5119, scale: 0.1, unit: V}
+  - {name: dc6_current_a, address: 5120, scale: 0.1, unit: A}
+  - {name: dc7_voltage_v, address: 5121, scale: 0.1, unit: V}
+  - {name: dc7_current_a, address: 5122, scale: 0.1, unit: A}
+  - {name: dc8_voltage_v, address: 5123, scale: 0.1, unit: V}
+  - {name: dc8_current_a, address: 5124, scale: 0.1, unit: A}
+  - {name: dc9_voltage_v, address: 5125, scale: 0.1, unit: V}
+  - {name: dc9_current_a, address: 5126, scale: 0.1, unit: A}
+  - {name: string1_current_a, address: 7013, scale: 0.01, unit: A}
+  - {name: string2_current_a, address: 7014, scale: 0.01, unit: A}
+  - {name: string3_current_a, address: 7015, scale: 0.01, unit: A}
+  - {name: string4_current_a, address: 7016, scale: 0.01, unit: A}
+  - {name: string5_current_a, address: 7017, scale: 0.01, unit: A}
+  - {name: string6_current_a, address: 7018, scale: 0.01, unit: A}
+  - {name: string7_current_a, address: 7019, scale: 0.01, unit: A}
+  - {name: string8_current_a, address: 7020, scale: 0.01, unit: A}
+  - {name: string9_current_a, address: 7021, scale: 0.01, unit: A}
+  - {name: string10_current_a, address: 7022, scale: 0.01, unit: A}
+  - {name: string11_current_a, address: 7023, scale: 0.01, unit: A}
+  - {name: string12_current_a, address: 7024, scale: 0.01, unit: A}
+  - {name: string13_current_a, address: 7025, scale: 0.01, unit: A}
+  - {name: string14_current_a, address: 7026, scale: 0.01, unit: A}
+  - {name: string15_current_a, address: 7027, scale: 0.01, unit: A}
+  - {name: string16_current_a, address: 7028, scale: 0.01, unit: A}
+  - {name: string17_current_a, address: 7029, scale: 0.01, unit: A}
+  - {name: string18_current_a, address: 7030, scale: 0.01, unit: A}
+  - {name: x_start_stop, address: 5006, fc: 3}
+  - {name: x_limit_switch, address: 5007, fc: 3}
+  - {name: active_power_limit_pct, address: 5008, fc: 3, scale: 0.1, unit: "%"}
+enums:
+  work_state:
+    0: Çalışıyor
+    4608: İlk bekleme
+    4864: Tuşla durduruldu
+    5120: Bekleme
+    5376: Acil durdurma
+    5632: Başlatılıyor
+    9472: İletişim arızası
+    21760: Arıza
+    32768: Durduruldu
+    33024: Düşümlü çalışıyor
+    33280: Planlamalı çalışıyor
+    37120: Alarmla çalışıyor
+  fault_code:
+    0: Arıza yok
+    2: Şebeke aşırı gerilim
+    3: Şebeke geçici aşırı gerilim
+    4: Şebeke düşük gerilim
+    5: Şebeke çok düşük gerilim
+    7: AC ani aşırı akım
+    8: Şebeke aşırı frekans
+    9: Şebeke düşük frekans
+    10: Şebeke kesintisi
+    11: Cihaz anormal
+    12: Aşırı kaçak akım
+    13: Şebeke anormal
+    14: 10 dakikalık şebeke aşırı gerilimi
+    15: Şebeke aşırı gerilim
+    16: Çıkış aşırı yük
+    17: Şebeke gerilim dengesizliği
+    28: PV ters bağlı
+    37: Ortam sıcaklığı çok yüksek
+    39: Düşük izolasyon direnci
+    43: Ortam sıcaklığı çok düşük
+    70: Fan alarmı
+    106: Topraklama kablosu arızası
+    548: String akımı anormal
+capabilities:
+  set_active_power:
+    # 5007 = 0xAA enables the limit in 5008 (0.1 %); no inverter-side revert timer (D-074 applies, D-075).
+    params: {percent: {min: 0, max: 100}}
+    variants:
+      - steps: [{address: 5007, value: 170}, {address: 5008, value: "$percent*10"}]
+        readback: [{address: 5007, expect: 170}, {address: 5008, expect: "$percent*10", tolerance: 1}]
+  reset_active_power:
+    variants:
+      - steps: [{address: 5007, value: 85}]
+        readback: [{address: 5007, expect: 85}]
+  remote_on_off:
+    params: {state: {values: {"on": 207, "off": 206}}}
+    variants:
+      - steps: [{address: 5006, value: $state}]
+        readback: [{address: 5006, expect: $state}]
+alarms:
+  point: alarm
+  normal: [0]
+  default_severity: critical
+  warning: [70, 548]
+  state_point: state
+  fault_states: [21760]
+strings:
+  currents:
+    "1A": string1_current_a
+    "1B": string2_current_a
+    "2A": string3_current_a
+    "2B": string4_current_a
+    "3A": string5_current_a
+    "3B": string6_current_a
+    "4A": string7_current_a
+    "4B": string8_current_a
+    "5A": string9_current_a
+    "5B": string10_current_a
+    "6A": string11_current_a
+    "6B": string12_current_a
+    "7A": string13_current_a
+    "7B": string14_current_a
+    "8A": string15_current_a
+    "8B": string16_current_a
+    "9A": string17_current_a
+    "9B": string18_current_a
+sim:
+  states:
+    running: {state: 0, alarm: 0}
+    idle: {state: 5120, alarm: 0}
+    remote_off: {state: 32768, alarm: 0}
+    fault: {state: 21760}
+  holding_defaults: {5006: 207, 5007: 85, 5008: 1000}
+  control: {limit_pct: 5008, limit_scale: 0.1, limit_enable: 5007, limit_enable_value: 170, connect: 5006,
+            connect_on: 207, connect_off: 206}
+  strings_always: true
