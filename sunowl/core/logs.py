@@ -55,3 +55,23 @@ def setup_logging(level: int = logging.INFO, process: str = "", fmt: str | None 
         root.removeHandler(h)
     root.addHandler(handler)
     root.setLevel(level)
+
+
+def unavailable(e: BaseException) -> bool:
+    """True if ``e`` (or what caused it) is a network/connection failure, e.g. the central DB is unreachable."""
+    seen: set[int] = set()
+    cur: BaseException | None = e
+    while cur is not None and id(cur) not in seen:
+        if isinstance(cur, (OSError, TimeoutError)):
+            return True
+        seen.add(id(cur))
+        cur = cur.__cause__ or cur.__context__
+    return False
+
+
+def log_loop_error(log: logging.Logger, what: str, e: BaseException) -> None:
+    """One line while the DB is unreachable (an edge site may be offline for hours), full traceback otherwise."""
+    if unavailable(e):
+        log.warning("%s: database unavailable (%s: %s)", what, type(e).__name__, e)
+    else:
+        log.exception(what)

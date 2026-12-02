@@ -12,6 +12,7 @@ from sunowl.alarms.engine import AlarmEngine, Change
 from sunowl.alarms.store import AlarmStore
 from sunowl.collector.health import CommEvent
 from sunowl.collector.poller import Reading
+from sunowl.core.logs import log_loop_error
 from sunowl.core.models import Fleet
 from sunowl.drivers.profile import Profile
 
@@ -33,8 +34,8 @@ class AlarmService:
         try:
             async with self.sessions() as s:
                 self.engine.restore(await self.store.load_active(s))
-        except Exception:
-            log.exception("alarm restore")
+        except Exception as e:
+            log_loop_error(log, "alarm restore", e)
 
     def observe(self, reading: Reading) -> None:
         self.engine.observe(reading)

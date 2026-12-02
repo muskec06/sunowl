@@ -21,6 +21,7 @@ from sunowl.control.commands import CommandType, Status
 from sunowl.control.executor import DeviceRef, DeviceResult, Executor
 from sunowl.control.keepalive import ControlGate, record
 from sunowl.control.service import advance, expire_due
+from sunowl.core.logs import log_loop_error
 from sunowl.db.engine import make_engine, session_factory
 from sunowl.db.license import READONLY_MSG, is_release, license_status
 from sunowl.db.notify import Listener
@@ -109,8 +110,8 @@ class CommandRunner:
                 await self.dispatch_pending()
             except asyncio.CancelledError:
                 raise
-            except Exception:
-                log.exception("command runner")
+            except Exception as e:
+                log_loop_error(log, "command runner", e)
             with contextlib.suppress(TimeoutError):
                 await asyncio.wait_for(self._wake.wait(), self.poll_s)
             self._wake.clear()

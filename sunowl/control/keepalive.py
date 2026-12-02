@@ -26,6 +26,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sunowl.control.commands import CommandType
 from sunowl.control.executor import DeviceRef, DeviceResult, Executor
 from sunowl.control.service import load_policy
+from sunowl.core.logs import log_loop_error
 from sunowl.db.schema import (
     AuditRow,
     CommandRow,
@@ -160,8 +161,8 @@ class KeepAlive:
                 await self.tick()
             except asyncio.CancelledError:
                 raise
-            except Exception:
-                log.exception("keepalive")
+            except Exception as e:
+                log_loop_error(log, "keepalive", e)
             await asyncio.sleep(self.tick_s)
 
     async def tick(self) -> TickResult:

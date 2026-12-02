@@ -82,6 +82,7 @@ class MeasurementWriter:
         mem_limit_rows: int = 100_000,
         spool_dir: Path | None = None,
         retry_max_s: float = 30.0,
+        spool_every_s: float = 10.0,
     ) -> None:
         self.dsn = plain_dsn(url)
         self.org_id = org_id
@@ -90,6 +91,8 @@ class MeasurementWriter:
         self.mem_limit_rows = mem_limit_rows
         self.spool_dir = spool_dir
         self.retry_max_s = retry_max_s
+        self.spool_every_s = spool_every_s
+        self._last_spill = 0.0
         self.stats = WriterStats()
         self._buf: deque[Row] = deque()
         self._inflight: list[Row] = []
@@ -158,6 +161,7 @@ class MeasurementWriter:
         if not self.buffered():
             return True
         if loop.time() < self._next_try:
+            self._spill_while_down(loop.time())
             return False
         try:
             conn = await self._connection()
@@ -184,6 +188,7 @@ class MeasurementWriter:
                 "writer: db unavailable (%s); %d rows buffered, retry in %.1fs", e, self.buffered(), self._retry_s
             )
             self._retry_s = min(self._retry_s * 2, self.retry_max_s)
+            self._spill_while_down(loop.time())
             return False
         self._retry_s = self.flush_interval_s
         return True
@@ -205,7 +210,7 @@ class MeasurementWriter:
 
     async def _connection(self) -> asyncpg.Connection:
         if self._conn is None or self._conn.is_closed():
-            conn: asyncpg.Connection = await asyncpg.connect(self.dsn, timeout=5)  # pyright: ignore[reportAssignmentType]
+            conn: asyncpg.Connection = await asyncpg.connect(self.dsn, timeout=5, command_timeout=60)  # pyright: ignore[reportAssignmentType]
             self._conn = conn
             await self._load_devices(conn)
             self.stats.db_up = True
@@ -283,6 +288,13 @@ class MeasurementWriter:
         self.stats.status_updates += len(status)
 
     # ---- disk spool --------------------------------------------------------
+    def _spill_while_down(self, now: float) -> None:
+        """During an outage keep at most ~spool_every_s of readings only in memory: a crash or power cut of an
+        edge PC then loses seconds, not the whole buffer (D-086)."""
+        if self.spool_dir is not None and self._buf and now - self._last_spill >= self.spool_every_s:
+            self._last_spill = now
+            self._spill(all_rows=True)
+
     def _spool_files(self) -> list[Path]:
         if self.spool_dir is None or not self.spool_dir.exists():
             return []

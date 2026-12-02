@@ -99,6 +99,10 @@ docker compose --project-directory deploy run --rm -T migrate license status
 - Satıcı tarafı (yalnız satıcı): `sunowl license keygen --out <repo dışı dosya>` (genel anahtar satırı
   `sunowl/core/license_keys.txt`'e eklenir), `sunowl license issue --key ... --licensee ... --max-mwp ... --expires YYYY-AA-GG`.
 
+## Edge (saha PC'si)
+
+İnterneti zayıf sahalar için toplayıcı sahada çalışabilir: bkz. [edge.md](edge.md).
+
 ## Yükseltme
 ```bash
 git pull && bash scripts/upgrade.sh

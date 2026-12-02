@@ -156,10 +156,15 @@ def collect(
     _heartbeat(url, "collector", fleet.org.id, db)
 
     async def run() -> None:
+        import signal
+
         from sunowl.db.engine import database_url
         from sunowl.db.health_store import HealthStore
         from sunowl.db.writer import MeasurementWriter
 
+        main = asyncio.current_task()
+        assert main is not None
+        asyncio.get_running_loop().add_signal_handler(signal.SIGTERM, main.cancel)  # docker stop: spool, then exit
         profiles = load_profiles()
         col = Collector(fleet, profiles)
         col.start()
@@ -243,7 +248,7 @@ def collect(
             if store is not None:
                 await store.close()
 
-    with contextlib.suppress(KeyboardInterrupt):
+    with contextlib.suppress(KeyboardInterrupt, asyncio.CancelledError):
         asyncio.run(run())
 
 
