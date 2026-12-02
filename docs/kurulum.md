@@ -71,6 +71,13 @@ docker compose --project-directory deploy run --rm migrate backup run
 ```bash
 docker compose --project-directory deploy run --rm migrate backup verify
 ```
+Felaket kurtarma (canlı veritabanını bir yedekle değiştirir; mevcut veritabanı `sunowl_before_<zaman>` adıyla
+saklanır, servisler durdurulup yeniden başlatılır):
+```bash
+scripts/restore.sh backups/sunowl-YYYYmmdd-HHMMSS.dump
+```
+Yedek önce geçici bir veritabanına açılıp manifestle karşılaştırılır; uyuşmazsa canlı veritabanına dokunulmaz.
+
 Loglar JSON satırıdır (`SUNOWL_LOG_FORMAT=json`): `docker compose --project-directory deploy logs collector | jq .`
 
 ## Gözlem

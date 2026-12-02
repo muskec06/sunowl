@@ -922,6 +922,30 @@ def backup_verify(
         raise typer.Exit(code=1)
 
 
+@backup_app.command("restore")
+def backup_restore(
+    file: Path = typer.Argument(..., help="Dump file to restore (its .json manifest must be next to it)"),
+    yes: bool = typer.Option(False, "--yes", help="Confirm: replaces the live database"),
+    url: str | None = typer.Option(None, help="DB URL override (the database to replace)"),
+) -> None:
+    """Disaster recovery: restore a backup as the live database (old one kept). Use scripts/restore.sh."""
+    import asyncio
+
+    from sunowl.db.backup import BackupError, restore_backup
+    from sunowl.db.engine import database_url
+
+    if not yes:
+        typer.echo("hata: canlı veritabanını değiştirir; servisleri durdurup --yes ile çalıştırın", err=True)
+        raise typer.Exit(code=2)
+    try:
+        r = asyncio.run(restore_backup(database_url(url), file))
+    except BackupError as e:
+        typer.echo(f"hata: {e}", err=True)
+        raise typer.Exit(code=1) from None
+    typer.echo(f"{r.file} geri yüklendi ({r.seconds} s, {sum(r.restored_counts.values())} satır)")
+    typer.echo(f"önceki veritabanı saklandı: {r.previous} (gerekmezse: DROP DATABASE {r.previous})")
+
+
 @backup_app.command("watch")
 def backup_watch(
     at: str = typer.Option("02:30", help="Local time (Europe/Istanbul) of the nightly backup"),

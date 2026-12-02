@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Install test on a clean copy (Faz 9/02): the repository's tracked files only (no data/, no .env, no venv),
 installed with scripts/install.sh --demo into Docker, then checked over HTTPS through Caddy, upgraded with
-scripts/upgrade.sh, re-installed (idempotent) and torn down. Simulator only.
+scripts/upgrade.sh, restored from the newest backup (scripts/restore.sh), re-installed (idempotent) and
+torn down. Simulator only.
 
 Needs Docker with network access to pull postgres/python/node/caddy images. Takes a few minutes (image builds).
 Usage: uv run python scripts/install_test.py [--json evals/install_test.json] [--keep]
@@ -163,6 +164,15 @@ def main() -> None:
             res["after_upgrade"] = asyncio.run(probe())
             rc, s = run([*dc, "run", "--rm", "-T", "migrate", "backup", "run"], app, env, log)
             res["backup_verify"] = {"rc": rc, "seconds": s, "files": len(list((app / "backups").glob("sunowl-*.dump")))}
+            # disaster recovery: a change after the newest backup is gone after the restore, the stack is back
+            run([*dc, "run", "--rm", "-T", "migrate", "org", "add", "afterbackup"], app, env, log)
+            newest = sorted((app / "backups").glob("sunowl-*.dump"))[-1]
+            rc, s = run(["bash", "scripts/restore.sh", f"backups/{newest.name}", "--yes"], app, env, log)
+            orgs = subprocess.run(
+                [*dc, "run", "--rm", "-T", "migrate", "org", "list"], cwd=app, env=env, capture_output=True, text=True
+            ).stdout
+            res["restore"] = {"rc": rc, "seconds": s, "change_rolled_back": "afterbackup" not in orgs}
+            res["after_restore"] = asyncio.run(probe())
             rc, s = run(["bash", "scripts/install.sh", "--demo", "--yes"], app, env, log)
             res["reinstall"] = {"rc": rc, "seconds": s}
             out = subprocess.run(
@@ -188,6 +198,9 @@ def main() -> None:
         and https_ok(res.get("after_upgrade", {}))
         and res.get("reinstall", {}).get("rc") == 0
         and res.get("backup_verify", {}).get("rc") == 0
+        and res.get("restore", {}).get("rc") == 0
+        and res.get("restore", {}).get("change_rolled_back") is True
+        and https_ok(res.get("after_restore", {}))
         and " 1/∞ " in users_line  # still exactly one admin after the re-run
         and res.get("env_mode") == "0o600"
     )

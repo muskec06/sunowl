@@ -15,12 +15,14 @@ import pytest
 from sunowl.core.fleet import sim_fleet
 from sunowl.core.logs import JsonFormatter, setup_logging
 from sunowl.db.backup import (
+    BackupError,
     Manifest,
     backups,
     latest_manifest,
     manifest_path,
     next_run,
     prune,
+    restore_backup,
     run_backup,
     to_prune,
     verify_backup,
@@ -114,6 +116,34 @@ async def test_backup_is_consistent_under_concurrent_writes(db_url: str, tmp_pat
     assert written > 0
     r = await verify_backup(db_url, tmp_path / m.file)
     assert r.ok, r.problems  # counts in the manifest come from the dump's own snapshot
+
+
+async def test_disaster_recovery_restore(db_url: str, tmp_path: Path) -> None:
+    await _seed(db_url)
+    m = await run_backup(db_url, tmp_path, now=T0)
+    dump = tmp_path / m.file
+    conn = await asyncpg.connect(plain_dsn(db_url))
+    try:  # changes after the backup (lost by the restore) and an open client connection
+        await conn.execute("INSERT INTO orgs (id, name) VALUES ('after', 'After')")
+        r = await restore_backup(db_url, dump, now=T0)
+    finally:
+        await conn.close()
+    assert r.previous.endswith("_before_20260621090000") and r.restored_counts == m.counts
+    conn = await asyncpg.connect(plain_dsn(db_url))
+    try:
+        assert await conn.fetchval("SELECT count(*) FROM orgs WHERE id = 'after'") == 0
+        assert await conn.fetchval("SELECT count(*) FROM orgs") == m.counts["orgs"]
+        old = await asyncpg.connect(plain_dsn(db_url).rsplit("/", 1)[0] + "/" + r.previous)
+        try:  # the replaced database is kept for rollback
+            assert await old.fetchval("SELECT count(*) FROM orgs WHERE id = 'after'") == 1
+        finally:
+            await old.close()
+    finally:
+        await conn.execute(f"DROP DATABASE {r.previous} WITH (FORCE)")
+        await conn.close()
+    dump.write_bytes(dump.read_bytes() + b"x")
+    with pytest.raises(BackupError, match="sha256"):
+        await restore_backup(db_url, dump)
 
 
 def test_retention() -> None:

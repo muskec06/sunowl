@@ -51,6 +51,62 @@ class Manifest:
         return cls(**json.loads(path.read_text()))
 
 
+@dataclass
+class RestoreResult:
+    file: str
+    database: str
+    previous: str  # the replaced database, kept for rollback (drop it when satisfied)
+    restored_counts: dict[str, int]
+    seconds: float
+
+
+async def restore_backup(url: str, dump: Path, now: datetime | None = None) -> RestoreResult:
+    """Disaster recovery: restore ``dump`` into a new database, check it against its manifest, then swap it in by
+    renaming (the current database is kept as ``<name>_before_<UTC stamp>``). Stop the app services first."""
+    t0 = asyncio.get_running_loop().time()
+    mpath = manifest_path(dump)
+    if not mpath.exists():
+        raise BackupError(f"manifest yok: {mpath.name}")
+    m = Manifest.read(mpath)
+    if _sha256(dump) != m.sha256:
+        raise BackupError("sha256 uyuşmuyor (dosya bozuk/değişmiş)")
+    dsn = plain_dsn(url)
+    target = urlsplit(dsn).path.lstrip("/")
+    if not re.fullmatch(r"[a-z_][a-z0-9_]{0,40}", target):
+        raise BackupError(f"veritabanı adı desteklenmiyor: {target!r}")
+    temp = f"{target}_restore_{secrets.token_hex(4)}"
+    previous = f"{target}_before_{(now or datetime.now(UTC)):%Y%m%d%H%M%S}"
+    admin = await asyncpg.connect(_with_db(dsn, "postgres"), timeout=10)
+    try:
+        await admin.execute(f"CREATE DATABASE {temp}")
+        try:
+            libpq, env = _pg_env(_with_db(dsn, temp))
+            await _run(["pg_restore", "--no-owner", "--exit-on-error", "-d", libpq, str(dump)], env)
+            conn = await asyncpg.connect(_with_db(dsn, temp), timeout=10)
+            try:
+                counts = await _counts(conn)
+                version = await _schema_version(conn)
+            finally:
+                await conn.close()
+            bad = [t for t, n in m.counts.items() if counts.get(t) != n]
+            if version != m.schema_version or bad:
+                raise BackupError(f"geri yüklenen kopya manifestle uyuşmuyor: şema {version}, tablolar {bad}")
+        except BaseException:
+            await admin.execute(f"DROP DATABASE IF EXISTS {temp} WITH (FORCE)")
+            raise
+        await admin.execute(
+            "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = $1 AND pid <> pg_backend_pid()",
+            target,
+        )
+        async with admin.transaction():
+            await admin.execute(f"ALTER DATABASE {target} RENAME TO {previous}")
+            await admin.execute(f"ALTER DATABASE {temp} RENAME TO {target}")
+    finally:
+        await admin.close()
+    sec = round(asyncio.get_running_loop().time() - t0, 2)
+    return RestoreResult(dump.name, target, previous, counts, sec)
+
+
 def manifest_path(dump: Path) -> Path:
     return dump.with_suffix(".json")
 
