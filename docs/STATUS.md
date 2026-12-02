@@ -6,7 +6,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 
 **Sıradaki adım:** faz-9/03b-gozlem
 **Rapor sayacı:** 0/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
-**Son rapor:** [2026-12-02-faz-8-faz-sonu](reports/2026-12-02-faz-8-faz-sonu.md)
+**Son rapor:** [2026-12-02-faz-9-ara](reports/2026-12-02-faz-9-ara.md)
 **Tamamlanan fazlar:** Faz 0 (6b028fe), Faz 1 (8a5e60f), Faz 2 (6cc03c2), Faz 3 (c7a1ae9), Faz 4 (c6d9ae9), Faz 5 (03e7e73), Faz 6 (f1cab3d), Faz 7 (250a39e), Faz 8 (e829502)
 
 ## Fazlar
