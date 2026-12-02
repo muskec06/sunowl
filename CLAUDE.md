@@ -113,5 +113,5 @@ Bağlam dolmak üzereyse veya çözülemeyen bir sorun varsa durmadan önce:
   İngilizce de), STATUS, devir notları, kararlar ve raporlar Türkçe.
 
 ## Mevcut faz
-Faz 8 — Çok marka (SunSpec, Huawei, Sungrow, diğer inverterler, sayaç ve sensör).
+Faz 9 — Ürünleşme (çok kiracılı, kurulum paketi, yedekleme/gözlem, lisans, edge seçeneği).
 Yalnız simülatör.

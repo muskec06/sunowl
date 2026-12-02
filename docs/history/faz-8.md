@@ -34,3 +34,38 @@
 - Çalıştır: uv run pytest -q tests/test_vendor_misc.py
 - Karar: D-076 (Growatt yalnız kalıcı mod; GoodWe izleme)
 - Açık/sorun: Growatt TL-X/TL3-X 3000+ haritası ayrı profil ister; tüm ofsetler pilotta doğrulanmalı
+
+## Faz 8 — Çok marka
+
+| Adım | Durum | Commit |
+| --- | --- | --- |
+| [01a-sunspec-surucu](steps/faz-8/01a-sunspec-surucu.md) | tamam | 95c4ffe |
+| [01b-sunspec-sim](steps/faz-8/01b-sunspec-sim.md) | tamam | 0f31717 |
+| [02-huawei](steps/faz-8/02-huawei.md) | tamam | 119dfd2 |
+| [03-sungrow](steps/faz-8/03-sungrow.md) | tamam | 33dd163 |
+| [04-diger-inverterler](steps/faz-8/04-diger-inverterler.md) | tamam | b48fbfb |
+| [05a-sayac-sensor-surucu](steps/faz-8/05a-sayac-sensor-surucu.md) | tamam | 9ad9738 |
+| [05b-saha-cikis-pr](steps/faz-8/05b-saha-cikis-pr.md) | tamam | ed93bfb |
+| [06-faz8-kapisi](steps/faz-8/06-faz8-kapisi.md) | tamam | e829502 |
+| [faz-6/01b-epias-ptf](steps/faz-6/01b-epias-ptf.md) | ertelendi (EPİAŞ hesabı) | |
+
+### 06-faz8-kapisi — tamam (e829502)
+- Ne var: scripts/gate_faz8.py (karışık saha: 7 marka + sayaç + sensör, sim/collect/api süreçleri), evals/faz8_gate.json (13/13), docs/reports/2026-12-02-faz-8-faz-sonu.md
+- Sonraki adımın kullanacağı: `mixed_fleet()` (gate_faz8) karışık sim sahası örneği
+- Çalıştır: uv run python scripts/gate_faz8.py --json evals/faz8_gate.json (~2 dk)
+- Karar: D-079 (karışık hatta broadcast yok)
+- Açık/sorun: alarm gece testi gerçek saatle (sim saatinde değil); analitikte PR sütunu yok
+
+### 05b-saha-cikis-pr — tamam (ed93bfb)
+- Ne var: analytics/site.py (`site_day`, `store_site_day`, `performance_ratio`), `SiteDailyRow` + `sites.dc_kwp` (0014), rollup site satırı; GET /analytics/sites; site özeti `export_w`/`irradiance_w_m2`; rapor PR/ihracat/ışınım; canlı akışta `kind`, web saha toplamı yalnız inverter + "Saha çıkışı" KPI
+- Sonraki adımın kullanacağı: `sim_fleet(n, m, meter=..., sensor=...)`, /analytics/sites, `SiteReport.pr`
+- Çalıştır: uv run pytest -q tests/test_site_pr.py
+- Karar: D-078 (site_daily, PR tanımı)
+- Açık/sorun: analitik ekranında PR sütunu yok (yalnız API + rapor); sıcaklık düzeltmeli PR kapsam dışı
+
+### 05a-sayac-sensor-surucu — tamam (9ad9738)
+- Ne var: profiles/janitza_umg.yaml, entes_mpr.yaml (ofsetler doğrulanmadı), irradiance_sensor.yaml; `Meta.kind`, `Device.kind`, `DeviceRow.kind` (0013); sim `SimMeter`/`SimSensor` (`extra_truth` kancası), `sim_fleet(meter=, sensor=)` slave 200/201; yeni noktalar energy_export_wh/energy_import_wh/irradiance_w_m2/temp_module_c/wind_speed_m_s
+- Sonraki adımın kullanacağı: `DeviceRow.kind`, ölçümlerde sayaç `ac_power_w`/`energy_export_wh`, sensör `irradiance_w_m2` (extra JSONB)
+- Çalıştır: uv run pytest -q tests/test_meter_sensor.py
+- Karar: D-077 (cihaz türü; tüketiciler yalnız inverter; sayaç işareti)
+- Açık/sorun: web cihaz listeleri sayaç/sensörü inverter gibi gösterir (05b)
