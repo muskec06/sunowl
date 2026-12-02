@@ -10,6 +10,7 @@ export const NAV = [
   { to: "/sites", key: "nav.sites" },
   { to: "/charts", key: "nav.charts" },
   { to: "/control", key: "nav.control" },
+  { to: "/plan", key: "nav.plan" },
   { to: "/alarms", key: "nav.alarms" },
   { to: "/audit", key: "nav.audit", admin: true },
   { to: "/settings", key: "nav.settings" },

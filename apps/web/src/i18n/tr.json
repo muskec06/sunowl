@@ -11,7 +11,8 @@
     "charts": "Grafikler",
     "control": "Kontrol",
     "audit": "Denetim",
-    "alarms": "Alarmlar"
+    "alarms": "Alarmlar",
+    "plan": "Plan"
   },
   "auth": {
     "title": "Giriş yap",
@@ -277,5 +278,62 @@
     "addNote": "Not ekle",
     "ack": "Onayla",
     "critical": "{{n}} kritik"
+  },
+  "plan": {
+    "title": "Kısıtlama planı",
+    "range": "Aralık",
+    "hours": "saat",
+    "ptf": "PTF (TL/MWh)",
+    "setpoint": "{{site}} setpoint %",
+    "chart": "PTF ve setpoint zaman çizelgesi",
+    "noPrices": "Bu aralık için fiyat yok; fiyat kuralları uygulanmaz.",
+    "invalid": "Geçersiz kurallar atlandı: {{names}}",
+    "sites": "Sahalar",
+    "auto": "Otomatik",
+    "autoFor": "{{site}} otomatik kısıtlama",
+    "on": "Açık",
+    "off": "Kapalı",
+    "bands": "Planlanan kısıtlamalar",
+    "noLimit": "Kısıtlama yok",
+    "rules": "Kurallar",
+    "newRule": "Yeni kural",
+    "noRules": "Kural yok",
+    "disabled": "pasif",
+    "edit": "Düzenle",
+    "delete": "Sil",
+    "ruleForm": "Kural düzenleyici",
+    "name": "Ad",
+    "kindLabel": "Tür",
+    "kind": {
+      "schedule": "Takvim",
+      "price": "PTF"
+    },
+    "days": "Günler",
+    "day": {
+      "0": "Pzt",
+      "1": "Sal",
+      "2": "Çar",
+      "3": "Per",
+      "4": "Cum",
+      "5": "Cmt",
+      "6": "Paz"
+    },
+    "preset": {
+      "high": "yüksek",
+      "med": "orta",
+      "low": "düşük"
+    },
+    "start": "Başlangıç",
+    "end": "Bitiş",
+    "level": "Seviye (high/med/low veya %)",
+    "tiers": "Kademeler (fiyat ≤ eşik : seviye), ör. 0:0, 500:low",
+    "hysteresis": "Histerezis (TL/MWh)",
+    "minHold": "En az süre (saat)",
+    "sitesField": "Sahalar (boş = tümü)",
+    "tags": "Etiketler",
+    "priority": "Öncelik",
+    "enabled": "Etkin",
+    "save": "Kaydet",
+    "cancel": "Vazgeç"
   }
 }

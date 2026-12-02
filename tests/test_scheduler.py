@@ -179,3 +179,41 @@ async def test_rules_api(db_url: str) -> None:
         assert acts == ["curtail.rule_created", "curtail.rule_updated", "curtail.rule_deleted"]
         assert await s.scalar(select(AuditRow.action).where(AuditRow.action == "site.auto_curtail"))
     await eng.dispose()
+
+
+async def test_plan_preview_api(db_url: str) -> None:
+    await asyncio.to_thread(upgrade, db_url)
+    eng = make_engine(db_url)
+    day0 = datetime(2026, 6, 21, 21, 0, tzinfo=UTC)  # 22.06 00:00 Istanbul
+    async with session_factory(eng)() as s, s.begin():
+        await sync_fleet(s, FLEET)
+        await add_user(s, email="v@demo.io", password=PW, org_id="demo", role="viewer")
+        await upsert_prices(
+            s,
+            "demo",
+            [HourPrice(day0 + timedelta(hours=h), -1.0 if h in (12, 13) else 900.0) for h in range(24)],
+            "sim",
+            T,
+        )
+        s.add(CurtailRuleRow(org_id="demo", kind="price", name="neg", enabled=True,
+                             spec={"tiers": [{"max_price": 0, "pct": 0}]}, updated_at=T, updated_by="a"))  # fmt: skip
+        s.add(CurtailRuleRow(org_id="demo", kind="schedule", name="ges2", enabled=True,
+                             spec={"pct": 50, "sites": ["GES02"], "start": "10:00", "end": "11:00"}, updated_at=T,
+                             updated_by="a"))  # fmt: skip
+    await eng.dispose()
+    app = create_app(Settings(database_url=db_url, jwt_secret="t" * 32))
+    async with app.router.lifespan_context(app):
+        c = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t")
+        assert (await c.post("/auth/login", json={"email": "v@demo.io", "password": PW})).status_code == 200
+        r = (await c.get("/curtail/plan", params={"start": "2026-06-22T00:00:00+03:00", "hours": 24})).json()
+        await c.aclose()
+    assert len(r["prices"]) == 24 and r["invalid_rules"] == []
+    s1, s2 = r["sites"]
+    assert s1["code"] == "GES01" and s1["auto_curtail"] is False and s1["devices"] == 3
+    assert [(b["start"][11:16], b["end"][11:16], b["min_pct"], b["devices"]) for b in s1["bands"]] == [
+        ("09:00", "11:00", 0.0, 3)  # 12:00-14:00 local
+    ]
+    assert [(b["start"][11:16], b["min_pct"], b["rules"]) for b in s2["bands"]] == [
+        ("07:00", 50.0, ["ges2"]),
+        ("09:00", 0.0, ["neg ≤0"]),
+    ]

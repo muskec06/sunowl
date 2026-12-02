@@ -13,6 +13,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
+from itertools import pairwise
 from typing import Annotated, Literal, Protocol
 from zoneinfo import ZoneInfo
 
@@ -185,6 +186,47 @@ def _merge(slots: Sequence[tuple[int, float, str] | None], t0: datetime) -> list
         else:
             segs.append(Segment(ts, ts + SLOT, s[1], s[2]))
     return segs
+
+
+@dataclass(frozen=True)
+class Band:
+    """Site view of a plan: between ``start`` and ``end`` ``devices`` inverters are limited to min..max %."""
+
+    start: datetime
+    end: datetime
+    min_pct: float
+    max_pct: float
+    devices: int
+    rules: tuple[str, ...]
+
+
+def site_bands(plan: dict[DeviceKey, list[Segment]], site: str) -> list[Band]:
+    segs = [s for (code, _), v in plan.items() if code == site for s in v]
+    cuts = sorted({s.start for s in segs} | {s.end for s in segs})
+    out: list[Band] = []
+    for a, b in pairwise(cuts):
+        live = [s for s in segs if s.start <= a and s.end >= b]
+        if not live:
+            continue
+        band = Band(
+            a, b, min(s.pct for s in live), max(s.pct for s in live), len(live), tuple(sorted({s.rule for s in live}))
+        )
+        prev = out[-1] if out else None
+        if (
+            prev
+            and prev.end == a
+            and (prev.min_pct, prev.max_pct, prev.devices, prev.rules)
+            == (
+                band.min_pct,
+                band.max_pct,
+                band.devices,
+                band.rules,
+            )
+        ):
+            out[-1] = Band(prev.start, b, band.min_pct, band.max_pct, band.devices, band.rules)
+        else:
+            out.append(band)
+    return out
 
 
 def setpoint_at(segments: Sequence[Segment], t: datetime) -> float | None:

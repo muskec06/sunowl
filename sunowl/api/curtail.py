@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime, time, timedelta
 from typing import Any, Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -13,10 +13,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sunowl.api.auth import CurrentUser, current_user, require_role
 from sunowl.api.deps import get_session
 from sunowl.api.security import Role
-from sunowl.curtail.price_rules import PriceRule
-from sunowl.curtail.schedule import ScheduleRule
+from sunowl.curtail.fleet_db import fleet_from_db
+from sunowl.curtail.price_rules import PriceRule, price_windows
+from sunowl.curtail.schedule import ScheduleRule, build_plan, site_bands
+from sunowl.curtail.scheduler import PRICE_HISTORY, parse_rules
 from sunowl.db.audit import audit
-from sunowl.db.schema import CurtailRuleRow, SiteRow
+from sunowl.db.schema import CurtailRuleRow, OrgRow, SiteRow
+from sunowl.prices.provider import MARKET_TZ
+from sunowl.prices.store import load_prices
 
 router = APIRouter(tags=["curtail"])
 admin_only = require_role(Role.ADMIN)
@@ -136,3 +140,68 @@ async def set_auto(
         audit(session, user.org_id, user.email, "site.auto_curtail", f"site:{site.id}", enabled=body.enabled)
         await session.commit()
     return {"site_id": site.id, "auto_curtail": site.auto_curtail}
+
+
+class BandOut(BaseModel):
+    start: datetime
+    end: datetime
+    min_pct: float
+    max_pct: float
+    devices: int
+    rules: list[str]
+
+
+class SitePlan(BaseModel):
+    site_id: int
+    code: str
+    auto_curtail: bool
+    devices: int
+    bands: list[BandOut]
+
+
+class PlanOut(BaseModel):
+    start: datetime
+    end: datetime
+    prices: list[dict[str, Any]]
+    sites: list[SitePlan]
+    invalid_rules: list[str]
+
+
+@router.get("/curtail/plan", response_model=PlanOut)
+async def plan(
+    start: datetime | None = None,
+    hours: int = Query(48, ge=1, le=168),
+    user: CurrentUser = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+) -> PlanOut:
+    """Plan preview for every site (also those with auto off): what the scheduler would apply."""
+    if start is None:
+        start = datetime.combine(datetime.now(MARKET_TZ).date(), time(0), MARKET_TZ)
+    if start.tzinfo is None:
+        raise HTTPException(422, "zaman dilimi gerekli")
+    t0, t1 = start.astimezone(UTC), start.astimezone(UTC) + timedelta(hours=hours)
+    rules = parse_rules(list(await session.scalars(select(CurtailRuleRow).where(CurtailRuleRow.org_id == user.org_id))))
+    org = await session.get(OrgRow, user.org_id)
+    holidays = [date.fromisoformat(d) for d in ((org.settings or {}) if org else {}).get("holidays", [])]
+    price_rows = await load_prices(session, user.org_id, t0 - PRICE_HISTORY, t1)
+    prices = [(p.ts, p.price) for p in price_rows]
+    fleet = await fleet_from_db(session, user.org_id)
+    p = build_plan(fleet, rules.schedule, t0, t1, holidays, extra=price_windows(rules.price, prices))
+    site_rows = {r.code: r for r in await session.scalars(select(SiteRow).where(SiteRow.org_id == user.org_id))}
+    sites = [
+        SitePlan(
+            site_id=site_rows[x.code].id,
+            code=x.code,
+            auto_curtail=site_rows[x.code].auto_curtail,
+            devices=sum(1 for g in x.gateways for d in g.devices if d.enabled),
+            bands=[BandOut(**{**b.__dict__, "rules": list(b.rules)}) for b in site_bands(p, x.code)],
+        )
+        for x in fleet.sites
+    ]
+    return PlanOut(
+        start=t0,
+        end=t1,
+        prices=[{"ts": r.ts, "price": r.price, "source": r.source} for r in price_rows if r.ts >= t0],
+        sites=sites,
+        invalid_rules=rules.invalid,
+    )

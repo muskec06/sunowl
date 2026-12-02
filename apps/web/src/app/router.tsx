@@ -19,6 +19,7 @@ import { AppShell } from "./AppShell";
 const SitePage = lazy(() => import("../site/SitePage").then((m) => ({ default: m.SitePage })));
 const InverterPage = lazy(() => import("../device/InverterPage").then((m) => ({ default: m.InverterPage })));
 const ControlPage = lazy(() => import("../control/ControlPage").then((m) => ({ default: m.ControlPage })));
+const PlanPage = lazy(() => import("../plan/PlanPage").then((m) => ({ default: m.PlanPage })));
 const AlarmsPage = lazy(() => import("../alarms/AlarmsPage").then((m) => ({ default: m.AlarmsPage })));
 const AuditPage = lazy(() => import("../audit/AuditPage").then((m) => ({ default: m.AuditPage })));
 const ChartsPage = lazy(() => import("../history/ChartsPage").then((m) => ({ default: m.ChartsPage })));
@@ -111,6 +112,15 @@ const alarmsRoute = createRoute({
     );
   },
 });
+const planRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/plan",
+  component: () => (
+    <Loading>
+      <PlanPage />
+    </Loading>
+  ),
+});
 const settingsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/settings",
@@ -119,7 +129,7 @@ const settingsRoute = createRoute({
 
 const routeTree = rootRoute.addChildren([
   loginRoute,
-  appRoute.addChildren([overviewRoute, sitesRoute, siteRoute, deviceRoute, chartsRoute, controlRoute, alarmsRoute, auditRoute, settingsRoute]),
+  appRoute.addChildren([overviewRoute, sitesRoute, siteRoute, deviceRoute, chartsRoute, controlRoute, planRoute, alarmsRoute, auditRoute, settingsRoute]),
 ]);
 
 export function makeRouter(history?: RouterHistory) {

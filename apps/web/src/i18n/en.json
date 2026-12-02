@@ -11,7 +11,8 @@
     "charts": "Charts",
     "control": "Control",
     "audit": "Audit",
-    "alarms": "Alarms"
+    "alarms": "Alarms",
+    "plan": "Plan"
   },
   "auth": {
     "title": "Sign in",
@@ -277,5 +278,62 @@
     "addNote": "Add note",
     "ack": "Acknowledge",
     "critical": "{{n}} critical"
+  },
+  "plan": {
+    "title": "Curtailment plan",
+    "range": "Range",
+    "hours": "hours",
+    "ptf": "PTF (TRY/MWh)",
+    "setpoint": "{{site}} setpoint %",
+    "chart": "PTF and setpoint timeline",
+    "noPrices": "No prices for this range; price rules do not apply.",
+    "invalid": "Invalid rules skipped: {{names}}",
+    "sites": "Sites",
+    "auto": "Automatic",
+    "autoFor": "{{site}} automatic curtailment",
+    "on": "On",
+    "off": "Off",
+    "bands": "Planned limits",
+    "noLimit": "No limit",
+    "rules": "Rules",
+    "newRule": "New rule",
+    "noRules": "No rules",
+    "disabled": "disabled",
+    "edit": "Edit",
+    "delete": "Delete",
+    "ruleForm": "Rule editor",
+    "name": "Name",
+    "kindLabel": "Type",
+    "kind": {
+      "schedule": "Calendar",
+      "price": "PTF"
+    },
+    "days": "Days",
+    "day": {
+      "0": "Mon",
+      "1": "Tue",
+      "2": "Wed",
+      "3": "Thu",
+      "4": "Fri",
+      "5": "Sat",
+      "6": "Sun"
+    },
+    "preset": {
+      "high": "high",
+      "med": "medium",
+      "low": "low"
+    },
+    "start": "Start",
+    "end": "End",
+    "level": "Level (high/med/low or %)",
+    "tiers": "Tiers (price ≤ cap : level), e.g. 0:0, 500:low",
+    "hysteresis": "Hysteresis (TRY/MWh)",
+    "minHold": "Minimum hold (hours)",
+    "sitesField": "Sites (empty = all)",
+    "tags": "Tags",
+    "priority": "Priority",
+    "enabled": "Enabled",
+    "save": "Save",
+    "cancel": "Cancel"
   }
 }
