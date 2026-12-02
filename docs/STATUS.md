@@ -4,8 +4,8 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-4/05-audit
-**Rapor sayacı:** 1/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Sıradaki adım:** faz-4/06-faz4-kapisi
+**Rapor sayacı:** 2/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** [2026-12-02-faz-4-ara](reports/2026-12-02-faz-4-ara.md)
 **Tamamlanan fazlar:** Faz 0 (6b028fe), Faz 1 (8a5e60f), Faz 2 (6cc03c2), Faz 3 (c7a1ae9)
 
@@ -34,7 +34,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | [03-keepalive](steps/faz-4/03-keepalive.md) | tamam | 11fac25 |
 | [04a-kontrol-api](steps/faz-4/04a-kontrol-api.md) | tamam | f379fd4 |
 | [04b-kontrol-ui](steps/faz-4/04b-kontrol-ui.md) | tamam | 9319b1f |
-| [05-audit](steps/faz-4/05-audit.md) | bekliyor | |
+| [05-audit](steps/faz-4/05-audit.md) | tamam | a039625 |
 | [06-faz4-kapisi](steps/faz-4/06-faz4-kapisi.md) | bekliyor | |
 
 Durum değerleri: bekliyor · yarım · tamam · atlandı
@@ -44,6 +44,13 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı
 (henüz yok)
 
 ## Son devir notları (en fazla 3; eskiler docs/history/<faz>.md'ye)
+
+### faz-4/05-audit — tamam (a039625)
+- Ne var: göç 0006 (audit_log tetikleyicileri, ix_audit_log_org_ts), sunowl/db/audit.audit(), api/audit.py (GET /audit?actor&action&target&from&to&limit&before_id, GET /audit.csv), giriş/rol/kullanıcı olayları; web src/audit/AuditPage.tsx (/audit, yalnız admin menüsü)
+- Sonraki adımın kullanacağı: kapıda komut zinciri audit'te `target=command:<id>` ile doğrulanır
+- Çalıştır: uv run pytest -q tests/test_audit.py
+- Karar: D-053
+- Açık/sorun: çıkış (logout) ve token yenileme kaydedilmiyor
 
 ### faz-4/04b-kontrol-ui — tamam (9319b1f)
 - Ne var: apps/web/src/control/ControlPage.tsx (NewCommand, Tracker, Pending, Curtailments, History), control/api.ts (useCommands, useCommand, usePreview, useCommandAction, PRESETS, FINAL); /control rotası + menü; i18n control.*
@@ -57,10 +64,3 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı
 - Sonraki adımın kullanacağı: CommandOut (status, result.devices[id].ok/error/readback/power_w), PreviewOut (devices, nominal_kw, limit_kw, needs_approval, mode), CurtailmentOut
 - Çalıştır: uv run pytest -q tests/test_api_commands.py
 - Karar: D-051; adım 04 → 04a/04b bölündü; ara rapor 2026-12-02-faz-4-ara
-
-### faz-4/03-keepalive — tamam (11fac25)
-- Ne var: control/keepalive.py (KeepAlive.tick/run, record, ControlGate), db schema CurtailmentRow + göç 0005 (active_curtailments), ControlPolicy.dynamic_timeout_s/permanent_reminder_h, CommandRequest.until; collect içinde runner + keepalive aynı executor/gate ile
-- Sonraki adımın kullanacağı: active_curtailments (device_id, mode, pct, refreshed_at, until, failures) → kontrol UI'da "aktif kısıtlamalar"; olay kodları keepalive_failed, forgotten_curtailment
-- Çalıştır: uv run pytest -q tests/test_keepalive.py
-- Karar: D-050
-- Açık/sorun: inverter timeout'u cihazdan okunmuyor (policy'de 120 sn; ABB reg 504 ile aynı olmalı, pilotta doğrula)
