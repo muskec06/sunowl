@@ -4,8 +4,8 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-6/06a-plan-dogrulama
-**Rapor sayacı:** 2/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Sıradaki adım:** faz-6/06b-faz6-kapisi
+**Rapor sayacı:** 3/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** [2026-12-02-faz-6-ara](reports/2026-12-02-faz-6-ara.md)
 **Tamamlanan fazlar:** Faz 0 (6b028fe), Faz 1 (8a5e60f), Faz 2 (6cc03c2), Faz 3 (c7a1ae9), Faz 4 (c6d9ae9), Faz 5 (03e7e73)
 
@@ -36,7 +36,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | [03b-scheduler](steps/faz-6/03b-scheduler.md) | tamam | b290706 |
 | [04-plan-ekrani](steps/faz-6/04-plan-ekrani.md) | tamam | 6f0a5a1 |
 | [05-kuru-calistirma](steps/faz-6/05-kuru-calistirma.md) | tamam | 06b23b9 |
-| [06a-plan-dogrulama](steps/faz-6/06a-plan-dogrulama.md) | bekliyor | |
+| [06a-plan-dogrulama](steps/faz-6/06a-plan-dogrulama.md) | tamam | 3fd029d |
 | [06b-faz6-kapisi](steps/faz-6/06b-faz6-kapisi.md) | bekliyor | |
 
 Durum değerleri: bekliyor · yarım · tamam · atlandı · ertelendi
@@ -46,6 +46,13 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı · ertelendi
 (henüz yok)
 
 ## Son devir notları (en fazla 3; eskiler docs/history/<faz>.md'ye)
+
+### 06a-plan-dogrulama — tamam (3fd029d)
+- Ne var: scripts/gate_faz6_plan.py (bağımsız referans: ref_schedule_active, ref_price_tiers, reference), evals/faz6_ptf_7d.json (7 gün sentetik sim PTF, EPİAŞ değil), evals/faz6_gate_plan.json
+- Sonuç: 350 cihaz × 672 dilim = 235 200 karşılaştırma, fark 0; 54 040 dilim kısıtlı (%0: 19 950, %30: 19 180, %60: 10 430, %70: 4 480); 6 etkin kuralın hepsi en az bir dilimde kazanıyor; build_plan 0,09 sn
+- Sonraki adımın kullanacağı: aynı kural seti (SCHEDULE, PRICE) canlı sim kapısında kullanılabilir
+- Çalıştır: uv run python scripts/gate_faz6_plan.py --json evals/faz6_gate_plan.json
+- Açık/sorun: gerçek EPİAŞ fiyatlarıyla tekrar (01b sonrası, --record yerine gerçek dosya)
 
 ### 05-kuru-calistirma — tamam (06b23b9)
 - Ne var: sunowl/curtail/dryrun.py (evaluate, SiteImpact, DryRun, median_profile, measured_profile), GET /curtail/dryrun; web plan/DryRunPanel.tsx (useDryRun)
@@ -60,10 +67,3 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı · ertelendi
 - Çalıştır: pnpm -C apps/web exec vitest run src/plan ; uv run pytest -q tests/test_scheduler.py
 - Karar: D-063
 - Açık/sorun: tatil listesi için arayüz yok (orgs.settings.holidays elle)
-
-### 03b-scheduler — tamam (b290706)
-- Ne var: sunowl/curtail/scheduler.py (Scheduler.tick/plan_now/run, parse_rules), api/curtail.py (/curtail/rules CRUD, PUT /sites/{id}/auto-curtail), CurtailRuleRow + SiteRow.auto_curtail (göç 0009), keepalive._lapse, CLI `sunowl schedule`
-- Sonraki adımın kullanacağı: Scheduler.plan_now(s, t) → {device_id: pct|None}; parse_rules; GET /curtail/rules; /prices
-- Çalıştır: uv run pytest -q tests/test_scheduler.py ; uv run sunowl schedule --config data/fleet.yaml
-- Karar: D-062
-- Açık/sorun: plan önizleme uç noktası (24/48 saat) yok — 04'te; tatil düzenleme API'si yok
