@@ -117,3 +117,17 @@ def resolve_step_value(value: int | str, params: dict[str, float | int]) -> int:
     if name not in params:
         raise KeyError(f"parametre eksik: {name}")
     return round(params[name] * (float(factor) if factor else 1.0))
+
+
+def identity_mismatches(profile: Profile, values: dict[tuple[int, int], int]) -> list[str]:
+    """Compare identity registers; ``values`` maps (fc, profile address) -> raw register.
+
+    Empty result means the device is compatible with the profile; otherwise it is 'uyumsuz'.
+    """
+    out: list[str] = []
+    for ident in profile.identity:
+        key = (profile.fc_of(ident), ident.address)
+        got = values.get(key)
+        if got != ident.equals:
+            out.append(f"{ident.address}: beklenen {ident.equals}, okunan {got}")
+    return out

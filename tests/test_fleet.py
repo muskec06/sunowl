@@ -15,7 +15,7 @@ from sunowl.core.fleet import (
 from sunowl.core.models import CurtailMode
 
 EXAMPLE = Path(__file__).resolve().parent.parent / "examples" / "fleet.example.yaml"
-KNOWN = {"abb_trio"}
+KNOWN = {"abb_trio_gt05"}
 
 
 def _base() -> dict[str, Any]:
@@ -32,8 +32,8 @@ def _base() -> dict[str, Any]:
                         "host": "127.0.0.1",
                         "port": 15021,
                         "devices": [
-                            {"name": "INV11", "slave_id": 11, "profile": "abb_trio", "nominal_kw": 27.6},
-                            {"name": "INV12", "slave_id": 12, "profile": "abb_trio", "nominal_kw": 27.6},
+                            {"name": "INV11", "slave_id": 11, "profile": "abb_trio_gt05", "nominal_kw": 27.6},
+                            {"name": "INV12", "slave_id": 12, "profile": "abb_trio_gt05", "nominal_kw": 27.6},
                         ],
                     }
                 ],
@@ -130,7 +130,7 @@ def test_slave_layout() -> None:
 
 
 def test_example_matches_generator_and_loads() -> None:
-    f = load_fleet(EXAMPLE, KNOWN)
+    f = load_fleet(EXAMPLE)  # real profiles dir
     assert f == sim_fleet()
     assert f.device_count() == 350
     hosts = {g.host for s in f.sites for g in s.gateways}

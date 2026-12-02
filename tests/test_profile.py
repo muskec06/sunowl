@@ -8,7 +8,7 @@ from sunowl.drivers.codec import decode_block, encode_point
 from sunowl.drivers.points import check_point_name, expected_unit
 from sunowl.drivers.profile import CapabilityName, Profile, ProfileError, load_profile, load_profiles
 
-FIX = Path(__file__).parent / "fixtures"
+FIX = Path(__file__).parent / "fixtures" / "profiles"
 DEMO = FIX / "demo_vendor.yaml"
 
 

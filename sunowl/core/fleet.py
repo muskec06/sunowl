@@ -63,7 +63,11 @@ def sim_slave_layout(inverters: int = 35, per_string: int = 7) -> list[tuple[int
 
 
 def sim_fleet(
-    sites: int = 10, inverters: int = 35, base_port: int = 15020, profile: str = "abb_trio", nominal_kw: float = 27.6
+    sites: int = 10,
+    inverters: int = 35,
+    base_port: int = 15020,
+    profile: str = "abb_trio_gt05",
+    nominal_kw: float = 27.6,
 ) -> Fleet:
     """Simulator fleet: GES01..GESnn on 127.0.0.1:base_port+n (no real IPs)."""
     site_list: list[Site] = []
