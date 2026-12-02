@@ -127,3 +127,36 @@ export function setpointSteps(site: SitePlan, start: string, end: string): [stri
   out.push([end, 100]);
   return out;
 }
+
+export interface Impact {
+  site: string;
+  curtailed_kwh: number;
+  lost_try: number;
+  avoided_try: number;
+  net_try: number;
+  unpriced_kwh: number;
+}
+
+export interface DryRunResult {
+  start: string;
+  end: string;
+  total: Impact;
+  sites: Impact[];
+  hourly: { ts: string; kwh: number; price: number | null }[];
+  no_profile: string[];
+  auto_only: boolean;
+}
+
+export interface DryRunQuery {
+  day: string;
+  days: number;
+  autoOnly: boolean;
+}
+
+export function useDryRun(q: DryRunQuery | null) {
+  return useQuery({
+    queryKey: ["dryrun", q],
+    enabled: q !== null,
+    queryFn: () => api<DryRunResult>(`/curtail/dryrun?day=${q!.day}&days=${q!.days}&auto_only=${q!.autoOnly}`),
+  });
+}

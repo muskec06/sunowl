@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sunowl.api.auth import CurrentUser, current_user, require_role
 from sunowl.api.deps import get_session
 from sunowl.api.security import Role
+from sunowl.curtail.dryrun import DryRun, SiteImpact, evaluate, measured_profile
 from sunowl.curtail.fleet_db import fleet_from_db
 from sunowl.curtail.price_rules import PriceRule, price_windows
 from sunowl.curtail.schedule import ScheduleRule, build_plan, site_bands
@@ -204,4 +205,91 @@ async def plan(
         prices=[{"ts": r.ts, "price": r.price, "source": r.source} for r in price_rows if r.ts >= t0],
         sites=sites,
         invalid_rules=rules.invalid,
+    )
+
+
+class ImpactOut(BaseModel):
+    site: str
+    curtailed_kwh: float
+    lost_try: float
+    avoided_try: float
+    net_try: float
+    unpriced_kwh: float
+
+
+class DryRunOut(BaseModel):
+    start: datetime
+    end: datetime
+    total: ImpactOut
+    sites: list[ImpactOut]
+    hourly: list[dict[str, Any]]
+    no_profile: list[str]
+    auto_only: bool
+
+
+def _impact(i: SiteImpact) -> ImpactOut:
+    return ImpactOut(
+        site=i.site,
+        curtailed_kwh=round(i.curtailed_wh / 1000, 2),
+        lost_try=round(i.lost_try, 2),
+        avoided_try=round(i.avoided_try, 2),
+        net_try=round(i.net_try, 2),
+        unpriced_kwh=round(i.unpriced_wh / 1000, 2),
+    )
+
+
+@router.get("/curtail/dryrun", response_model=DryRunOut)
+async def dry_run(
+    day: date | None = None,
+    days: int = Query(1, ge=1, le=7),
+    auto_only: bool = False,
+    user: CurrentUser = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+) -> DryRunOut:
+    """Estimated curtailed energy and PTF value of the rules for local days (past days = retrospective).
+    Nothing is sent. Expected production: median of the 7 days before each day (D-064)."""
+    first = day or datetime.now(MARKET_TZ).date()
+    t0 = datetime.combine(first, time(0), MARKET_TZ).astimezone(UTC)
+    t1 = datetime.combine(first + timedelta(days=days), time(0), MARKET_TZ).astimezone(UTC)
+    rules = parse_rules(list(await session.scalars(select(CurtailRuleRow).where(CurtailRuleRow.org_id == user.org_id))))
+    org = await session.get(OrgRow, user.org_id)
+    holidays = [date.fromisoformat(d) for d in ((org.settings or {}) if org else {}).get("holidays", [])]
+    price_rows = await load_prices(session, user.org_id, t0 - PRICE_HISTORY, t1)
+    prices = [(p.ts, p.price) for p in price_rows]
+    fleet = await fleet_from_db(session, user.org_id)
+    if auto_only:
+        auto = set(
+            await session.scalars(
+                select(SiteRow.code).where(SiteRow.org_id == user.org_id, SiteRow.auto_curtail.is_(True))
+            )
+        )
+        fleet = fleet.model_copy(update={"sites": tuple(s for s in fleet.sites if s.code in auto)})
+    p = build_plan(fleet, rules.schedule, t0, t1, holidays, extra=price_windows(rules.price, prices))
+    by_hour = dict(prices)
+    merged = DryRun(t0, t1)
+    for i in range(days):
+        d = first + timedelta(days=i)
+        a = datetime.combine(d, time(0), MARKET_TZ).astimezone(UTC)
+        b = datetime.combine(d + timedelta(days=1), time(0), MARKET_TZ).astimezone(UTC)
+        r = evaluate(fleet, p, await measured_profile(session, user.org_id, fleet, d), by_hour, a, b)
+        for code, imp in r.sites.items():
+            m = merged.sites.setdefault(code, SiteImpact(code))
+            m.curtailed_wh += imp.curtailed_wh
+            m.lost_try += imp.lost_try
+            m.avoided_try += imp.avoided_try
+            m.unpriced_wh += imp.unpriced_wh
+            m.limited_slots += imp.limited_slots
+        for h, wh in r.hourly_wh.items():
+            merged.hourly_wh[h] = merged.hourly_wh.get(h, 0.0) + wh
+        merged.no_profile = sorted(set(merged.no_profile) | set(r.no_profile))
+    return DryRunOut(
+        start=t0,
+        end=t1,
+        total=_impact(merged.total),
+        sites=[_impact(merged.sites[k]) for k in sorted(merged.sites)],
+        hourly=[
+            {"ts": h, "kwh": round(wh / 1000, 3), "price": by_hour.get(h)} for h, wh in sorted(merged.hourly_wh.items())
+        ],
+        no_profile=merged.no_profile,
+        auto_only=auto_only,
     )

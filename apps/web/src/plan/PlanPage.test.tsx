@@ -144,3 +144,46 @@ describe("plan helpers", () => {
     ]);
   });
 });
+
+describe("DryRunPanel", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it("runs a dry run for the chosen days and shows the impact", async () => {
+    const urls: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        urls.push(url);
+        const imp = (site: string, kwh: number) => ({ site, curtailed_kwh: kwh, lost_try: 0, avoided_try: 12, net_try: -12, unpriced_kwh: 0 });
+        return new Response(
+          JSON.stringify({
+            start: "",
+            end: "",
+            total: { ...imp("*", 5), unpriced_kwh: 1.5 },
+            sites: [imp("GES01", 5), imp("GES02", 0)],
+            hourly: [],
+            no_profile: ["GES03"],
+            auto_only: true,
+          }),
+        );
+      }),
+    );
+    await i18n.changeLanguage("tr");
+    const { DryRunPanel } = await import("./DryRunPanel");
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <DryRunPanel />
+      </QueryClientProvider>,
+    );
+    const panel = screen.getByRole("region", { name: "Kuru çalıştırma" });
+    fireEvent.change(within(panel).getByLabelText("İlk gün"), { target: { value: "2026-06-15" } });
+    fireEvent.change(within(panel).getByRole("combobox", { name: "Gün sayısı" }), { target: { value: "7" } });
+    fireEvent.click(within(panel).getByRole("checkbox", { name: "Yalnız otomatik sahalar" }));
+    fireEvent.click(within(panel).getByRole("button", { name: "Hesapla" }));
+    expect(await within(panel).findByText("Toplam")).toBeInTheDocument();
+    expect(urls.at(-1)).toBe("/api/curtail/dryrun?day=2026-06-15&days=7&auto_only=true");
+    expect(within(panel).getByText("GES01").closest("tr")).toHaveTextContent("5,0");
+    expect(within(panel).queryByText("GES02")).toBeNull();
+    expect(within(panel).getByText(/1,5 kWh fiyatı olmayan/)).toBeInTheDocument();
+    expect(within(panel).getByText(/GES03/)).toBeInTheDocument();
+  });
+});

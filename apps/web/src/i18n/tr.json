@@ -335,5 +335,20 @@
     "enabled": "Etkin",
     "save": "Kaydet",
     "cancel": "Vazgeç"
+  },
+  "dryrun": {
+    "title": "Kuru çalıştırma",
+    "help": "Kurallar seçilen günlere uygulansaydı ne olurdu: komut gönderilmez. Beklenen üretim önceki 7 günün medyanıdır; tahmindir, finansal tavsiye değildir.",
+    "day": "İlk gün",
+    "days": "Gün sayısı",
+    "autoOnly": "Yalnız otomatik sahalar",
+    "run": "Hesapla",
+    "kwh": "Kısılan (kWh)",
+    "lost": "Vazgeçilen gelir (TL)",
+    "avoided": "Kaçınılan maliyet (TL)",
+    "net": "Net (TL)",
+    "total": "Toplam",
+    "unpriced": "{{kwh}} kWh fiyatı olmayan saatlerde kısıldı (değerlenmedi).",
+    "noProfile": "Ölçüm olmadığından tahmin yok: {{sites}}"
   }
 }

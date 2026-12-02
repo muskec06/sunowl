@@ -335,5 +335,20 @@
     "enabled": "Enabled",
     "save": "Save",
     "cancel": "Cancel"
+  },
+  "dryrun": {
+    "title": "Dry run",
+    "help": "What the rules would have done on the chosen days; no command is sent. Expected production is the median of the previous 7 days; an estimate, not financial advice.",
+    "day": "First day",
+    "days": "Days",
+    "autoOnly": "Automatic sites only",
+    "run": "Calculate",
+    "kwh": "Curtailed (kWh)",
+    "lost": "Revenue given up (TRY)",
+    "avoided": "Cost avoided (TRY)",
+    "net": "Net (TRY)",
+    "total": "Total",
+    "unpriced": "{{kwh}} kWh curtailed in hours without a price (not valued).",
+    "noProfile": "No measurements to estimate from: {{sites}}"
   }
 }

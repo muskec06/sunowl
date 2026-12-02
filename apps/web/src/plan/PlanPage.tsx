@@ -4,6 +4,7 @@ import { useMe } from "../auth/useAuth";
 import { EChart, token } from "../charts/EChart";
 import { formatNum, formatTime } from "../components/format";
 import { TIME_ZONE, locale } from "../i18n";
+import { DryRunPanel } from "./DryRunPanel";
 import {
   type PresetName,
   type Rule,
@@ -131,6 +132,7 @@ export function PlanPage() {
         </table>
       </section>
       <RuleEditor admin={isAdmin} />
+      <DryRunPanel />
       {action.error ? (
         <p role="alert" className="text-fault">
           {action.error.message}
