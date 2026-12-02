@@ -29,13 +29,15 @@ log = logging.getLogger(__name__)
 NOTIFY_CHANNEL = "commands"
 
 
-async def target_devices(session: AsyncSession, cmd: CommandRow) -> tuple[list[DeviceRef], dict[str, set[int]]]:
-    """Resolve the command target to enabled devices, plus every enabled slave per involved gateway."""
-    t: dict[str, Any] = cmd.target or {}
+async def target_devices(
+    session: AsyncSession, org_id: str, target: dict[str, Any]
+) -> tuple[list[DeviceRef], dict[str, set[int]]]:
+    """Resolve a command target to enabled devices, plus every enabled slave per involved gateway."""
+    t = target
     q = (
         select(DeviceRow, GatewayRow.code)
         .join(GatewayRow, GatewayRow.id == DeviceRow.gateway_id)
-        .where(DeviceRow.org_id == cmd.org_id, DeviceRow.enabled.is_(True))
+        .where(DeviceRow.org_id == org_id, DeviceRow.enabled.is_(True))
     )
     if t.get("site_id") is not None:
         q = q.where(GatewayRow.site_id == int(t["site_id"]))
@@ -53,7 +55,7 @@ async def target_devices(session: AsyncSession, cmd: CommandRow) -> tuple[list[D
         rows = await session.execute(
             select(GatewayRow.code, DeviceRow.slave_id)
             .join(GatewayRow, GatewayRow.id == DeviceRow.gateway_id)
-            .where(GatewayRow.org_id == cmd.org_id, GatewayRow.code.in_(codes), DeviceRow.enabled.is_(True))
+            .where(GatewayRow.org_id == org_id, GatewayRow.code.in_(codes), DeviceRow.enabled.is_(True))
         )
         for code, slave in rows.all():
             slaves.setdefault(code, set()).add(slave)
@@ -143,7 +145,7 @@ class CommandRunner:
         async with self._sessions() as s, s.begin():
             cmd = await s.get(CommandRow, cmd_id)
             assert cmd is not None
-            refs, slaves = await target_devices(s, cmd)
+            refs, slaves = await target_devices(s, cmd.org_id, cmd.target or {})
             if not refs:
                 await advance(s, cmd, Status.FAILED, data={"error": "hedefte etkin cihaz yok"})
                 return

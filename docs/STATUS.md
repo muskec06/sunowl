@@ -4,9 +4,9 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-4/04-kontrol-api-ui
+**Sıradaki adım:** faz-4/04a-kontrol-api
 **Rapor sayacı:** 3/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
-**Son rapor:** [2026-12-02-faz-3-faz-sonu](reports/2026-12-02-faz-3-faz-sonu.md)
+**Son rapor:** [2026-12-02-faz-4-ara](reports/2026-12-02-faz-4-ara.md)
 **Tamamlanan fazlar:** Faz 0 (6b028fe), Faz 1 (8a5e60f), Faz 2 (6cc03c2), Faz 3 (c7a1ae9)
 
 ## Fazlar
@@ -17,7 +17,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | 1 | Toplayıcı | 6 | tamam |
 | 2 | API | 5 | tamam |
 | 3 | Web arayüzü | 6 | tamam |
-| 4 | Güvenli kontrol | 6 | aktif |
+| 4 | Güvenli kontrol | 7 | aktif |
 | 5 | Alarm ve bildirim | 4 | bekliyor |
 | 6 | Kısıtlama otomasyonu | 6 | bekliyor |
 | 7 | Analitik ve rapor | 5 | bekliyor |
@@ -32,7 +32,8 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | [01-komut-modeli](steps/faz-4/01-komut-modeli.md) | tamam | 3a734fa |
 | [02-yurutucu](steps/faz-4/02-yurutucu.md) | tamam | 2b865ce |
 | [03-keepalive](steps/faz-4/03-keepalive.md) | tamam | 11fac25 |
-| [04-kontrol-api-ui](steps/faz-4/04-kontrol-api-ui.md) | bekliyor | |
+| [04a-kontrol-api](steps/faz-4/04a-kontrol-api.md) | bekliyor | |
+| [04b-kontrol-ui](steps/faz-4/04b-kontrol-ui.md) | bekliyor | |
 | [05-audit](steps/faz-4/05-audit.md) | bekliyor | |
 | [06-faz4-kapisi](steps/faz-4/06-faz4-kapisi.md) | bekliyor | |
 
