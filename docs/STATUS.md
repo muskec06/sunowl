@@ -4,8 +4,8 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-3/05-grafikler
-**Rapor sayacı:** 0/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Sıradaki adım:** faz-3/06-faz3-kapisi
+**Rapor sayacı:** 1/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** [2026-12-02-faz-3-ara](reports/2026-12-02-faz-3-ara.md)
 **Tamamlanan fazlar:** Faz 0 (6b028fe), Faz 1 (8a5e60f), Faz 2 (6cc03c2)
 
@@ -33,7 +33,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | [02-filo-genel-bakis](steps/faz-3/02-filo-genel-bakis.md) | tamam | d7b2710 |
 | [03-saha-ekrani](steps/faz-3/03-saha-ekrani.md) | tamam | bac568e |
 | [04-inverter-ekrani](steps/faz-3/04-inverter-ekrani.md) | tamam | 1419c75 |
-| [05-grafikler](steps/faz-3/05-grafikler.md) | bekliyor | |
+| [05-grafikler](steps/faz-3/05-grafikler.md) | tamam | 1a6a353 |
 | [06-faz3-kapisi](steps/faz-3/06-faz3-kapisi.md) | bekliyor | |
 
 Durum değerleri: bekliyor · yarım · tamam · atlandı
@@ -43,6 +43,12 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı
 (henüz yok)
 
 ## Son devir notları (en fazla 3; eskiler docs/history/<faz>.md'ye)
+
+### faz-3/05-grafikler — tamam (1a6a353)
+- Ne var: web src/history (ChartsPage + parseSearch, csv.toCsv/downloadText, types), components/time (zonedMidnight, rangeFor, shiftDate, localDate), /charts rotası (validateSearch), menüde "Grafikler", inverter ekranında grafik bağlantısı
+- Sonraki adımın kullanacağı: duman akışı giriş → / → /sites/1 → /devices/<id> → /charts?site=1&devices=<id>
+- Çalıştır: sim + collect + api + pnpm dev → /charts
+- Karar: D-046
 
 ### faz-3/04-inverter-ekrani — tamam (1419c75)
 - Ne var: API /devices/{id}/setpoint (SetpointOut), /profiles/{ad}/enums; web src/device (InverterPage, points: unitOf/formatPoint/dcInputs/stringInputs, hooks useDevice/useSetpoint/useDeviceEvents/useProfileEnums)
@@ -57,10 +63,3 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı
 - Çalıştır: sim (--control-port ile underperform enjekte) + collect + api + pnpm dev → /sites/1
 - Karar: D-044
 - Açık/sorun: sim bulut gölgesi string bazlı olduğundan bulutlu anda çok sapan çıkabiliyor (liste 8 ile sınırlı)
-
-### faz-3/02-filo-genel-bakis — tamam (d7b2710)
-- Ne var: apps/web/src/fleet (OverviewPage, SiteCard, hooks useSites/useSiteSummaries), live (store: applyMessage/aggregate/mergeSummary/siteHealth; useLive: /api/ws, yeniden bağlanma 1→30 sn), test/fakeWs.ts; api/live.py özetine site_id
-- Sonraki adımın kullanacağı: `useLive([siteId])` → devices Map, `/sites/$siteId` rotası (şimdilik yer tutucu), `FakeWebSocket` test yardımcısı
-- Çalıştır: sim + collect + api + `cd apps/web && pnpm dev` (10×35 sim ile canlı doğrulandı)
-- Karar: D-043
-- Açık/sorun: kısıtlama rozeti ve harita yok (kısıtlama verisi Faz 4/6'da, sahalarda koordinat yok)
