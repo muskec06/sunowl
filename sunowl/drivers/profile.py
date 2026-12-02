@@ -74,6 +74,7 @@ class Transport(_M):
     address_base: Literal[0, 1] = 0
     default_fc: ReadFc = 3
     default_word_order: WordOrder = WordOrder.ABCD
+    broadcast_write: bool = Field(default=False, description="FC06/FC16 to unit 0 is applied by every device")
 
 
 class Block(_M):

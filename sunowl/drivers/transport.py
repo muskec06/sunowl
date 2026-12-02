@@ -20,6 +20,9 @@ GATEWAY_NO_RESPONSE = 0x0B
 GATEWAY_PATH_UNAVAILABLE = 0x0A
 
 
+BROADCAST = 0  # Modbus broadcast unit id: every slave applies the write, none answers
+
+
 class TransportError(Exception):
     """No answer: connection lost, refused or request timed out."""
 
@@ -70,11 +73,13 @@ class PymodbusTransport:
     def close(self) -> None:
         self._client.close()
 
-    async def _call(self, fc: int, coro: Awaitable[Any]) -> ModbusPDU:
+    async def _call(self, fc: int, coro: Awaitable[Any]) -> ModbusPDU | None:
         try:
-            rr = cast(ModbusPDU, await asyncio.wait_for(coro, self.timeout_s * 1.5))
+            rr = cast(ModbusPDU | None, await asyncio.wait_for(coro, self.timeout_s * 1.5))
         except (TimeoutError, ConnectionException, ModbusIOException, OSError) as e:
             raise TransportError(str(e) or type(e).__name__) from None
+        if rr is None:  # broadcast: no response expected
+            return None
         if isinstance(rr, ExceptionResponse):
             raise ModbusException(int(rr.exception_code), fc)
         if rr.isError():
@@ -89,13 +94,21 @@ class PymodbusTransport:
         else:
             raise ValueError(f"unsupported read fc {fc}")
         rr = await self._call(fc, coro)
+        if rr is None:
+            raise TransportError("no response")
         regs: list[int] = list(rr.registers)
         if len(regs) != count:
             raise TransportError(f"short read: {len(regs)}/{count}")
         return regs
 
     async def write(self, slave: int, address: int, values: list[int]) -> None:
+        """Write holding registers; ``slave == 0`` is a broadcast (no reply is awaited)."""
+        nr = slave == BROADCAST
         if len(values) == 1:
-            await self._call(6, self._client.write_register(address, values[0], device_id=slave))
+            await self._call(
+                6, self._client.write_register(address, values[0], device_id=slave, no_response_expected=nr)
+            )
         else:
-            await self._call(16, self._client.write_registers(address, values, device_id=slave))
+            await self._call(
+                16, self._client.write_registers(address, values, device_id=slave, no_response_expected=nr)
+            )

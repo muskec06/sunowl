@@ -1,6 +1,7 @@
 """Command lifecycle on the database: create, approve, reject, cancel, expire. Every transition -> audit_log.
 
-No device I/O here (that is the executor, Faz 4/02). All functions take the caller's org and act only on it.
+No device I/O here (see control/executor.py, control/runner.py).
+All functions take the caller's org and act only on it.
 """
 
 from __future__ import annotations
@@ -8,7 +9,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from sunowl.control.commands import (
@@ -63,6 +64,8 @@ async def _set_status(
     cmd.expires_at = deadline(new, now, policy)
     _audit(session, cmd, actor, f"command.{new.value}", {"from": old.value, "to": new.value, **(data or {})})
     await session.flush()
+    if new is Status.APPROVED:  # wake the executor (delivered on commit)
+        await session.execute(text("SELECT pg_notify('commands', :id)"), {"id": str(cmd.id)})
 
 
 async def _resolve_target(session: AsyncSession, org_id: str, req: CommandRequest) -> tuple[int | None, int | None]:

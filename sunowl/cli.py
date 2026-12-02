@@ -120,6 +120,7 @@ def collect(
     url: str | None = typer.Option(None, help="DB URL override"),
     spool_dir: Path = typer.Option(Path("data/spool"), help="Disk buffer while the DB is down"),
     health_every: float = typer.Option(5.0, help="Comm health check period (s)"),
+    commands: bool = typer.Option(True, help="Execute approved commands from the command table"),
 ) -> None:
     """Run the collector (reads gateways, writes measurements and comm health)."""
     if ctx.invoked_subcommand is not None:
@@ -141,13 +142,21 @@ def collect(
         from sunowl.db.health_store import HealthStore
         from sunowl.db.writer import MeasurementWriter
 
-        col = Collector(fleet, load_profiles())
+        profiles = load_profiles()
+        col = Collector(fleet, profiles)
         col.start()
         monitor = HealthMonitor(col.workers, col.pollers)
         writer = MeasurementWriter(database_url(url), fleet.org.id, spool_dir=spool_dir) if db else None
         store = HealthStore(database_url(url), fleet.org.id) if db else None
         wq: asyncio.Queue[Reading] = asyncio.Queue()
         wtask = asyncio.create_task(writer.run(wq)) if writer else None
+        runner = None
+        if db and commands:
+            from sunowl.control.executor import Executor
+            from sunowl.control.runner import CommandRunner
+
+            runner = CommandRunner(database_url(url), fleet.org.id, Executor(col.workers, profiles))
+        rtask = asyncio.create_task(runner.run()) if runner else None
         n = 0
         loop = asyncio.get_running_loop()
         next_report = loop.time() + report_every
@@ -183,6 +192,11 @@ def collect(
                             f"db: {'up' if st.db_up else 'DOWN'} written {st.written} buffered {writer.buffered()}"
                         )
         finally:
+            if rtask is not None and runner is not None:
+                rtask.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await rtask
+                await runner.close()
             await col.stop()
             if wtask is not None:
                 wtask.cancel()

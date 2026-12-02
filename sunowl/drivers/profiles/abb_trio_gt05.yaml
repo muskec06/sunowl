@@ -11,6 +11,7 @@ transport:
   address_base: 1
   default_fc: 4
   default_word_order: CDAB  # low word first (field-proven by legacy script; verify in pilot)
+  broadcast_write: true  # GT05 doc: FC06/FC16 broadcast supported
 identity:
   - {address: 100, equals: 4370}
   - {address: 101, equals: 72}

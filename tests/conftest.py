@@ -1,5 +1,6 @@
 import asyncio
 import os
+import time
 import uuid
 from collections.abc import Iterator
 
@@ -27,4 +28,9 @@ def db_url() -> Iterator[str]:
         pytest.skip(f"PostgreSQL yok: {e}")
     base = ADMIN_DSN.rsplit("/", 1)[0].replace("postgresql://", "postgresql+asyncpg://")
     yield f"{base}/{name}"
-    asyncio.run(_admin(f"DROP DATABASE IF EXISTS {name} WITH (FORCE)"))
+    for attempt in range(5):  # FORCE cannot terminate autovacuum workers of another role: retry
+        try:
+            asyncio.run(_admin(f"DROP DATABASE IF EXISTS {name} WITH (FORCE)"))
+            break
+        except asyncpg.InsufficientPrivilegeError:
+            time.sleep(0.2 * (attempt + 1))
