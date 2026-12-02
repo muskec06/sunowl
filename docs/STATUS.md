@@ -4,8 +4,8 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-3/01-web-iskelet
-**Rapor sayacı:** 0/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Sıradaki adım:** faz-3/02-filo-genel-bakis
+**Rapor sayacı:** 1/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** [2026-12-02-faz-2-faz-sonu](reports/2026-12-02-faz-2-faz-sonu.md)
 **Tamamlanan fazlar:** Faz 0 (6b028fe), Faz 1 (8a5e60f), Faz 2 (6cc03c2)
 
@@ -29,7 +29,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 
 | Adım | Durum | Commit |
 | --- | --- | --- |
-| [01-web-iskelet](steps/faz-3/01-web-iskelet.md) | bekliyor | |
+| [01-web-iskelet](steps/faz-3/01-web-iskelet.md) | tamam | 5907f8b |
 | [02-filo-genel-bakis](steps/faz-3/02-filo-genel-bakis.md) | bekliyor | |
 | [03-saha-ekrani](steps/faz-3/03-saha-ekrani.md) | bekliyor | |
 | [04-inverter-ekrani](steps/faz-3/04-inverter-ekrani.md) | bekliyor | |
@@ -44,4 +44,9 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı
 
 ## Son devir notları (en fazla 3; eskiler docs/history/<faz>.md'ye)
 
-(henüz yok)
+### faz-3/01-web-iskelet — tamam (5907f8b)
+- Ne var: apps/web (Vite+React+TS); src/api/client.ts (api<T>, ApiError, /api öneki, 401→refresh), auth/useAuth.ts (useMe/useLogin/useLogout), app/router.tsx (makeRouter), app/AppShell.tsx (menü, tema, dil, çıkış), components (KpiCard, StatusBadge, DataTable, format.formatSi/formatTime, theme), i18n tr/en
+- Sonraki adımın kullanacağı: `api<T>("/sites")`, `<KpiCard>`, `<StatusBadge status>`, `<DataTable columns rows rowKey>`; yer tutucu rotalar router.tsx'te değiştirilecek
+- Çalıştır: cd apps/web && pnpm dev (yanında uv run sunowl api)
+- Karar: D-041 (/api öneki), D-042 (web yığını, tokenlar)
+- Açık/sorun: girişten sonra hedef sayfaya dönüş (redirect) yok; ECharts kurulu, kullanım 05'te
