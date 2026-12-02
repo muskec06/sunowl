@@ -1,21 +1,100 @@
-# Single-server deployment skeleton (filled in Phase 9).
+# SunOwl single-server deployment (D-082). Start with scripts/install.sh; upgrade with scripts/upgrade.sh.
+# Plant configuration (real gateway IPs) lives in ../data/fleet.yaml, outside the repository.
+name: ${COMPOSE_PROJECT_NAME:-sunowl}
+
+x-app: &app
+  image: sunowl:${SUNOWL_VERSION:-latest}
+  pull_policy: never
+  env_file: .env
+  environment:
+    SUNOWL_DATABASE_URL: postgresql+asyncpg://sunowl:${SUNOWL_DB_PASS:?set in deploy/.env}@db:5432/sunowl
+  volumes: ["../data:/data"]
+  restart: unless-stopped
+  depends_on:
+    migrate: { condition: service_completed_successfully }
+  logging: &logging
+    driver: json-file
+    options: { max-size: "20m", max-file: "5" }
+
 services:
   db:
     image: postgres:16
     environment:
       POSTGRES_USER: sunowl
-      POSTGRES_PASSWORD: ${SUNOWL_DB_PASS:?set in .env}
+      POSTGRES_PASSWORD: ${SUNOWL_DB_PASS:?set in deploy/.env}
       POSTGRES_DB: sunowl
-    volumes: [pgdata:/var/lib/postgresql/data]
-  collector:
-    build: { context: .., target: base }
-    command: ["collect", "--config", "/data/fleet.yaml"]
-    volumes: [../data:/data:ro]
-    depends_on: [db]
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sunowl -d sunowl"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+    logging: *logging
+
+  migrate:  # one-shot: schema upgrade before the services start (also used for CLI tasks: `run --rm migrate ...`)
+    <<: *app
+    build:
+      context: ..
+      target: base
+      args: { SUNOWL_VERSION: "${SUNOWL_VERSION:-latest}" }
+    pull_policy: build
+    command: ["db", "upgrade"]
+    restart: "no"
+    depends_on:
+      db: { condition: service_healthy }
+
   api:
-    build: { context: .., target: base }
+    <<: *app
     command: ["api"]
-    ports: ["8000:8000"]
-    depends_on: [db]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  collector:
+    <<: *app
+    command: ["collect", "--config", "/data/fleet.yaml"]
+
+  schedule:
+    <<: *app
+    command: ["schedule", "--config", "/data/fleet.yaml"]
+
+  rollup:
+    <<: *app
+    command: ["rollup", "--watch", "--org", "${SUNOWL_ORG:-demo}"]
+
+  notify:
+    <<: *app
+    command: ["notify", "--config", "/data/fleet.yaml"]
+
+  reports:
+    <<: *app
+    command: ["reports", "--watch", "--config", "/data/fleet.yaml"]
+
+  web:
+    image: sunowl-web:${SUNOWL_VERSION:-latest}
+    build: { context: .., target: web }
+    pull_policy: build
+    environment:
+      SUNOWL_DOMAIN: ${SUNOWL_DOMAIN:-localhost}
+      SUNOWL_TLS_MODE: ${SUNOWL_TLS_MODE:-internal}
+    ports: ["${SUNOWL_HTTP_PORT:-80}:80", "${SUNOWL_HTTPS_PORT:-443}:443"]
+    volumes: ["caddy_data:/data", "caddy_config:/config"]
+    depends_on:
+      api: { condition: service_healthy }
+    restart: unless-stopped
+    logging: *logging
+
+  sim:  # demo / install test only (`--profile sim`): simulated gateways on the collector's localhost
+    <<: *app
+    profiles: ["sim"]
+    command: ["sim", "--config", "/data/fleet.yaml", "--control-port", "0"]
+    network_mode: "service:collector"
+    depends_on: [collector]
+
 volumes:
   pgdata:
+  caddy_data:
+  caddy_config:

@@ -10,3 +10,5 @@ dist/
 *.log
 .venv-*/
 evals/bench_last.json
+backups/
+deploy/certs/*.crt

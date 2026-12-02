@@ -1,0 +1,80 @@
+# SunOwl kurulumu (tek sunucu, Docker Compose)
+
+Hedef: temiz bir Linux sunucuda tek komutla çalışan SunOwl. Karar: D-082.
+
+## Gereksinimler
+- Linux (x86_64 veya arm64), 2 vCPU, 4 GB RAM, 40 GB disk (10 saha × 35 inverter için; 1 yıl ham veri ≈ 15 GB).
+- Docker Engine 24+ ve Compose v2 eklentisi (`docker compose version`).
+- Gateway'lere (Modbus TCP) sunucudan erişim: LAN veya VPN (D-003).
+- Public alan adı varsa 80/443 portları dışarı açık (Let's Encrypt); yoksa yerel sertifika kullanılır.
+
+## İlk kurulum
+```bash
+git clone <depo> sunowl && cd sunowl
+bash scripts/install.sh
+```
+Sihirbaz sırasıyla:
+1. Docker'ı denetler.
+2. `deploy/.env` dosyasını rastgele DB şifresi ve JWT anahtarıyla oluşturur (izin 600). Sorular: alan adı/IP, TLS modu, kuruluş kimliği, portlar.
+3. `data/fleet.yaml` yoksa örnekten oluşturur ve durur: sahaları, gateway IP'lerini ve cihazları girip betiği yeniden çalıştırın. `data/` repoya girmez.
+4. İmajları derler, veritabanını başlatır, şemayı yükseltir (`migrate` servisi).
+5. Kuruluşu ve ilk yöneticiyi oluşturur. Şifre verilmezse geçici şifre bir kez ekrana yazılır. İlk girişten sonra **Ayarlar → Hesap güvenliği**'nden 2FA'yı açın.
+6. `fleet.yaml`'ı veritabanına eşitler, tüm servisleri başlatır ve `https://<alan>/api/health`'i bekler.
+
+Etkileşimsiz kullanım: `--yes --domain scada.firma.com --tls ops@firma.com --org firma --admin-email ops@firma.com`.
+Deneme için `--demo`: simülatör filosu (2 saha × 5 inverter), gerçek cihaza bağlanmaz.
+
+## TLS
+| `SUNOWL_TLS_MODE` | Ne olur |
+| --- | --- |
+| `internal` | Caddy'nin yerel CA'sı (LAN, IP, localhost). Tarayıcı ilk girişte uyarır. |
+| e-posta adresi | Let's Encrypt; alan adının DNS'i sunucuyu göstermeli, 80/443 açık olmalı. |
+
+## Servisler
+| Servis | Görev |
+| --- | --- |
+| db | PostgreSQL 16 (`pgdata` hacmi) |
+| migrate | Tek seferlik şema yükseltme; CLI görevleri için de: `docker compose --project-directory deploy run --rm migrate <komut>` |
+| api | FastAPI (yalnız iç ağda; dışarıya web üzerinden) |
+| web | Caddy: arayüz, `/api` ve `/api/ws` yönlendirme, TLS, güvenlik başlıkları |
+| collector | Gateway okuma + komut yürütme (gateway başına tek bağlantı) |
+| schedule, rollup, notify, reports | Otomatik kısıtlama, günlük enerji özeti, bildirimler, e-posta raporları |
+| sim | Yalnız `--profile sim` (demo ve kurulum testi) |
+
+Bildirim/rapor için Telegram ve SMTP bilgileri `deploy/.env`'e eklenir (örnek: `deploy/.env.example`), ardından `docker compose --project-directory deploy up -d`.
+
+## Günlük işler
+```bash
+docker compose --project-directory deploy ps
+```
+```bash
+docker compose --project-directory deploy logs -f --tail 100 collector
+```
+```bash
+docker compose --project-directory deploy run --rm migrate config sync --config /data/fleet.yaml
+```
+`fleet.yaml` değişince son komutla eşitleyin ve `collector`'ü yeniden başlatın (`... restart collector`).
+
+Kuruluş ve sınırlar (platform işletmecisi, D-080):
+```bash
+docker compose --project-directory deploy run --rm migrate org list
+```
+
+## Yükseltme
+```bash
+git pull && bash scripts/upgrade.sh
+```
+Sırası: `pg_dump` yedeği (`backups/`), yeni imajlar, şema yükseltme, servislerin yeniden başlatılması, `/api/version` denetimi. Şema yükseltmesi başarısız olursa eski servisler çalışmaya devam eder.
+
+Yedekten dönüş:
+```bash
+docker compose --project-directory deploy exec -T db pg_restore -U sunowl -d sunowl --clean < backups/<dosya>.dump
+```
+
+## Kurulum testi (geliştirici)
+`uv run python scripts/install_test.py --json evals/install_test.json` repodaki dosyaların temiz bir kopyasını `--demo` ile kurar. Ardından HTTPS üzerinden şunları denetler:
+- giriş ve güvenli çerez;
+- sahalar, tüm cihazların çevrimiçi olması ve WebSocket;
+- SPA yönlendirmesi.
+
+Sonra `upgrade.sh` ve tekrar `install.sh` (idempotent) çalıştırılır ve her şey silinir. Bir kaç dakika sürer.

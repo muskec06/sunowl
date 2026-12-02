@@ -1,0 +1,26 @@
+# SunOwl web: static app + API under /api (prefix stripped, D-041), WebSocket included. TLS by Caddy (D-082):
+# SUNOWL_TLS_MODE=internal -> self-signed local CA (LAN / IP / localhost); an e-mail -> Let's Encrypt for a public domain.
+{$SUNOWL_DOMAIN} {
+	tls {$SUNOWL_TLS_MODE}
+	encode zstd gzip
+
+	handle_path /api/* {
+		reverse_proxy api:8000
+	}
+
+	handle {
+		root * /srv
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		try_files {path} /index.html
+		file_server
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy same-origin
+		-Server
+	}
+}

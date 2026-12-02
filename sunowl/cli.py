@@ -638,6 +638,21 @@ def db_downgrade(
     typer.echo(f"db: {revision}")
 
 
+@config_app.command("demo")
+def config_demo(
+    sites: int = typer.Option(2, help="Simulated sites"),
+    inverters: int = typer.Option(5, help="Inverters per site"),
+    org: str = typer.Option("demo", help="Org id"),
+    org_name: str = typer.Option("Demo Org", help="Org display name"),
+) -> None:
+    """Print a simulator fleet YAML (gateways on 127.0.0.1; for demos and the install test, never real IPs)."""
+    from sunowl.core.fleet import dump_fleet, sim_fleet
+    from sunowl.core.models import Org
+
+    fleet = sim_fleet(sites, inverters).model_copy(update={"org": Org(id=org, name=org_name)})
+    typer.echo(dump_fleet(fleet), nl=False)
+
+
 @config_app.command("sync")
 def config_sync(
     config: Path = typer.Option(Path("data/fleet.yaml"), help="Fleet config path"),
