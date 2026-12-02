@@ -169,6 +169,58 @@ def bench() -> None:
     _not_yet("bench")
 
 
+db_app = typer.Typer(help="Database migrations.", no_args_is_help=True)
+config_app = typer.Typer(help="Fleet configuration.", no_args_is_help=True)
+app.add_typer(db_app, name="db")
+app.add_typer(config_app, name="config")
+
+
+@db_app.command("upgrade")
+def db_upgrade(url: str | None = typer.Option(None, help="DB URL (default: $SUNOWL_DATABASE_URL)")) -> None:
+    """Apply migrations up to head."""
+    from sunowl.db.migrate import upgrade
+
+    upgrade(url)
+    typer.echo("db: head")
+
+
+@db_app.command("downgrade")
+def db_downgrade(
+    revision: str = typer.Argument("base"),
+    url: str | None = typer.Option(None, help="DB URL (default: $SUNOWL_DATABASE_URL)"),
+) -> None:
+    """Revert migrations (default: everything)."""
+    from sunowl.db.migrate import downgrade
+
+    downgrade(url, revision)
+    typer.echo(f"db: {revision}")
+
+
+@config_app.command("sync")
+def config_sync(
+    config: Path = typer.Option(Path("data/fleet.yaml"), help="Fleet config path"),
+    url: str | None = typer.Option(None, help="DB URL (default: $SUNOWL_DATABASE_URL)"),
+) -> None:
+    """Upsert fleet.yaml into the database (removed items are deactivated)."""
+    import asyncio
+
+    from sunowl.core.fleet import load_fleet
+    from sunowl.db.engine import make_engine, session_factory
+    from sunowl.db.sync import sync_fleet
+
+    fleet = load_fleet(config)
+
+    async def run() -> str:
+        engine = make_engine(url)
+        try:
+            async with session_factory(engine)() as s, s.begin():
+                return (await sync_fleet(s, fleet)).summary()
+        finally:
+            await engine.dispose()
+
+    typer.echo(f"config sync: {asyncio.run(run())}")
+
+
 @app.callback()
 def main() -> None:
     """SunOwl CLI."""

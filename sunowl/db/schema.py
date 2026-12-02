@@ -1,0 +1,213 @@
+"""SQLAlchemy 2 table definitions. Every row carries org_id (multi-tenant, D-011)."""
+
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Any
+
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    DateTime,
+    Float,
+    ForeignKey,
+    Index,
+    Integer,
+    MetaData,
+    SmallInteger,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+)
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+NAMING = {
+    "ix": "ix_%(column_0_label)s",
+    "uq": "uq_%(table_name)s_%(column_0_name)s",
+    "ck": "ck_%(table_name)s_%(constraint_name)s",
+    "fk": "fk_%(table_name)s_%(column_0_name)s_%(referred_table_name)s",
+    "pk": "pk_%(table_name)s",
+}
+
+TS = DateTime(timezone=True)
+
+
+class Base(DeclarativeBase):
+    metadata = MetaData(naming_convention=NAMING)
+
+
+class OrgRow(Base):
+    __tablename__ = "orgs"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    name: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(TS, server_default=func.now())
+
+
+class SiteRow(Base):
+    __tablename__ = "sites"
+    __table_args__ = (UniqueConstraint("org_id", "code"),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    org_id: Mapped[str] = mapped_column(ForeignKey("orgs.id"), index=True)
+    code: Mapped[str] = mapped_column(String(32))
+    name: Mapped[str] = mapped_column(Text)
+    tz: Mapped[str] = mapped_column(String(64), default="Europe/Istanbul")
+    installed_kw: Mapped[float] = mapped_column(Float)
+    curtail_mode: Mapped[str] = mapped_column(String(16), default="dynamic")
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+class GatewayRow(Base):
+    __tablename__ = "gateways"
+    __table_args__ = (UniqueConstraint("org_id", "code"),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    org_id: Mapped[str] = mapped_column(ForeignKey("orgs.id"), index=True)
+    site_id: Mapped[int] = mapped_column(ForeignKey("sites.id", ondelete="CASCADE"), index=True)
+    code: Mapped[str] = mapped_column(String(32))
+    host: Mapped[str] = mapped_column(Text)
+    port: Mapped[int] = mapped_column(Integer, default=502)
+    protocol: Mapped[str] = mapped_column(String(16), default="tcp")
+    timeout_s: Mapped[float] = mapped_column(Float, default=1.0)
+    inter_request_delay_ms: Mapped[int] = mapped_column(Integer, default=20)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+class DeviceRow(Base):
+    __tablename__ = "devices"
+    __table_args__ = (UniqueConstraint("gateway_id", "slave_id"),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    org_id: Mapped[str] = mapped_column(ForeignKey("orgs.id"), index=True)
+    gateway_id: Mapped[int] = mapped_column(ForeignKey("gateways.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(64))
+    slave_id: Mapped[int] = mapped_column(SmallInteger)
+    profile: Mapped[str] = mapped_column(String(64))
+    tags: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list)
+    presets: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    nominal_kw: Mapped[float] = mapped_column(Float)
+
+
+class UserRow(Base):
+    __tablename__ = "users"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    org_id: Mapped[str] = mapped_column(ForeignKey("orgs.id"), index=True)
+    email: Mapped[str] = mapped_column(String(254), unique=True)
+    name: Mapped[str] = mapped_column(Text, default="")
+    role: Mapped[str] = mapped_column(String(16), default="viewer")  # viewer|operator|admin
+    password_hash: Mapped[str | None] = mapped_column(Text)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(TS, server_default=func.now())
+
+
+# Wide measurement table: frequently used normalized points as columns, the rest in `extra`.
+MEASUREMENT_COLUMNS: tuple[str, ...] = (
+    "ac_power_w",
+    "ac_voltage_v",
+    "ac_current_a",
+    "frequency_hz",
+    "cos_phi",
+    "dc1_power_w",
+    "dc1_voltage_v",
+    "dc1_current_a",
+    "dc2_power_w",
+    "dc2_voltage_v",
+    "dc2_current_a",
+    "energy_day_wh",
+    "energy_total_wh",
+    "temp_inverter_c",
+    "temp_booster_c",
+    "iso_resistance_mohm",
+)
+MEASUREMENT_INT_COLUMNS: tuple[str, ...] = ("state", "inverter_state", "alarm")
+
+
+class MeasurementRow(Base):
+    __tablename__ = "measurements"
+    ts: Mapped[datetime] = mapped_column(TS, primary_key=True)
+    device_id: Mapped[int] = mapped_column(ForeignKey("devices.id", ondelete="CASCADE"), primary_key=True)
+    org_id: Mapped[str] = mapped_column(String(32))
+    ac_power_w: Mapped[float | None] = mapped_column(Float)
+    ac_voltage_v: Mapped[float | None] = mapped_column(Float)
+    ac_current_a: Mapped[float | None] = mapped_column(Float)
+    frequency_hz: Mapped[float | None] = mapped_column(Float)
+    cos_phi: Mapped[float | None] = mapped_column(Float)
+    dc1_power_w: Mapped[float | None] = mapped_column(Float)
+    dc1_voltage_v: Mapped[float | None] = mapped_column(Float)
+    dc1_current_a: Mapped[float | None] = mapped_column(Float)
+    dc2_power_w: Mapped[float | None] = mapped_column(Float)
+    dc2_voltage_v: Mapped[float | None] = mapped_column(Float)
+    dc2_current_a: Mapped[float | None] = mapped_column(Float)
+    energy_day_wh: Mapped[float | None] = mapped_column(Float)
+    energy_total_wh: Mapped[float | None] = mapped_column(Float)
+    temp_inverter_c: Mapped[float | None] = mapped_column(Float)
+    temp_booster_c: Mapped[float | None] = mapped_column(Float)
+    iso_resistance_mohm: Mapped[float | None] = mapped_column(Float)
+    state: Mapped[int | None] = mapped_column(Integer)
+    inverter_state: Mapped[int | None] = mapped_column(Integer)
+    alarm: Mapped[int | None] = mapped_column(Integer)
+    extra: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+
+
+Index("ix_measurements_org_ts", MeasurementRow.org_id, MeasurementRow.ts.desc())
+
+
+class DeviceStatusRow(Base):
+    __tablename__ = "device_status"
+    device_id: Mapped[int] = mapped_column(ForeignKey("devices.id", ondelete="CASCADE"), primary_key=True)
+    org_id: Mapped[str] = mapped_column(String(32), index=True)
+    status: Mapped[str] = mapped_column(String(16), default="unknown")  # online|offline|unknown
+    last_seen: Mapped[datetime | None] = mapped_column(TS)
+    consecutive_failures: Mapped[int] = mapped_column(Integer, default=0)
+    last_values: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    static_info: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    updated_at: Mapped[datetime] = mapped_column(TS, server_default=func.now())
+
+
+class EventRow(Base):
+    __tablename__ = "events"
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    org_id: Mapped[str] = mapped_column(String(32))
+    ts: Mapped[datetime] = mapped_column(TS)
+    site_id: Mapped[int | None] = mapped_column(ForeignKey("sites.id", ondelete="CASCADE"))
+    device_id: Mapped[int | None] = mapped_column(ForeignKey("devices.id", ondelete="CASCADE"))
+    kind: Mapped[str] = mapped_column(String(32))  # alarm|comm|command|system
+    severity: Mapped[str] = mapped_column(String(16), default="info")  # info|warning|critical
+    code: Mapped[str | None] = mapped_column(String(64))
+    message: Mapped[str] = mapped_column(Text, default="")
+    data: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    cleared_at: Mapped[datetime | None] = mapped_column(TS)
+    ack_at: Mapped[datetime | None] = mapped_column(TS)
+    ack_by: Mapped[str | None] = mapped_column(String(254))
+
+
+Index("ix_events_org_ts", EventRow.org_id, EventRow.ts.desc())
+
+
+class CommandRow(Base):
+    """Every write goes through here (D-012); the control service picks up 'pending' rows."""
+
+    __tablename__ = "commands"
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    org_id: Mapped[str] = mapped_column(String(32), index=True)
+    created_at: Mapped[datetime] = mapped_column(TS, server_default=func.now())
+    created_by: Mapped[str] = mapped_column(String(254))
+    site_id: Mapped[int | None] = mapped_column(ForeignKey("sites.id", ondelete="CASCADE"))
+    device_id: Mapped[int | None] = mapped_column(ForeignKey("devices.id", ondelete="CASCADE"))
+    capability: Mapped[str] = mapped_column(String(32))
+    params: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
+    status: Mapped[str] = mapped_column(String(16), default="pending", index=True)
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    result: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    updated_at: Mapped[datetime] = mapped_column(TS, server_default=func.now())
+
+
+class AuditRow(Base):
+    __tablename__ = "audit_log"
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    org_id: Mapped[str] = mapped_column(String(32), index=True)
+    ts: Mapped[datetime] = mapped_column(TS, server_default=func.now())
+    actor: Mapped[str] = mapped_column(String(254))
+    action: Mapped[str] = mapped_column(String(64))
+    target: Mapped[str | None] = mapped_column(Text)
+    data: Mapped[dict[str, Any] | None] = mapped_column(JSONB)

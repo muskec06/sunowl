@@ -8,6 +8,9 @@ dependencies = [
     "pydantic>=2.7",
     "pyyaml>=6.0",
     "pymodbus>=3.7,<4",
+    "sqlalchemy[asyncio]>=2.0.30",
+    "asyncpg>=0.29",
+    "alembic>=1.13",
 ]
 
 [project.scripts]
