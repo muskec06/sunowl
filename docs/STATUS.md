@@ -4,8 +4,8 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-8/04-diger-inverterler
-**Rapor sayacı:** 0/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Sıradaki adım:** faz-8/05-sayac-sensor
+**Rapor sayacı:** 1/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** [2026-12-02-faz-8-ara](reports/2026-12-02-faz-8-ara.md)
 **Tamamlanan fazlar:** Faz 0 (6b028fe), Faz 1 (8a5e60f), Faz 2 (6cc03c2), Faz 3 (c7a1ae9), Faz 4 (c6d9ae9), Faz 5 (03e7e73), Faz 6 (f1cab3d), Faz 7 (250a39e)
 
@@ -33,7 +33,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | [01b-sunspec-sim](steps/faz-8/01b-sunspec-sim.md) | tamam | 0f31717 |
 | [02-huawei](steps/faz-8/02-huawei.md) | tamam | 119dfd2 |
 | [03-sungrow](steps/faz-8/03-sungrow.md) | tamam | 33dd163 |
-| [04-diger-inverterler](steps/faz-8/04-diger-inverterler.md) | bekliyor | |
+| [04-diger-inverterler](steps/faz-8/04-diger-inverterler.md) | tamam | b48fbfb |
 | [05-sayac-sensor](steps/faz-8/05-sayac-sensor.md) | bekliyor | |
 | [06-faz8-kapisi](steps/faz-8/06-faz8-kapisi.md) | bekliyor | |
 | [faz-6/01b-epias-ptf](steps/faz-6/01b-epias-ptf.md) | ertelendi (EPİAŞ hesabı) | |
@@ -45,6 +45,13 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı · ertelendi
 - Performansı tüm saha için tek akran eşiğiyle ölçmek (D-067): DC/AC tasarım farkı ±%9, sağlam inverterler işaretlendi → kendi tabanı (D-071)
 
 ## Son devir notları (en fazla 3; eskiler docs/history/<faz>.md'ye)
+
+### 04-diger-inverterler — tamam (b48fbfb)
+- Ne var: profiles/solis_3p.yaml, growatt_max.yaml (V1.24 0–124 haritası), goodwe_dt.yaml (yalnız izleme); docs/vendors/solis.md, growatt.md, goodwe.md; tests/test_vendor_misc.py (3 marka parametrik)
+- Sonraki adımın kullanacağı: profil + `sim:` kalıbı; cihaz tipi alanı yok (05'te 'meter'/'weather' eklenecek)
+- Çalıştır: uv run pytest -q tests/test_vendor_misc.py
+- Karar: D-076 (Growatt yalnız kalıcı mod; GoodWe izleme)
+- Açık/sorun: Growatt TL-X/TL3-X 3000+ haritası ayrı profil ister; tüm ofsetler pilotta doğrulanmalı
 
 ### 03-sungrow — tamam (33dd163)
 - Ne var: profiles/sungrow_sg_cx.yaml (9 MPPT, 18 string, FC04+FC03 kontrol bloğu), docs/vendors/sungrow.md; SimControl `limit_enable_value`, `connect_on/off`; ara rapor docs/reports/2026-12-02-faz-8-ara.md; değişmiş kararlar arşive taşındı
@@ -59,10 +66,3 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı · ertelendi
 - Çalıştır: uv run pytest -q tests/test_huawei.py
 - Karar: D-074 (Huawei dinamik mod = yeniden yazma; güvenli mod inverter ayarı)
 - Açık/sorun: register ofsetleri bellekten — pilotta doğrula; alarm bit tabloları ve uzaktan aç/kapa yok
-
-### 01b-sunspec-sim — tamam (0f31717)
-- Ne var: profiles/sunspec_sim.yaml (`sim_profile()` üretir; testte eşitlik), sim SimControl limit_pct/limit_sf/limit_enable/revert_s/connect, sim `_put` SF'li; executor güç okuması SF uygular; CLI `sunowl sunspec` (keşif → YAML, yalnız localhost)
-- Sonraki adımın kullanacağı: yeni marka profili + gerekirse `SimControl` alanları; `sim_fleet(..., profile=...)`
-- Çalıştır: uv run pytest -q tests/test_sunspec_sim.py
-- Karar: D-073 (SunSpec profili bir kez keşfedilip YAML'a yazılır)
-- Açık/sorun: 704 (700 serisi) ve 124 eşlenmedi; bench SunSpec ile ölçülmedi
