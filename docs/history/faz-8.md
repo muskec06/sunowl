@@ -13,3 +13,10 @@
 - Çalıştır: uv run pytest -q tests/test_sunspec_sim.py
 - Karar: D-073 (SunSpec profili bir kez keşfedilip YAML'a yazılır)
 - Açık/sorun: 704 (700 serisi) ve 124 eşlenmedi; bench SunSpec ile ölçülmedi
+
+### 02-huawei — tamam (119dfd2)
+- Ne var: profiles/huawei_sun2000.yaml (FC03, ABCD, 20 string / 10 MPPT, 40125 sınır), docs/vendors/huawei-sun2000.md (SDongle/SmartLogger notları); `Strings.mppt` çok haneli ("10B"), `mppts()`; sim N MPPT, `sim.strings_always`, `SimControl.limit_scale`; web string ızgarası sayısal sıralı
+- Sonraki adımın kullanacağı: aynı kalıp (profil YAML + sim ipuçları + test_huawei.py benzeri test)
+- Çalıştır: uv run pytest -q tests/test_huawei.py
+- Karar: D-074 (Huawei dinamik mod = yeniden yazma; güvenli mod inverter ayarı)
+- Açık/sorun: register ofsetleri bellekten — pilotta doğrula; alarm bit tabloları ve uzaktan aç/kapa yok

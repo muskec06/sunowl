@@ -4,8 +4,8 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-8/05a-sayac-sensor-surucu
-**Rapor sayacı:** 1/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Sıradaki adım:** faz-8/05b-saha-cikis-pr
+**Rapor sayacı:** 2/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** [2026-12-02-faz-8-ara](reports/2026-12-02-faz-8-ara.md)
 **Tamamlanan fazlar:** Faz 0 (6b028fe), Faz 1 (8a5e60f), Faz 2 (6cc03c2), Faz 3 (c7a1ae9), Faz 4 (c6d9ae9), Faz 5 (03e7e73), Faz 6 (f1cab3d), Faz 7 (250a39e)
 
@@ -34,7 +34,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | [02-huawei](steps/faz-8/02-huawei.md) | tamam | 119dfd2 |
 | [03-sungrow](steps/faz-8/03-sungrow.md) | tamam | 33dd163 |
 | [04-diger-inverterler](steps/faz-8/04-diger-inverterler.md) | tamam | b48fbfb |
-| [05a-sayac-sensor-surucu](steps/faz-8/05a-sayac-sensor-surucu.md) | bekliyor | |
+| [05a-sayac-sensor-surucu](steps/faz-8/05a-sayac-sensor-surucu.md) | tamam | 9ad9738 |
 | [05b-saha-cikis-pr](steps/faz-8/05b-saha-cikis-pr.md) | bekliyor | |
 | [06-faz8-kapisi](steps/faz-8/06-faz8-kapisi.md) | bekliyor | |
 | [faz-6/01b-epias-ptf](steps/faz-6/01b-epias-ptf.md) | ertelendi (EPİAŞ hesabı) | |
@@ -46,6 +46,13 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı · ertelendi
 - Performansı tüm saha için tek akran eşiğiyle ölçmek (D-067): DC/AC tasarım farkı ±%9, sağlam inverterler işaretlendi → kendi tabanı (D-071)
 
 ## Son devir notları (en fazla 3; eskiler docs/history/<faz>.md'ye)
+
+### 05a-sayac-sensor-surucu — tamam (9ad9738)
+- Ne var: profiles/janitza_umg.yaml, entes_mpr.yaml (ofsetler doğrulanmadı), irradiance_sensor.yaml; `Meta.kind`, `Device.kind`, `DeviceRow.kind` (0013); sim `SimMeter`/`SimSensor` (`extra_truth` kancası), `sim_fleet(meter=, sensor=)` slave 200/201; yeni noktalar energy_export_wh/energy_import_wh/irradiance_w_m2/temp_module_c/wind_speed_m_s
+- Sonraki adımın kullanacağı: `DeviceRow.kind`, ölçümlerde sayaç `ac_power_w`/`energy_export_wh`, sensör `irradiance_w_m2` (extra JSONB)
+- Çalıştır: uv run pytest -q tests/test_meter_sensor.py
+- Karar: D-077 (cihaz türü; tüketiciler yalnız inverter; sayaç işareti)
+- Açık/sorun: web cihaz listeleri sayaç/sensörü inverter gibi gösterir (05b); sim fleet çok gateway'li sahada port kaydı hatası düzeltildi
 
 ### 04-diger-inverterler — tamam (b48fbfb)
 - Ne var: profiles/solis_3p.yaml, growatt_max.yaml (V1.24 0–124 haritası), goodwe_dt.yaml (yalnız izleme); docs/vendors/solis.md, growatt.md, goodwe.md; tests/test_vendor_misc.py (3 marka parametrik)
@@ -60,10 +67,3 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı · ertelendi
 - Çalıştır: uv run pytest -q tests/test_sungrow.py
 - Karar: D-075
 - Açık/sorun: ofsetler pilotta doğrulanmalı; Sungrow kimlik register'ı (5000 cihaz tipi) modele göre değişir, kimlik kontrolü yok
-
-### 02-huawei — tamam (119dfd2)
-- Ne var: profiles/huawei_sun2000.yaml (FC03, ABCD, 20 string / 10 MPPT, 40125 sınır), docs/vendors/huawei-sun2000.md (SDongle/SmartLogger notları); `Strings.mppt` çok haneli ("10B"), `mppts()`; sim N MPPT, `sim.strings_always`, `SimControl.limit_scale`; web string ızgarası sayısal sıralı
-- Sonraki adımın kullanacağı: aynı kalıp (profil YAML + sim ipuçları + test_huawei.py benzeri test)
-- Çalıştır: uv run pytest -q tests/test_huawei.py
-- Karar: D-074 (Huawei dinamik mod = yeniden yazma; güvenli mod inverter ayarı)
-- Açık/sorun: register ofsetleri bellekten — pilotta doğrula; alarm bit tabloları ve uzaktan aç/kapa yok
