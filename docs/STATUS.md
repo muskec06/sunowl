@@ -4,8 +4,8 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-4/02-yurutucu
-**Rapor sayacı:** 1/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Sıradaki adım:** faz-4/03-keepalive
+**Rapor sayacı:** 2/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** [2026-12-02-faz-3-faz-sonu](reports/2026-12-02-faz-3-faz-sonu.md)
 **Tamamlanan fazlar:** Faz 0 (6b028fe), Faz 1 (8a5e60f), Faz 2 (6cc03c2), Faz 3 (c7a1ae9)
 
@@ -30,7 +30,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | Adım | Durum | Commit |
 | --- | --- | --- |
 | [01-komut-modeli](steps/faz-4/01-komut-modeli.md) | tamam | 3a734fa |
-| [02-yurutucu](steps/faz-4/02-yurutucu.md) | bekliyor | |
+| [02-yurutucu](steps/faz-4/02-yurutucu.md) | tamam | 2b865ce |
 | [03-keepalive](steps/faz-4/03-keepalive.md) | bekliyor | |
 | [04-kontrol-api-ui](steps/faz-4/04-kontrol-api-ui.md) | bekliyor | |
 | [05-audit](steps/faz-4/05-audit.md) | bekliyor | |
@@ -43,6 +43,13 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı
 (henüz yok)
 
 ## Son devir notları (en fazla 3; eskiler docs/history/<faz>.md'ye)
+
+### faz-4/02-yurutucu — tamam (2b865ce)
+- Ne var: control/executor.py (Executor.execute, plan_for, DeviceRef, DeviceResult, ExecConfig), control/runner.py (CommandRunner.run/run_pending, target_devices, final_status), db/notify.Listener; transport broadcast (unit 0, yanıt beklenmez), profil `transport.broadcast_write`; onayda pg_notify('commands')
+- Sonraki adımın kullanacağı: `Executor.execute(CommandType, params, mode, refs)`; worker COMMAND önceliği; keepalive için set_power dinamik varyantı yeniden yazılabilir
+- Çalıştır: uv run pytest -q tests/test_executor.py
+- Karar: D-049
+- Açık/sorun: cihaz sonucu commands.result JSONB'de; ramp süresi profilden okunmuyor (sabit 90 sn tavan bekleme)
 
 ### faz-4/01-komut-modeli — tamam (3a734fa)
 - Ne var: sunowl/control/commands.py (CommandType, Status, TRANSITIONS, Target, CommandRequest, needs_approval, check_approver, deadline), control/service.py (create_command, approve, reject, cancel, advance, expire_due, load_policy), core/models.ControlPolicy (Fleet.control), göç 0004 (commands hedef/mod/onay alanları, orgs.settings)
