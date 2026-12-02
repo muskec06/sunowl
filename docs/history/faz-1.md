@@ -19,3 +19,10 @@
 - Çalıştır: uv run sunowl sim & uv run sunowl collect --config examples/fleet.example.yaml
 - Ölçüm: 10×35, 40 ms sim + 20 ms ara bekleme → hızlı tur 4,4 sn (hedef ≤ 15)
 - Karar: D-031
+
+### faz-1/03-veritabani-sema — tamam (9a6ff3a)
+- Ne var: sunowl/db/schema.py (OrgRow…AuditRow, MEASUREMENT_COLUMNS), migrations 0001 (tablolar) + 0002 (Timescale isteğe bağlı), migrate.upgrade/downgrade, rollup.rollup(conn, org_id, device_ids, start, end, bucket) → RollupRow, sync.sync_fleet → SyncReport; CLI `sunowl db upgrade|downgrade`, `sunowl config sync`
+- Sonraki adımın kullanacağı: MeasurementRow + MEASUREMENT_COLUMNS/INT_COLUMNS (kalan noktalar extra), DeviceStatusRow; `make_engine(url)`, `$SUNOWL_DATABASE_URL`; testlerde `db_url` fixture (geçici DB)
+- Çalıştır: uv run sunowl db upgrade && uv run sunowl config sync --config examples/fleet.example.yaml
+- Karar: D-032, D-033
+- Açık/sorun: TimescaleDB konteynerde yok → Timescale rollup testi atlandı (plain date_bin yolu test edildi); 0002 Timescale'li ortamda hiç çalıştırılmadı
