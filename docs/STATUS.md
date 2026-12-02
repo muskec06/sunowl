@@ -5,8 +5,8 @@ Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu bur
 docs/steps/<faz>/ dosya adlarından kurulur.
 
 **Sıradaki adım:** faz-2/05-faz2-kapisi
-**Rapor sayacı:** 4/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
-**Son rapor:** [2026-12-02-faz-1-faz-sonu](reports/2026-12-02-faz-1-faz-sonu.md)
+**Rapor sayacı:** 0/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Son rapor:** [2026-12-02-faz-2-ara](reports/2026-12-02-faz-2-ara.md)
 **Tamamlanan fazlar:** Faz 0 (6b028fe), Faz 1 (8a5e60f)
 
 ## Fazlar
@@ -32,7 +32,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | [01-api-iskelet](steps/faz-2/01-api-iskelet.md) | tamam | b0685cc |
 | [02-kimlik-rol](steps/faz-2/02-kimlik-rol.md) | tamam | 7a9cc19 |
 | [03-okuma-uclari](steps/faz-2/03-okuma-uclari.md) | tamam | 9edd983 |
-| [04-canli-akis](steps/faz-2/04-canli-akis.md) | bekliyor | |
+| [04-canli-akis](steps/faz-2/04-canli-akis.md) | tamam | a1f169f |
 | [05-faz2-kapisi](steps/faz-2/05-faz2-kapisi.md) | bekliyor | |
 
 Durum değerleri: bekliyor · yarım · tamam · atlandı
