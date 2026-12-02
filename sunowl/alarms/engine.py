@@ -12,7 +12,7 @@ resistance and high temperature. A condition must hold ``*_for_s`` to open and b
 from __future__ import annotations
 
 import statistics
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
 from functools import partial
@@ -26,6 +26,7 @@ from sunowl.drivers.codec import Value
 from sunowl.drivers.profile import Profile, Severity
 
 ChangeKind = Literal["open", "clear"]
+SEEN_A = 0.5  # a string that once carried this much current is connected (unused board inputs stay 0)
 
 
 @dataclass(frozen=True)
@@ -62,6 +63,7 @@ class _Dev:
     profile: Profile
     values: dict[str, Value] = field(default_factory=dict[str, Value])
     offline: bool = False
+    strings_seen: set[str] = field(default_factory=set[str])  # strings that ever carried current (= connected)
 
 
 @dataclass
@@ -98,6 +100,10 @@ class AlarmEngine:
         if d is not None and reading.values:
             d.values.update(reading.values)
             d.offline = False
+            for s, point in d.profile.strings.currents.items():
+                i = _num(reading.values.get(point))
+                if i is not None and i >= SEEN_A:
+                    d.strings_seen.add(s)
 
     def comm_event(self, ev: CommEvent) -> None:
         if ev.code == "gateway_down":
@@ -166,9 +172,11 @@ class AlarmEngine:
                 out[k("temp_high")] = Condition(
                     "warning", f"{d.name}: sıcaklık yüksek ({temp:.1f} °C)", p.temp_for_s, {"temp_c": temp}
                 )
+            string_alarm = self._strings(d, k, out)
             ac = _num(d.values.get("ac_power_w"))
             med = median.get(d.site)
-            faulted = has_code or (st is not None and int(st) in a.fault_states)
+            # an open or weak string already explains the device's lower power
+            faulted = has_code or (st is not None and int(st) in a.fault_states) or string_alarm
             if not faulted and ac is not None and med is not None and med * 100 >= p.underperf_min_median_pct:
                 ratio = ac / d.nominal_w
                 if ratio < med * p.underperf_pct / 100:
@@ -179,6 +187,49 @@ class AlarmEngine:
                         {"ratio_pct": round(ratio * 100, 1), "median_pct": round(med * 100, 1)},
                     )
         return out
+
+    def _strings(self, d: _Dev, k: Callable[[str], AlarmKey], out: dict[AlarmKey, Condition]) -> bool:
+        """Fuse board: string current vs the median of the connected strings of the same MPPT; status words."""
+        p = self.policy
+        sp = d.profile.strings
+        found = False
+        for word in sp.status_points:
+            v = _num(d.values.get(word))
+            if v is not None and int(v) != 0:
+                out[k(f"fuse_board:{word}")] = Condition(
+                    "warning", f"{d.name}: string kartı durum biti ({word}={int(v)})", p.code_for_s, {"value": int(v)}
+                )
+                found = True
+        by_mppt: dict[str, list[tuple[str, float]]] = {}
+        for s, point in sp.currents.items():
+            i = _num(d.values.get(point))
+            if i is not None and s in d.strings_seen:
+                by_mppt.setdefault(sp.mppt(s), []).append((s, i))
+        for group in by_mppt.values():
+            if len(group) < 2:
+                continue
+            med = statistics.median(i for _, i in group)
+            if med < p.string_min_a:
+                continue
+            for s, i in group:
+                pct = i / med * 100
+                if pct < p.string_open_pct:
+                    out[k(f"string_open:{s}")] = Condition(
+                        "critical",
+                        f"{d.name}: string {s} akım yok ({i:.1f} A, MPPT medyanı {med:.1f} A) — sigorta/kablo",
+                        p.string_for_s,
+                        {"string": s, "current_a": round(i, 2), "median_a": round(med, 2)},
+                    )
+                    found = True
+                elif pct < p.string_low_pct:
+                    out[k(f"string_low:{s}")] = Condition(
+                        "warning",
+                        f"{d.name}: string {s} düşük (%{pct:.0f}, {i:.1f} A / {med:.1f} A)",
+                        p.string_for_s,
+                        {"string": s, "current_a": round(i, 2), "median_a": round(med, 2)},
+                    )
+                    found = True
+        return found
 
     def evaluate(self, now: datetime) -> list[Change]:
         conds = self.conditions(now)

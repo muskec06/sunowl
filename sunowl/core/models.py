@@ -141,6 +141,10 @@ class AlarmPolicy(_Model):
     comm_for_s: float = Field(default=0, ge=0)  # the collector already waits 3 failures (D-033)
     clear_s: float = Field(default=120, ge=0)
     merge_s: float = Field(default=600, ge=0)  # reopen instead of a new alarm when it returns within this
+    string_min_a: float = Field(default=1.0, ge=0)  # MPPT string median below this: no string check (low sun)
+    string_low_pct: float = Field(default=75, gt=0, lt=100)  # string below this % of its MPPT median
+    string_open_pct: float = Field(default=10, ge=0, lt=100)  # below this: open string / blown fuse
+    string_for_s: float = Field(default=900, ge=0)  # passing clouds and partial shade settle within this
     night_elevation_deg: float = Field(default=3, ge=-18, le=30)  # sun below this: only gateway alarms
 
 

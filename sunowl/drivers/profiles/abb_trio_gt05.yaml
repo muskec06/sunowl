@@ -20,7 +20,11 @@ blocks:
   - {name: status, start: 124, count: 8, group: fast}
   - {name: ac, start: 132, count: 20, group: fast}
   - {name: dc, start: 152, count: 22, group: slow}
-  - {name: boards, start: 308, count: 62, group: optional}
+  # optional boards (FC04 308-369), read only when the board reports present (129-131 in the status block)
+  - {name: comm_board, start: 308, count: 2, group: optional, requires: {x_comm_board_present: 1}}
+  - {name: fuse_status, start: 310, count: 5, group: slow, requires: {x_fuse_board_present: 1}}
+  - {name: comm_inputs, start: 315, count: 10, group: optional, requires: {x_comm_board_present: 1}}
+  - {name: fuse_strings, start: 325, count: 45, group: slow, requires: {x_fuse_board_present: 1}}
 points:
   # static (FC04 100-123)
   - {name: map_start, address: 100}
@@ -295,6 +299,14 @@ alarms:
   info: [50]  # remote off: our own command
   state_point: state
   fault_states: [9, 10, 13, 15]  # ground / OTH / self test / leak fault
+strings:
+  # Fuse Control Board string currents 1A-1E (MPPT 1), 2A-2E (MPPT 2). Status word bit meanings are not in
+  # the summary (PDF notes); any non-zero bit is reported as a board fault until verified in the pilot (Faz 10).
+  currents: {"1A": string1_current_a, "1B": string2_current_a, "1C": string3_current_a, "1D": string4_current_a,
+             "1E": string5_current_a, "2A": string6_current_a, "2B": string7_current_a, "2C": string8_current_a,
+             "2D": string9_current_a, "2E": string10_current_a}
+  status_points: [x_fuse_board_status1, x_fuse_board_status2, x_fuse_board_status3, x_fuse_board_status4,
+                  x_fuse_board_status5, x_fuse_board_status6]
 capabilities:
   set_active_power:
     params: {percent: {min: 0, max: 100}}

@@ -82,6 +82,7 @@ class GatewayPoller:
         self.metrics = PollerMetrics()
         self._now = now
         self._tasks: list[asyncio.Task[None]] = []
+        self.known: dict[int, dict[str, Value]] = {}  # last value of points that gate blocks, per slave
 
     def periods(self) -> dict[Group, float]:
         p = self.polling
@@ -120,7 +121,10 @@ class GatewayPoller:
             if not dev.enabled:
                 continue
             prof = self.profiles[dev.profile]
-            blocks = [b for b in prof.blocks if b.group is group]
+            known = self.known.get(dev.slave_id, {})
+            blocks = [
+                b for b in prof.blocks if b.group is group and all(known.get(k) == v for k, v in b.requires.items())
+            ]
             if blocks:
                 await self._read_device(dev, prof, blocks, group, stats)
         stats.duration_s = time.perf_counter() - t0
@@ -154,6 +158,9 @@ class GatewayPoller:
                 continue
             st.requests += 1
             values.update(decode_block(prof, b.start, fc, regs))
+        gates = {k for b in prof.blocks for k in b.requires}
+        if gates & values.keys():
+            self.known.setdefault(dev.slave_id, {}).update({k: values[k] for k in gates & values.keys()})
         if values or errors:
             await self.out.put(
                 Reading(device_key(self.gateway.code, dev.slave_id), self._now(), group, values, tuple(errors))

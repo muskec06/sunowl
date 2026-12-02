@@ -29,8 +29,17 @@ def test_blocks(profile: Profile) -> None:
         (124, 8, Group.FAST),
         (132, 20, Group.FAST),
         (152, 22, Group.SLOW),
-        (308, 62, Group.OPTIONAL),
+        (308, 2, Group.OPTIONAL),
+        (310, 5, Group.SLOW),
+        (315, 10, Group.OPTIONAL),
+        (325, 45, Group.SLOW),
     ]
+    assert {b.name: b.requires for b in profile.blocks if b.requires} == {
+        "comm_board": {"x_comm_board_present": 1},
+        "fuse_status": {"x_fuse_board_present": 1},
+        "comm_inputs": {"x_comm_board_present": 1},
+        "fuse_strings": {"x_fuse_board_present": 1},
+    }
     assert profile.protocol_address(124) == 123
 
 

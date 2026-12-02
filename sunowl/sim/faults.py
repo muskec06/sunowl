@@ -3,6 +3,8 @@
 Commands (one JSON object per line), answered with {"ok": true} or {"ok": false, "error": ...}:
   {"op": "inject", "kind": "unresponsive|busy|alarm|underperform", "gateway": "GES01-GW1", "slave": 11,
    "code": 23, "factor": 0.6}
+  {"op": "inject", "kind": "string", "gateway": "GES01-GW1", "slave": 11, "string": "1B", "factor": 0}
+  {"op": "inject", "kind": "fuse_status", "gateway": "GES01-GW1", "slave": 11, "word": 1, "value": 4}
   {"op": "inject", "kind": "gateway_down|slow_line", "gateway": "GES01-GW1", "delay_ms": 400}
   {"op": "clear", "gateway": "GES01-GW1", "slave": 11}   # slave/gateway optional -> broader scope
   {"op": "truth"}
@@ -16,7 +18,7 @@ from typing import Any
 
 from sunowl.sim.fleet import SimFleet
 
-DEVICE_FAULTS = {"unresponsive", "busy", "alarm", "underperform"}
+DEVICE_FAULTS = {"unresponsive", "busy", "alarm", "underperform", "string", "fuse_status"}
 GATEWAY_FAULTS = {"gateway_down", "slow_line"}
 
 
@@ -37,6 +39,13 @@ class FaultController:
                 dev.busy = True
             elif kind == "alarm":
                 dev.set_alarm(int(kw.get("code", 23)))
+            elif kind == "string":  # {"string": "1B", "factor": 0} -> open string / blown fuse
+                s = str(kw.get("string", ""))
+                if s not in dev.string_weight:
+                    raise ValueError(f"bilinmeyen string: {s}")
+                dev.string_factor[s] = float(kw.get("factor", 0.0))
+            elif kind == "fuse_status":  # {"word": 1, "value": 4} -> board status word (1-based)
+                dev.fuse_status[int(kw.get("word", 1)) - 1] = int(kw.get("value", 1))
             else:
                 dev.underperform = float(kw.get("factor", 0.6))
         elif kind == "gateway_down":

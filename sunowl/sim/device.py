@@ -13,6 +13,8 @@ from sunowl.sim.physics import CloudModel, Location, ambient_temp_c, poa_irradia
 
 ILLEGAL_ADDRESS = 0x02
 MAX_STEP_S = 60.0
+FUSE_BOARD_SHARE = 0.5  # share of simulated inverters with a Fuse Control Board
+STRINGS_PER_MPPT = 4  # used inputs per MPPT (A-D); the remaining board inputs read 0 A
 
 
 def stable_seed(*parts: object) -> int:
@@ -65,6 +67,11 @@ class SimInverter:
         self.energy_week_wh = rng.uniform(0, 1e6)
         self.energy_month_wh = rng.uniform(0, 3e6)
         self.energy_year_wh = rng.uniform(0, 30e6)
+        # string monitoring (Faz 7/03): board presence, per-string spread, injected string factor and status words
+        self.fuse_board = rng.random() < FUSE_BOARD_SHARE
+        self.string_weight = {s: rng.uniform(0.98, 1.02) for s in profile.strings.currents}
+        self.string_factor: dict[str, float] = {}  # 0 = open string / blown fuse, 0.6 = degraded or soiled
+        self.fuse_status = [0] * len(profile.strings.status_points)
         self.start = start
         self.last: datetime = start
         self.truth: dict[str, Value] = {}
@@ -118,11 +125,19 @@ class SimInverter:
             return 0.0
         return min(self._dc_power_w(t) * 0.975 * self.underperform, self.nominal_w * self.limit_pct / 100.0)
 
+    def used_strings(self) -> list[str]:
+        return [s for s in self.profile.strings.currents if "ABCDEFGH".index(s[1:2] or "A") < STRINGS_PER_MPPT]
+
+    def string_share(self) -> float:
+        """Share of the array still delivering (open strings lose their power, board or not)."""
+        used = self.used_strings()
+        return sum(self.string_factor.get(s, 1.0) for s in used) / len(used) if used else 1.0
+
     def _dc_power_w(self, t: datetime) -> float:
         g = poa_irradiance(t, self.loc, self.clouds)
         t_cell = ambient_temp_c(t, self.loc) + g / 800 * 25
         p = self.nominal_w * self.dc_ratio * self.perf * g / 1000 * (1 - 0.004 * (t_cell - 25))
-        return max(0.0, p)
+        return max(0.0, p * self.string_share())
 
     def _integrate(self, now: datetime) -> None:
         t = self.last
@@ -187,6 +202,18 @@ class SimInverter:
             truth[f"dc{ch}_power_w"] = p
             truth[f"dc{ch}_voltage_v"] = v
             truth[f"dc{ch}_current_a"] = p / v if v else 0.0
+        truth["x_fuse_board_present"] = int(self.fuse_board)
+        if self.fuse_board:
+            used = set(self.used_strings())
+            for ch in (1, 2):
+                names = [s for s in self.profile.strings.currents if s.startswith(str(ch))]
+                w = {s: self.string_weight[s] * self.string_factor.get(s, 1.0) if s in used else 0.0 for s in names}
+                total = sum(w.values())
+                i_ch = float(truth[f"dc{ch}_current_a"] or 0.0)  # type: ignore[arg-type]
+                for s in names:
+                    truth[self.profile.strings.currents[s]] = i_ch * w[s] / total if total else 0.0
+            for name, v in zip(self.profile.strings.status_points, self.fuse_status, strict=True):
+                truth[name] = v
         truth.update(self.profile.sim.states.get(cond, {}))
         if self.alarm_code is not None:
             truth["alarm"] = self.alarm_code
@@ -296,6 +323,8 @@ class SimInverter:
     def clear_faults(self) -> None:
         self.unresponsive = self.busy = False
         self.underperform = 1.0
+        self.string_factor.clear()
+        self.fuse_status = [0] * len(self.fuse_status)
         if self.alarm_code is not None:
             self.alarm_code = None
             if self.condition == "fault":

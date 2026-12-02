@@ -83,6 +83,9 @@ class Block(_M):
     start: Addr
     count: int = Field(ge=1, le=MAX_BLOCK_REGS)
     group: Group = Group.FAST
+    requires: dict[str, int] = Field(
+        default_factory=dict[str, int], description="read only when these points last read these values"
+    )
 
     @property
     def end(self) -> int:
@@ -229,6 +232,17 @@ class Alarms(_M):
         return "warning" if code in self.warning else self.default_severity
 
 
+class Strings(_M):
+    """String monitoring (Faz 7/03): per-string current points (name = MPPT digit + letter, e.g. "1A") and
+    board status words whose non-zero value is a fault."""
+
+    currents: dict[str, str] = {}
+    status_points: tuple[str, ...] = ()
+
+    def mppt(self, string: str) -> str:
+        return string[:1]
+
+
 class Profile(_M):
     meta: Meta
     transport: Transport = Transport()
@@ -238,6 +252,7 @@ class Profile(_M):
     enums: dict[str, dict[int, str]] = {}
     capabilities: dict[CapabilityName, Capability] = {}
     alarms: Alarms = Alarms()
+    strings: Strings = Strings()
     sim: SimHints = SimHints()
 
     def fc_of(self, item: Block | Point | Identity) -> int:
@@ -277,6 +292,11 @@ class Profile(_M):
         for ap in (self.alarms.point, self.alarms.state_point):
             if ap is not None and ap not in names:
                 errors.append(f"alarms: bilinmeyen nokta {ap}")
+        for sp in [*self.strings.currents.values(), *self.strings.status_points]:
+            if sp not in names:
+                errors.append(f"strings: bilinmeyen nokta {sp}")
+        for b in self.blocks:
+            errors += [f"{b.name}: requires bilinmeyen nokta {r}" for r in b.requires if r not in names]
         for p in self.points:
             if (msg := check_point_name(p.name, p.unit)) is not None:
                 errors.append(msg)
