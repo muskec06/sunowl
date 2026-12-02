@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
+from functools import lru_cache
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -15,6 +16,7 @@ from sunowl.api.deps import get_session
 from sunowl.db.schema import (
     MEASUREMENT_COLUMNS,
     MEASUREMENT_INT_COLUMNS,
+    CommandRow,
     DeviceRow,
     DeviceStatusRow,
     EventRow,
@@ -24,6 +26,7 @@ from sunowl.db.schema import (
     SiteRow,
 )
 from sunowl.drivers.points import expected_unit
+from sunowl.drivers.profile import Profile, load_profiles
 
 router = APIRouter(tags=["fleet"])
 
@@ -93,6 +96,15 @@ class SitePowerOut(BaseModel):
     bucket: str
     unit: str
     points: list[tuple[datetime, float | None]]
+
+
+class SetpointOut(BaseModel):
+    device_id: int
+    target_pct: float | None  # last requested active power limit (command table)
+    target_status: str | None
+    target_at: datetime | None
+    actual_pct: float | None  # read back from the device (normalized active_power_limit_pct)
+    actual_at: datetime | None
 
 
 class SeriesOut(BaseModel):
@@ -316,6 +328,52 @@ async def get_device(
 ) -> DeviceOut:
     d, gw = await _device(session, device_id, user.org_id)
     return _device_out(d, gw, await session.get(DeviceStatusRow, d.id), detail=True)
+
+
+@lru_cache(maxsize=1)
+def _profiles() -> dict[str, Profile]:
+    return load_profiles()
+
+
+@router.get("/profiles/{name}/enums")
+async def profile_enums(name: str, user: CurrentUser = Depends(current_user)) -> dict[str, dict[int, str]]:
+    """Code -> text tables per point (state, alarm, model …) so clients can label raw values."""
+    del user  # authentication only; profiles are not org data
+    prof = _profiles().get(name)
+    if prof is None:
+        raise HTTPException(404, "profil bulunamadı")
+    return {p.name: prof.enums[p.enum] for p in prof.points if p.enum is not None}
+
+
+POWER_LIMIT = "power_limit"  # command capability for active power limiting (Faz 4)
+
+
+@router.get("/devices/{device_id}/setpoint")
+async def device_setpoint(
+    device_id: int, user: CurrentUser = Depends(current_user), session: AsyncSession = Depends(get_session)
+) -> SetpointOut:
+    d, _ = await _device(session, device_id, user.org_id)
+    cmd = await session.scalar(
+        select(CommandRow)
+        .where(
+            CommandRow.org_id == user.org_id,
+            CommandRow.device_id == d.id,
+            CommandRow.capability == POWER_LIMIT,
+        )
+        .order_by(CommandRow.created_at.desc(), CommandRow.id.desc())
+        .limit(1)
+    )
+    st = await session.get(DeviceStatusRow, d.id)
+    actual = (st.last_values or {}).get("active_power_limit_pct") if st else None
+    target = cmd.params.get("pct") if cmd else None
+    return SetpointOut(
+        device_id=d.id,
+        target_pct=float(target) if isinstance(target, int | float) else None,
+        target_status=cmd.status if cmd else None,
+        target_at=cmd.created_at if cmd else None,
+        actual_pct=float(actual) if isinstance(actual, int | float) else None,
+        actual_at=st.last_seen if st and actual is not None else None,
+    )
 
 
 def choose_bucket(start: datetime, end: datetime) -> str:

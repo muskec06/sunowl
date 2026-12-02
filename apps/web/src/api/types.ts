@@ -81,3 +81,29 @@ export interface SitePower {
   unit: string;
   points: [string, number | null][];
 }
+
+export interface Setpoint {
+  device_id: number;
+  target_pct: number | null;
+  target_status: string | null;
+  target_at: string | null;
+  actual_pct: number | null;
+  actual_at: string | null;
+}
+
+export interface EventItem {
+  id: number;
+  ts: string;
+  site_id: number | null;
+  device_id: number | null;
+  kind: string;
+  severity: string;
+  code: string | null;
+  message: string;
+  cleared_at: string | null;
+}
+
+export interface EventPage {
+  items: EventItem[];
+  next_before_id: number | null;
+}

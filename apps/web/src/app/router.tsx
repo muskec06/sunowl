@@ -8,6 +8,7 @@ import {
 } from "@tanstack/react-router";
 import { useMe } from "../auth/useAuth";
 import { OverviewPage } from "../fleet/OverviewPage";
+import { InverterPage } from "../device/InverterPage";
 import { SitePage } from "../site/SitePage";
 import { LoginPage } from "../pages/LoginPage";
 import { Placeholder } from "../pages/Placeholder";
@@ -37,7 +38,10 @@ const siteRoute = createRoute({
 const deviceRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/devices/$deviceId",
-  component: placeholder("nav.sites"),
+  component: function DeviceRoute() {
+    const { deviceId } = deviceRoute.useParams();
+    return <InverterPage key={deviceId} deviceId={Number(deviceId)} />;
+  },
 });
 const eventsRoute = createRoute({ getParentRoute: () => appRoute, path: "/events", component: placeholder("nav.events") });
 const settingsRoute = createRoute({

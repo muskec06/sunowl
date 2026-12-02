@@ -14,7 +14,7 @@ from sunowl.core.fleet import sim_fleet
 from sunowl.core.models import Org
 from sunowl.db.engine import make_engine, session_factory
 from sunowl.db.migrate import upgrade
-from sunowl.db.schema import DeviceRow, DeviceStatusRow, EventRow, GatewayHealthRow, MeasurementRow, SiteRow
+from sunowl.db.schema import CommandRow, DeviceRow, DeviceStatusRow, EventRow, GatewayHealthRow, MeasurementRow, SiteRow
 from sunowl.db.sync import sync_fleet
 
 PW = "correct-horse-1"
@@ -178,6 +178,39 @@ async def test_site_gateways_and_power(api: tuple[httpx.AsyncClient, dict[str, i
     assert (await c.get(f"/sites/{ids['zsite']}/gateways")).status_code == 404
     bad = await c.get(f"/sites/{ids['site']}/power", params={"from": "2026-06-21T00:00:00", "to": t1.isoformat()})
     assert bad.status_code == 422
+
+
+async def test_device_setpoint(api: tuple[httpx.AsyncClient, dict[str, int]], db_url: str) -> None:
+    c, ids = api
+    sp = (await c.get(f"/devices/{ids['dev']}/setpoint")).json()
+    assert sp["target_pct"] is None and sp["actual_pct"] is None
+    eng = make_engine(db_url)
+    async with session_factory(eng)() as s, s.begin():
+        for pct in (80, 60):
+            s.add(
+                CommandRow(
+                    org_id="demo",
+                    created_by="a@demo.io",
+                    device_id=ids["dev"],
+                    capability="power_limit",
+                    params={"pct": pct},
+                )
+            )
+        st = await s.get(DeviceStatusRow, ids["dev"])
+        assert st is not None
+        st.last_values = {**(st.last_values or {}), "active_power_limit_pct": 60.0}
+    await eng.dispose()
+    sp = (await c.get(f"/devices/{ids['dev']}/setpoint")).json()
+    assert sp["target_pct"] == 60 and sp["target_status"] == "pending" and sp["actual_pct"] == 60.0
+    assert sp["actual_at"] is not None
+    assert (await c.get(f"/devices/{ids['zdev']}/setpoint")).status_code == 404
+
+
+async def test_profile_enums(api: tuple[httpx.AsyncClient, dict[str, int]]) -> None:
+    c, _ = api
+    e = (await c.get("/profiles/abb_trio_gt05/enums")).json()
+    assert e["state"]["6"] == "Run" and e["alarm"]["0"] == "No Alarm" and "dc1_state" in e
+    assert (await c.get("/profiles/nope/enums")).status_code == 404
 
 
 async def test_requires_login(db_url: str) -> None:
