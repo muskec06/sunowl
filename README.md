@@ -6,5 +6,6 @@ güvenli aktif güç kısıtlama, zaman planı ve EPİAŞ PTF'ye göre otomatik 
 - Plan: [docs/PROJECT.md](docs/PROJECT.md)
 - Durum: [docs/STATUS.md](docs/STATUS.md) · Kararlar: [docs/DECISIONS.md](docs/DECISIONS.md)
 - Claude Code ile devam: [docs/DEVAM.md](docs/DEVAM.md)
+- Whiteboard (mimari + fazlar): https://claude.ai/artifact/JsDmaxWGkwx98yZg8XFqAw
 
 Durum: planlama tamam, Faz 0 bekliyor.
