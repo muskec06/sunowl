@@ -20,3 +20,10 @@
 - Çalıştır: uv run pytest -q tests/test_huawei.py
 - Karar: D-074 (Huawei dinamik mod = yeniden yazma; güvenli mod inverter ayarı)
 - Açık/sorun: register ofsetleri bellekten — pilotta doğrula; alarm bit tabloları ve uzaktan aç/kapa yok
+
+### 03-sungrow — tamam (33dd163)
+- Ne var: profiles/sungrow_sg_cx.yaml (9 MPPT, 18 string, FC04+FC03 kontrol bloğu), docs/vendors/sungrow.md; SimControl `limit_enable_value`, `connect_on/off`; ara rapor docs/reports/2026-12-02-faz-8-ara.md; değişmiş kararlar arşive taşındı
+- Sonraki adımın kullanacağı: profil + `sim:` ipuçları kalıbı; test_sungrow.py şablonu
+- Çalıştır: uv run pytest -q tests/test_sungrow.py
+- Karar: D-075
+- Açık/sorun: ofsetler pilotta doğrulanmalı; Sungrow kimlik register'ı (5000 cihaz tipi) modele göre değişir, kimlik kontrolü yok

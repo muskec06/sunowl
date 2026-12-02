@@ -4,8 +4,8 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-8/05b-saha-cikis-pr
-**Rapor sayacı:** 2/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Sıradaki adım:** faz-8/06-faz8-kapisi
+**Rapor sayacı:** 3/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** [2026-12-02-faz-8-ara](reports/2026-12-02-faz-8-ara.md)
 **Tamamlanan fazlar:** Faz 0 (6b028fe), Faz 1 (8a5e60f), Faz 2 (6cc03c2), Faz 3 (c7a1ae9), Faz 4 (c6d9ae9), Faz 5 (03e7e73), Faz 6 (f1cab3d), Faz 7 (250a39e)
 
@@ -35,7 +35,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | [03-sungrow](steps/faz-8/03-sungrow.md) | tamam | 33dd163 |
 | [04-diger-inverterler](steps/faz-8/04-diger-inverterler.md) | tamam | b48fbfb |
 | [05a-sayac-sensor-surucu](steps/faz-8/05a-sayac-sensor-surucu.md) | tamam | 9ad9738 |
-| [05b-saha-cikis-pr](steps/faz-8/05b-saha-cikis-pr.md) | bekliyor | |
+| [05b-saha-cikis-pr](steps/faz-8/05b-saha-cikis-pr.md) | tamam | ed93bfb |
 | [06-faz8-kapisi](steps/faz-8/06-faz8-kapisi.md) | bekliyor | |
 | [faz-6/01b-epias-ptf](steps/faz-6/01b-epias-ptf.md) | ertelendi (EPİAŞ hesabı) | |
 
@@ -46,6 +46,13 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı · ertelendi
 - Performansı tüm saha için tek akran eşiğiyle ölçmek (D-067): DC/AC tasarım farkı ±%9, sağlam inverterler işaretlendi → kendi tabanı (D-071)
 
 ## Son devir notları (en fazla 3; eskiler docs/history/<faz>.md'ye)
+
+### 05b-saha-cikis-pr — tamam (ed93bfb)
+- Ne var: analytics/site.py (`site_day`, `store_site_day`, `performance_ratio`), `SiteDailyRow` + `sites.dc_kwp` (0014), rollup site satırı; GET /analytics/sites; site özeti `export_w`/`irradiance_w_m2`; rapor PR/ihracat/ışınım; canlı akışta `kind`, web saha toplamı yalnız inverter + "Saha çıkışı" KPI
+- Sonraki adımın kullanacağı: `sim_fleet(n, m, meter=..., sensor=...)`, /analytics/sites, `SiteReport.pr`
+- Çalıştır: uv run pytest -q tests/test_site_pr.py
+- Karar: D-078 (site_daily, PR tanımı)
+- Açık/sorun: analitik ekranında PR sütunu yok (yalnız API + rapor); sıcaklık düzeltmeli PR kapsam dışı
 
 ### 05a-sayac-sensor-surucu — tamam (9ad9738)
 - Ne var: profiles/janitza_umg.yaml, entes_mpr.yaml (ofsetler doğrulanmadı), irradiance_sensor.yaml; `Meta.kind`, `Device.kind`, `DeviceRow.kind` (0013); sim `SimMeter`/`SimSensor` (`extra_truth` kancası), `sim_fleet(meter=, sensor=)` slave 200/201; yeni noktalar energy_export_wh/energy_import_wh/irradiance_w_m2/temp_module_c/wind_speed_m_s
@@ -60,10 +67,3 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı · ertelendi
 - Çalıştır: uv run pytest -q tests/test_vendor_misc.py
 - Karar: D-076 (Growatt yalnız kalıcı mod; GoodWe izleme)
 - Açık/sorun: Growatt TL-X/TL3-X 3000+ haritası ayrı profil ister; tüm ofsetler pilotta doğrulanmalı
-
-### 03-sungrow — tamam (33dd163)
-- Ne var: profiles/sungrow_sg_cx.yaml (9 MPPT, 18 string, FC04+FC03 kontrol bloğu), docs/vendors/sungrow.md; SimControl `limit_enable_value`, `connect_on/off`; ara rapor docs/reports/2026-12-02-faz-8-ara.md; değişmiş kararlar arşive taşındı
-- Sonraki adımın kullanacağı: profil + `sim:` ipuçları kalıbı; test_sungrow.py şablonu
-- Çalıştır: uv run pytest -q tests/test_sungrow.py
-- Karar: D-075
-- Açık/sorun: ofsetler pilotta doğrulanmalı; Sungrow kimlik register'ı (5000 cihaz tipi) modele göre değişir, kimlik kontrolü yok
