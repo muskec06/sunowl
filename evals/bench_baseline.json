@@ -1,0 +1,20 @@
+{
+  "sites": 10,
+  "inverters": 35,
+  "duration_s": 120.2,
+  "speed": 60.0,
+  "fast_round_p50_s": 4.46,
+  "fast_round_p95_s": 4.49,
+  "fast_round_max_s": 4.49,
+  "fast_rounds": 120,
+  "error_rate": 0.0,
+  "readings": 5260,
+  "rows_expected": 4910,
+  "rows_written": 4910,
+  "data_loss": 0,
+  "rows_per_s": 40.9,
+  "energy_check": "skipped (koşu gece başlayıp gece bitmiyor)",
+  "energy_max_rel_err": null,
+  "passed": true,
+  "runs": 2
+}

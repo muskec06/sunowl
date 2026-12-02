@@ -1,0 +1,20 @@
+{
+  "sites": 10.0,
+  "inverters": 35.0,
+  "duration_s": 1500.2,
+  "speed": 60.0,
+  "fast_round_p50_s": 4.47,
+  "fast_round_p95_s": 4.51,
+  "fast_round_max_s": 4.53,
+  "fast_rounds": 1500.0,
+  "error_rate": 0.0,
+  "readings": 61610.0,
+  "rows_expected": 61260.0,
+  "rows_written": 61260.0,
+  "data_loss": 0.0,
+  "rows_per_s": 40.8,
+  "energy_check": "ok",
+  "energy_max_rel_err": 0.0001,
+  "passed": true,
+  "runs": 1
+}
