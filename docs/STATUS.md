@@ -4,8 +4,8 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-1/02-okuma-planlayici
-**Rapor sayacı:** 1/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Sıradaki adım:** faz-1/03-veritabani-sema
+**Rapor sayacı:** 2/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** [2026-12-02-faz-0-faz-sonu](reports/2026-12-02-faz-0-faz-sonu.md)
 **Tamamlanan fazlar:** Faz 0 (6b028fe)
 
@@ -30,7 +30,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | Adım | Durum | Commit |
 | --- | --- | --- |
 | [01-gateway-worker](steps/faz-1/01-gateway-worker.md) | tamam | 01688d4 |
-| [02-okuma-planlayici](steps/faz-1/02-okuma-planlayici.md) | bekliyor | |
+| [02-okuma-planlayici](steps/faz-1/02-okuma-planlayici.md) | tamam | 8c14d89 |
 | [03-veritabani-sema](steps/faz-1/03-veritabani-sema.md) | bekliyor | |
 | [04-yazici](steps/faz-1/04-yazici.md) | bekliyor | |
 | [05-haberlesme-sagligi](steps/faz-1/05-haberlesme-sagligi.md) | bekliyor | |
@@ -43,6 +43,13 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı
 (henüz yok)
 
 ## Son devir notları (en fazla 3; eskiler docs/history/faz-0.md'ye)
+
+### faz-1/02-okuma-planlayici — tamam (8c14d89)
+- Ne var: sunowl/collector/poller.py (GatewayPoller.run_round/start/stop, Reading, RoundStats, PollerMetrics, device_key), collector/service.py (Collector: workers+pollers, readings kuyruğu), models.Polling, `sunowl collect` (şimdilik yalnız tur istatistiği)
+- Sonraki adımın kullanacağı: `Collector.readings: asyncio.Queue[Reading]` (device_id, ts UTC, group, values SI, errors)
+- Çalıştır: uv run sunowl sim & uv run sunowl collect --config examples/fleet.example.yaml
+- Ölçüm: 10×35, 40 ms sim + 20 ms ara bekleme → hızlı tur 4,4 sn (hedef ≤ 15)
+- Karar: D-031
 
 ### faz-1/01-gateway-worker — tamam (01688d4)
 - Ne var: sunowl/drivers/transport.py (PymodbusTransport, TransportError, ModbusException.no_response), sunowl/collector/worker.py (GatewayWorker.read/write/start/stop, Priority, DeviceHealth, DeviceOffline, GatewayUnavailable)
