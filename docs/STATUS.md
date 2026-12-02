@@ -4,8 +4,8 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-2/04-canli-akis
-**Rapor sayacı:** 3/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Sıradaki adım:** faz-2/05-faz2-kapisi
+**Rapor sayacı:** 4/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** [2026-12-02-faz-1-faz-sonu](reports/2026-12-02-faz-1-faz-sonu.md)
 **Tamamlanan fazlar:** Faz 0 (6b028fe), Faz 1 (8a5e60f)
 
@@ -43,6 +43,13 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı
 
 ## Son devir notları (en fazla 3; eskiler docs/history/<faz>.md'ye)
 
+### faz-2/04-canli-akis — tamam (a1f169f)
+- Ne var: sunowl/api/live.py (LiveHub, Client, delta, summarize, /ws); health_store NOTIFY 'live'
+- Sonraki adımın kullanacağı: ws `{"subscribe":[site_id]}` → `snapshot` / `delta` mesajları; app.state.live
+- Çalıştır: uv run pytest -q tests/test_live.py
+- Karar: D-039 (delta + 1 sn birleştirme, tek LISTEN bağlantısı)
+- Açık/sorun: hub her itişte yeni asyncpg bağlantısı açar (havuz Faz 9 optimizasyonu olabilir)
+
 ### faz-2/03-okuma-uclari — tamam (9edd983)
 - Ne var: sunowl/api/fleet.py: GET /sites, /sites/{id}/summary (power_w, energy_today_wh, online/offline/unknown, active_alarms, gateways up/down), /sites/{id}/devices, /devices/{id} (last_values, static_info), /devices/{id}/series?point&from&to&bucket, /events?site_id&device_id&kind&active&limit&before_id
 - Sonraki adımın kullanacağı: SiteSummary/DeviceOut modelleri (canlı akış özetleri için), device_status.last_values
@@ -56,9 +63,3 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı
 - Çalıştır: uv run sunowl user add --email admin@ornek.com --org demo
 - Karar: D-037
 - Açık/sorun: yenileme token'ı iptal listesi yok (logout yalnız çerezi siler); SSO/2FA Faz 9
-
-### faz-2/01-api-iskelet — tamam (b0685cc)
-- Ne var: sunowl/api/app.py (create_app, request-id middleware, /health, /version), settings.py (Settings, SUNOWL_ env/.env), errors.py (tek tip {"error": {code, message, request_id}}), deps.get_session; `sunowl api`
-- Sonraki adımın kullanacağı: `create_app(Settings(...))`, `Depends(get_session)`, testlerde `app.router.lifespan_context` + httpx.ASGITransport
-- Çalıştır: uv run sunowl api (OpenAPI: /docs)
-- Açık/sorun: jwt_secret varsayılanı yalnız geliştirme içindir, üretimde .env zorunlu (Faz 9)
