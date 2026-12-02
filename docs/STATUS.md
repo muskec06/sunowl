@@ -4,8 +4,8 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-0/01-iskelet
-**Rapor sayacı:** 0/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Sıradaki adım:** faz-0/02-alan-modeli
+**Rapor sayacı:** 1/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** yok
 **Tamamlanan fazlar:** yok
 
@@ -29,7 +29,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 
 | Adım | Durum | Commit |
 | --- | --- | --- |
-| [01-iskelet](steps/faz-0/01-iskelet.md) | bekliyor | |
+| [01-iskelet](steps/faz-0/01-iskelet.md) | tamam | 1652337 |
 | [02-alan-modeli](steps/faz-0/02-alan-modeli.md) | bekliyor | |
 | [03-cihaz-profili](steps/faz-0/03-cihaz-profili.md) | bekliyor | |
 | [04-abb-trio-profil](steps/faz-0/04-abb-trio-profil.md) | bekliyor | |
@@ -46,4 +46,9 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı
 
 ## Son devir notları (en fazla 3; eskiler docs/history/faz-0.md'ye)
 
-(henüz yok)
+### faz-0/01-iskelet — tamam (1652337)
+- Ne var: pyproject.toml (uv, py3.12), sunowl/ + 10 alt paket, sunowl/cli.py (typer: sim/collect/api/bench 'henüz yok'), scripts/setup.sh (PG16 + sunowl_test), scripts/check.sh, CI, Dockerfile, deploy/docker-compose.yml
+- Sonraki adımın kullanacağı: `sunowl.cli.app` (typer), test DB postgresql://sunowl:sunowl@localhost/sunowl_test
+- Çalıştır: bash scripts/setup.sh && bash scripts/check.sh
+- Karar: D-023 (ruff Türkçe karakter kuralları kapalı, check.sh)
+- Açık/sorun: TimescaleDB apt'ta yok (uyarı ile devam, D-018)
