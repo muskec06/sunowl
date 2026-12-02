@@ -1,0 +1,23 @@
+{
+  "prices": {
+    "file": "evals/faz6_ptf_7d.json",
+    "hours": 168,
+    "min": -100.0,
+    "max": 3185.87,
+    "hours_le_0": 10
+  },
+  "fleet_devices": 350,
+  "slots_compared": 235200,
+  "slots_limited": 54040,
+  "setpoint_histogram": {
+    "0": 19950,
+    "30": 19180,
+    "60": 10430,
+    "70": 4480
+  },
+  "mismatches": 0,
+  "mismatch_examples": [],
+  "build_plan_s": 0.06,
+  "rules_never_winning": [],
+  "pass": true
+}
