@@ -14,7 +14,7 @@ from sunowl.core.fleet import sim_fleet
 from sunowl.core.models import Org
 from sunowl.db.engine import make_engine, session_factory
 from sunowl.db.migrate import upgrade
-from sunowl.db.schema import DeviceRow, DeviceStatusRow, EventRow, MeasurementRow, SiteRow
+from sunowl.db.schema import DeviceRow, DeviceStatusRow, EventRow, GatewayHealthRow, MeasurementRow, SiteRow
 from sunowl.db.sync import sync_fleet
 
 PW = "correct-horse-1"
@@ -136,6 +136,48 @@ async def test_events_paging(api: tuple[httpx.AsyncClient, dict[str, int]]) -> N
     act = (await c.get("/events", params={"kind": "alarm", "active": "true"})).json()
     assert [e["message"] for e in act["items"]] == ["e0"]
     assert json.dumps(p1)  # serialisable
+
+
+async def test_site_gateways_and_power(api: tuple[httpx.AsyncClient, dict[str, int]], db_url: str) -> None:
+    c, ids = api
+    gws = (await c.get(f"/sites/{ids['site']}/gateways")).json()
+    assert [g["code"] for g in gws] == ["GES01-GW1"] and gws[0]["connected"] is None  # no health report yet
+    eng = make_engine(db_url)
+    async with session_factory(eng)() as s, s.begin():
+        s.add(
+            GatewayHealthRow(
+                gateway_id=gws[0]["gateway_id"],
+                org_id="demo",
+                ts=T0,
+                connected=True,
+                p50_ms=40.0,
+                p95_ms=55.0,
+                error_rate=0.01,
+                fast_round_s=4.5,
+                last_ok_at=T0,
+                devices_online=3,
+                requests=100,
+            )
+        )
+    await eng.dispose()
+    g = (await c.get(f"/sites/{ids['site']}/gateways")).json()[0]
+    assert g["connected"] is True and g["p95_ms"] == 55.0 and g["devices_online"] == 3
+
+    t1 = T0 + timedelta(hours=1)
+    params = {"from": T0.isoformat(), "to": t1.isoformat()}
+    r = (await c.get(f"/sites/{ids['site']}/power", params=params)).json()
+    assert r["bucket"] == "5m" and r["unit"] == "W" and len(r["points"]) == 12
+    assert r["points"][0][1] == 2.0 and r["points"][1][1] == 7.0  # avg of minutes 0..4, 5..9
+    day = (
+        await c.get(
+            f"/sites/{ids['site']}/power", params={"from": T0.isoformat(), "to": (T0 + timedelta(days=1)).isoformat()}
+        )
+    ).json()
+    assert len(day["points"]) == 288
+    assert (await c.get(f"/sites/{ids['zsite']}/power", params=params)).status_code == 404
+    assert (await c.get(f"/sites/{ids['zsite']}/gateways")).status_code == 404
+    bad = await c.get(f"/sites/{ids['site']}/power", params={"from": "2026-06-21T00:00:00", "to": t1.isoformat()})
+    assert bad.status_code == 422
 
 
 async def test_requires_login(db_url: str) -> None:

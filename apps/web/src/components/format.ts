@@ -38,3 +38,8 @@ export function formatTime(iso: string | null | undefined, lang: string): string
     timeStyle: "medium",
   }).format(new Date(iso));
 }
+
+export function formatNum(value: number | null | undefined, lang: string, digits = 1): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) return "—";
+  return new Intl.NumberFormat(locale(lang), { maximumFractionDigits: digits, minimumFractionDigits: digits }).format(value);
+}

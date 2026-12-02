@@ -73,6 +73,28 @@ class DeviceOut(BaseModel):
     static_info: dict[str, Any] | None = None
 
 
+class GatewayHealthOut(BaseModel):
+    gateway_id: int
+    code: str
+    connected: bool | None  # None: collector has not reported yet
+    ts: datetime | None
+    p50_ms: float | None
+    p95_ms: float | None
+    error_rate: float | None
+    fast_round_s: float | None
+    last_ok_at: datetime | None
+    devices_online: int
+    devices_offline: int
+    devices_unknown: int
+
+
+class SitePowerOut(BaseModel):
+    site_id: int
+    bucket: str
+    unit: str
+    points: list[tuple[datetime, float | None]]
+
+
 class SeriesOut(BaseModel):
     device_id: int
     point: str
@@ -177,6 +199,81 @@ async def site_summary(
         active_alarms=alarms or 0,
         gateways_up=up,
         gateways_down=sum(n for c, n in gw if not c),
+    )
+
+
+@router.get("/sites/{site_id}/gateways")
+async def site_gateways(
+    site_id: int, user: CurrentUser = Depends(current_user), session: AsyncSession = Depends(get_session)
+) -> list[GatewayHealthOut]:
+    site = await _site(session, site_id, user.org_id)
+    rows = await session.execute(
+        select(GatewayRow, GatewayHealthRow)
+        .outerjoin(GatewayHealthRow, GatewayHealthRow.gateway_id == GatewayRow.id)
+        .where(GatewayRow.site_id == site.id, GatewayRow.org_id == user.org_id, GatewayRow.active)
+        .order_by(GatewayRow.code)
+    )
+    out: list[GatewayHealthOut] = []
+    for g, h in rows.all():
+        out.append(
+            GatewayHealthOut(
+                gateway_id=g.id,
+                code=g.code,
+                connected=h.connected if h else None,
+                ts=h.ts if h else None,
+                p50_ms=h.p50_ms if h else None,
+                p95_ms=h.p95_ms if h else None,
+                error_rate=h.error_rate if h else None,
+                fast_round_s=h.fast_round_s if h else None,
+                last_ok_at=h.last_ok_at if h else None,
+                devices_online=h.devices_online if h else 0,
+                devices_offline=h.devices_offline if h else 0,
+                devices_unknown=h.devices_unknown if h else 0,
+            )
+        )
+    return out
+
+
+@router.get("/sites/{site_id}/power")
+async def site_power(
+    site_id: int,
+    start: datetime = Query(..., alias="from"),
+    end: datetime = Query(..., alias="to"),
+    user: CurrentUser = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+) -> SitePowerOut:
+    """Site AC power curve: per-device bucket average, summed over the site's devices."""
+    if start.tzinfo is None or end.tzinfo is None:
+        raise HTTPException(422, "from/to saat dilimi içermeli (ör. 2026-06-21T00:00:00Z)")
+    if end <= start:
+        raise HTTPException(422, "to, from'dan sonra olmalı")
+    site = await _site(session, site_id, user.org_id)
+    b = choose_bucket(start, end)
+    b = "5m" if b == "raw" else b  # device timestamps differ; sum needs common buckets
+    if (end - start) / WIDTH[b] > MAX_POINTS:
+        raise HTTPException(422, f"aralık çok geniş: en fazla {MAX_POINTS} nokta")
+    bts = func.date_bin(
+        text(f"INTERVAL '{int(WIDTH[b].total_seconds())} seconds'"),
+        MeasurementRow.ts,
+        text("TIMESTAMPTZ '2000-01-01 00:00:00+00'"),
+    ).label("b")
+    per_device = (
+        select(bts, MeasurementRow.device_id, func.avg(MeasurementRow.ac_power_w).label("p"))
+        .join(DeviceRow, DeviceRow.id == MeasurementRow.device_id)
+        .join(GatewayRow, GatewayRow.id == DeviceRow.gateway_id)
+        .where(
+            GatewayRow.site_id == site.id,
+            MeasurementRow.org_id == user.org_id,
+            MeasurementRow.ts >= start,
+            MeasurementRow.ts < end,
+        )
+        .group_by(text("b"), MeasurementRow.device_id)
+        .subquery()
+    )
+    q = select(per_device.c.b, func.sum(per_device.c.p)).group_by(per_device.c.b).order_by(per_device.c.b)
+    rows = (await session.execute(q)).all()
+    return SitePowerOut(
+        site_id=site.id, bucket=b, unit="W", points=[(t, None if v is None else float(v)) for t, v in rows]
     )
 
 

@@ -62,6 +62,8 @@ MATRIX: list[tuple[str, str, dict[str, Any] | None, dict[str, int]]] = [
     ("GET", "/sites", None, READ),
     ("GET", "/sites/{site}/summary", None, OWN_ORG),
     ("GET", "/sites/{site}/devices", None, OWN_ORG),
+    ("GET", "/sites/{site}/gateways", None, OWN_ORG),
+    ("GET", "/sites/{site}/power?from={t0}&to={t1}", None, OWN_ORG),
     ("GET", "/devices/{dev}", None, OWN_ORG),
     ("GET", "/devices/{dev}/series?point=ac_power_w&from={t0}&to={t1}", None, OWN_ORG),
     ("GET", "/devices/{dev}/series?point=x_pt100_c&from={t0}&to={t1}", None, OWN_ORG),

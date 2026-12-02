@@ -8,6 +8,7 @@ import {
 } from "@tanstack/react-router";
 import { useMe } from "../auth/useAuth";
 import { OverviewPage } from "../fleet/OverviewPage";
+import { SitePage } from "../site/SitePage";
 import { LoginPage } from "../pages/LoginPage";
 import { Placeholder } from "../pages/Placeholder";
 import { AppShell } from "./AppShell";
@@ -28,6 +29,14 @@ const sitesRoute = createRoute({ getParentRoute: () => appRoute, path: "/sites",
 const siteRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/sites/$siteId",
+  component: function SiteRoute() {
+    const { siteId } = siteRoute.useParams();
+    return <SitePage key={siteId} siteId={Number(siteId)} />;
+  },
+});
+const deviceRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/devices/$deviceId",
   component: placeholder("nav.sites"),
 });
 const eventsRoute = createRoute({ getParentRoute: () => appRoute, path: "/events", component: placeholder("nav.events") });
@@ -39,7 +48,7 @@ const settingsRoute = createRoute({
 
 const routeTree = rootRoute.addChildren([
   loginRoute,
-  appRoute.addChildren([overviewRoute, sitesRoute, siteRoute, eventsRoute, settingsRoute]),
+  appRoute.addChildren([overviewRoute, sitesRoute, siteRoute, deviceRoute, eventsRoute, settingsRoute]),
 ]);
 
 export function makeRouter(history?: RouterHistory) {

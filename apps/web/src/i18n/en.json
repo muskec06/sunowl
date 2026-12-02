@@ -59,5 +59,29 @@
     "closed": "Live connection lost, retrying",
     "updated": "Updated {{time}}",
     "error": "Could not load sites"
+  },
+  "site": {
+    "back": "← Overview",
+    "notFound": "Site not found",
+    "heatmap": "Inverter heatmap",
+    "mode": "Colour",
+    "modePower": "Power %",
+    "modeStatus": "Status",
+    "cell": "{{name}}: {{value}}",
+    "outliers": "Below peers",
+    "outlierItem": "{{name}}: {{pct}}% (site median {{median}}%)",
+    "noOutliers": "No inverter deviates clearly from its peers",
+    "gateways": "Gateway health",
+    "gateway": "Gateway",
+    "latency": "Latency p50/p95",
+    "errors": "Error rate",
+    "round": "Fast round",
+    "lastOk": "Last success",
+    "connected": "Connected",
+    "power": "Today's power curve",
+    "noData": "No data yet",
+    "legendLow": "0%",
+    "legendHigh": "100%",
+    "more": "+{{count}} more inverters"
   }
 }

@@ -59,5 +59,29 @@
     "closed": "Canlı bağlantı koptu, yeniden deneniyor",
     "updated": "Son güncelleme {{time}}",
     "error": "Saha listesi alınamadı"
+  },
+  "site": {
+    "back": "← Genel bakış",
+    "notFound": "Saha bulunamadı",
+    "heatmap": "İnverter ısı haritası",
+    "mode": "Renk",
+    "modePower": "Güç %",
+    "modeStatus": "Durum",
+    "cell": "{{name}}: {{value}}",
+    "outliers": "Akranlarından düşük",
+    "outlierItem": "{{name}}: %{{pct}} (saha medyanı %{{median}})",
+    "noOutliers": "Akranlarından belirgin sapan inverter yok",
+    "gateways": "Gateway sağlığı",
+    "gateway": "Gateway",
+    "latency": "Gecikme p50/p95",
+    "errors": "Hata oranı",
+    "round": "Hızlı tur",
+    "lastOk": "Son başarılı",
+    "connected": "Bağlı",
+    "power": "Bugünkü güç eğrisi",
+    "noData": "Henüz veri yok",
+    "legendLow": "%0",
+    "legendHigh": "%100",
+    "more": "+{{count}} inverter daha"
   }
 }

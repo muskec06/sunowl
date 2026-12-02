@@ -43,3 +43,41 @@ export interface LiveDevice {
   alarm: string | null;
   temp_inverter_c: number | null;
 }
+
+export interface Device {
+  id: number;
+  site_id: number;
+  gateway: string;
+  name: string;
+  slave_id: number;
+  profile: string;
+  tags: string[];
+  nominal_kw: number;
+  enabled: boolean;
+  status: string;
+  last_seen: string | null;
+  last_values?: Record<string, unknown> | null;
+  static_info?: Record<string, unknown> | null;
+}
+
+export interface GatewayHealth {
+  gateway_id: number;
+  code: string;
+  connected: boolean | null;
+  ts: string | null;
+  p50_ms: number | null;
+  p95_ms: number | null;
+  error_rate: number | null;
+  fast_round_s: number | null;
+  last_ok_at: string | null;
+  devices_online: number;
+  devices_offline: number;
+  devices_unknown: number;
+}
+
+export interface SitePower {
+  site_id: number;
+  bucket: string;
+  unit: string;
+  points: [string, number | null][];
+}

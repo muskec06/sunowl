@@ -1,0 +1,125 @@
+import { Link } from "@tanstack/react-router";
+import { useMemo } from "react";
+import { useTranslation } from "react-i18next";
+import { ApiError } from "../api/client";
+import { formatSi } from "../components/format";
+import { KpiCard } from "../components/KpiCard";
+import { StatusBadge } from "../components/StatusBadge";
+import { startOfDay } from "../components/time";
+import { useSites } from "../fleet/hooks";
+import { aggregate, mergeSummary, siteHealth } from "../live/store";
+import { useLive } from "../live/useLive";
+import { GatewayPanel } from "./GatewayPanel";
+import { Heatmap } from "./Heatmap";
+import { buildHeatmap } from "./heatmap";
+import { PowerChart } from "./PowerChart";
+import { useGateways, useSiteDevices, useSiteSummary, useTodayPower } from "./hooks";
+
+const MAX_OUTLIERS = 8;
+
+function Panel({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="rounded-xl border border-border bg-surface p-4" aria-label={title}>
+      <h2 className="mb-3 font-semibold">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+export function SitePage({ siteId, socket }: { siteId: number; socket?: (url: string) => WebSocket }) {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language;
+  const sites = useSites();
+  const summary = useSiteSummary(siteId);
+  const devices = useSiteDevices(siteId);
+  const gateways = useGateways(siteId);
+  const power = useTodayPower(siteId);
+  const ids = useMemo(() => [siteId], [siteId]);
+  const live = useLive(ids, socket);
+
+  const site = sites.data?.find((s) => s.id === siteId);
+  const merged = mergeSummary(summary.data, aggregate(live.devices).get(siteId));
+  const heat = useMemo(() => buildHeatmap(devices.data ?? [], live.devices), [devices.data, live.devices]);
+  const outliers = heat.rows.flatMap((r) => r.cells).filter((c) => c.outlier);
+
+  if (summary.error instanceof ApiError && summary.error.status === 404) {
+    return <p role="alert">{t("site.notFound")}</p>;
+  }
+
+  return (
+    <div className="space-y-6">
+      <header>
+        <Link to="/" className="text-sm text-muted hover:text-fg">
+          {t("site.back")}
+        </Link>
+        <div className="mt-1 flex flex-wrap items-center gap-3">
+          <h1 className="text-xl font-semibold">
+            {site?.code ?? "…"} <span className="font-normal text-muted">{site?.name}</span>
+          </h1>
+          <StatusBadge status={siteHealth(merged)} />
+        </div>
+      </header>
+
+      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="KPI">
+        <KpiCard
+          label={t("overview.power")}
+          value={formatSi(merged?.power_w, "W", lang)}
+          hint={site ? t("overview.capacity", {
+            kw: formatSi(site.installed_kw * 1000, "W", lang),
+            pct: merged && site.installed_kw ? Math.round((merged.power_w / (site.installed_kw * 1000)) * 100) : 0,
+          }) : undefined}
+        />
+        <KpiCard label={t("overview.energy")} value={formatSi(merged?.energy_today_wh, "Wh", lang)} />
+        <KpiCard
+          label={t("overview.devices")}
+          value={merged ? `${merged.online}/${merged.devices}` : "—"}
+          tone={merged && merged.offline > 0 ? "warn" : "ok"}
+        />
+        <KpiCard
+          label={t("overview.alarms")}
+          value={String(merged?.active_alarms ?? "—")}
+          tone={merged?.active_alarms ? "fault" : "default"}
+        />
+      </section>
+
+      <Panel title={t("site.heatmap")}>
+        {devices.isPending ? <p className="text-muted">{t("common.loading")}</p> : <Heatmap rows={heat.rows} />}
+        <div className="mt-4 text-sm" aria-live="polite">
+          {outliers.length === 0 ? (
+            <p className="text-muted">{t("site.noOutliers")}</p>
+          ) : (
+            <>
+              <h3 className="font-medium text-fault">
+                <span aria-hidden="true">▼ </span>
+                {t("site.outliers")}
+              </h3>
+              <ul className="mt-1 space-y-0.5">
+                {outliers.slice(0, MAX_OUTLIERS).map((c) => (
+                  <li key={c.id}>
+                    {t("site.outlierItem", {
+                      name: c.name,
+                      pct: Math.round((c.pct ?? 0) * 100),
+                      median: Math.round((heat.median ?? 0) * 100),
+                    })}
+                  </li>
+                ))}
+                {outliers.length > MAX_OUTLIERS ? (
+                  <li className="text-muted">{t("site.more", { count: outliers.length - MAX_OUTLIERS })}</li>
+                ) : null}
+              </ul>
+            </>
+          )}
+        </div>
+      </Panel>
+
+      <div className="grid gap-6 xl:grid-cols-2">
+        <Panel title={t("site.power")}>
+          {power.data ? <PowerChart data={power.data} dayStart={startOfDay()} /> : <p className="text-muted">{t("common.loading")}</p>}
+        </Panel>
+        <Panel title={t("site.gateways")}>
+          <GatewayPanel gateways={gateways.data ?? []} />
+        </Panel>
+      </div>
+    </div>
+  );
+}
