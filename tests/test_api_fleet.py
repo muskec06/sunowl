@@ -212,6 +212,9 @@ async def test_profile_enums(api: tuple[httpx.AsyncClient, dict[str, int]]) -> N
     e = (await c.get("/profiles/abb_trio_gt05/enums")).json()
     assert e["state"]["6"] == "Run" and e["alarm"]["0"] == "No Alarm" and "dc1_state" in e
     assert (await c.get("/profiles/nope/enums")).status_code == 404
+    s = (await c.get("/profiles/abb_trio_gt05/strings")).json()
+    assert len(s) == 10 and s["1A"] == "string1_current_a" and s["2E"] == "string10_current_a"
+    assert (await c.get("/profiles/nope/strings")).status_code == 404
 
 
 async def test_requires_login(db_url: str) -> None:

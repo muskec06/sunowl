@@ -31,3 +31,12 @@ export function useProfileEnums(profile: string | undefined) {
     staleTime: Number.POSITIVE_INFINITY,
   });
 }
+
+export function useProfileStrings(profile: string | undefined) {
+  return useQuery({
+    queryKey: ["profile-strings", profile],
+    queryFn: () => api<Record<string, string>>(`/profiles/${profile}/strings`),
+    enabled: !!profile,
+    staleTime: Number.POSITIVE_INFINITY,
+  });
+}

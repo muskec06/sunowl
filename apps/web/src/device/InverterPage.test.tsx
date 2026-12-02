@@ -36,6 +36,9 @@ const DEVICE = {
     energy_total_wh: 123_456_000,
     x_pt100_c: 35.2,
     x_dynamic_power_pct: 100,
+    string1_current_a: 5.7,
+    string2_current_a: 0,
+    string3_current_a: 5.8,
   },
   static_info: { serial_number: "SN-0013", model_code: "TRIO-27.6" },
 };
@@ -49,10 +52,13 @@ const responses: Record<string, unknown> = {
     items: [
       { id: 1, ts: "2026-06-21T06:30:00Z", site_id: 1, device_id: 13, kind: "comm", severity: "warning",
         code: "device_offline", message: "GES01-INV13 yanıt vermiyor", cleared_at: null },
+      { id: 2, ts: "2026-06-21T06:40:00Z", site_id: 1, device_id: 13, kind: "alarm", severity: "critical",
+        code: "string_open:1B", message: "GES01-INV13: string 1B akım yok", cleared_at: null },
     ],
     next_before_id: null,
   },
   "/api/profiles/abb_trio_gt05/enums": { state: { "6": "Run" }, alarm: { "0": "No Alarm" }, dc1_state: { "2": "MPPT" } },
+  "/api/profiles/abb_trio_gt05/strings": { "1A": "string1_current_a", "1B": "string2_current_a", "1C": "string3_current_a" },
   "/api/sites": [{ id: 1, code: "GES01", name: "Saha 1", tz: "Europe/Istanbul", installed_kw: 966, curtail_mode: "dynamic" }],
 };
 
@@ -97,6 +103,10 @@ describe("InverterPage", () => {
     const ac = screen.getByRole("region", { name: "AC" });
     expect(within(ac).getByText("231,2 V")).toBeInTheDocument();
     expect(within(ac).getByText("50,01 Hz")).toBeInTheDocument();
+    const grid = await screen.findByRole("table", { name: "String akımları" });
+    expect(within(grid).getByRole("cell", { name: "1B akım yok" })).toHaveTextContent("0,0");
+    expect(within(grid).getByRole("cell", { name: "1A normal" })).toHaveTextContent("5,7");
+    expect(within(grid).getByRole("rowheader")).toHaveTextContent("MPPT 1 · 5,8 A");
     const dc = screen.getByRole("region", { name: "DC girişleri" });
     expect(within(dc).getByRole("row", { name: /DC1/ })).toHaveTextContent("7 kW610,5 V11,47 AMPPT");
     expect(within(dc).getByRole("row", { name: /DC2/ })).toHaveTextContent("7,1 kW——");

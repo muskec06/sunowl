@@ -110,7 +110,14 @@
     "notFound": "Inverter not found",
     "noEvents": "No events for this inverter",
     "nominal": "Nominal {{kw}} · {{pct}}%",
-    "profile": "Profile"
+    "profile": "Profile",
+    "string": {
+      "ok": "normal",
+      "low": "low",
+      "open": "no current",
+      "idle": "idle"
+    },
+    "stringGrid": "String currents"
   },
   "points": {
     "ac_power_w": "Active power",

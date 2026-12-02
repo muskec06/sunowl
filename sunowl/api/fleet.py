@@ -345,6 +345,16 @@ async def profile_enums(name: str, user: CurrentUser = Depends(current_user)) ->
     return {p.name: prof.enums[p.enum] for p in prof.points if p.enum is not None}
 
 
+@router.get("/profiles/{name}/strings")
+async def profile_strings(name: str, user: CurrentUser = Depends(current_user)) -> dict[str, str]:
+    """String name ("1A") -> current point, for the string grid (empty when the profile has no string data)."""
+    del user
+    prof = _profiles().get(name)
+    if prof is None:
+        raise HTTPException(404, "profil bulunamadı")
+    return dict(prof.strings.currents)
+
+
 POWER_LIMIT = "set_power"  # command type for active power limiting (sunowl.control.commands)
 
 

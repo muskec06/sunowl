@@ -110,7 +110,14 @@
     "notFound": "İnverter bulunamadı",
     "noEvents": "Bu inverter için olay yok",
     "nominal": "Nominal {{kw}} · %{{pct}}",
-    "profile": "Profil"
+    "profile": "Profil",
+    "string": {
+      "ok": "normal",
+      "low": "düşük",
+      "open": "akım yok",
+      "idle": "boşta"
+    },
+    "stringGrid": "String akımları"
   },
   "points": {
     "ac_power_w": "Aktif güç",

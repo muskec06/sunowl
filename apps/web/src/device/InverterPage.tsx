@@ -9,7 +9,9 @@ import { KpiCard } from "../components/KpiCard";
 import { StatusBadge } from "../components/StatusBadge";
 import { useSites } from "../fleet/hooks";
 import { useLive } from "../live/useLive";
-import { useDevice, useDeviceEvents, useProfileEnums, useSetpoint } from "./hooks";
+import { StringGrid } from "./StringGrid";
+import { useDevice, useDeviceEvents, useProfileEnums, useProfileStrings, useSetpoint } from "./hooks";
+import { openStringAlarms, stringGrid } from "./strings";
 import {
   AC_POINTS,
   ENERGY_POINTS,
@@ -81,6 +83,7 @@ export function InverterPage({ deviceId, socket }: { deviceId: number; socket?: 
   const siteIds = useMemo(() => (device.data ? [device.data.site_id] : []), [device.data]);
   const live = useLive(siteIds, socket);
   const enums = useProfileEnums(device.data?.profile).data;
+  const stringMap = useProfileStrings(device.data?.profile);
 
   if (device.error instanceof ApiError && device.error.status === 404) {
     return <p role="alert">{t("device.notFound")}</p>;
@@ -105,6 +108,8 @@ export function InverterPage({ deviceId, socket }: { deviceId: number; socket?: 
   const power = typeof values.ac_power_w === "number" ? values.ac_power_w : null;
   const dc = dcInputs(values);
   const strings = stringInputs(values);
+  const grid = stringGrid(values, stringMap.data ?? {}, openStringAlarms(events.data?.items ?? []));
+  const hasGrid = grid.some((r) => r.cells.some((c) => c.current !== null));
   const vendor = Object.keys(values).filter(isVendor).sort();
   const identity = Object.entries(d.static_info ?? {}).map(([k, v]): [string, string] => [
     label(k),
@@ -184,7 +189,12 @@ export function InverterPage({ deviceId, socket }: { deviceId: number; socket?: 
               ))}
             </tbody>
           </table>
-          {strings.length > 0 ? (
+          {hasGrid ? (
+            <>
+              <h3 className="mt-4 mb-2 text-sm font-medium">{t("device.strings")}</h3>
+              <StringGrid rows={grid} />
+            </>
+          ) : strings.length > 0 ? (
             <>
               <h3 className="mt-4 mb-2 text-sm font-medium">{t("device.strings")}</h3>
               <ValueList
