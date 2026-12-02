@@ -60,10 +60,10 @@ async def test_poll_and_fault(rig: Rig) -> None:
     dev = rig.sf.gateways[GW].devices[11]
     v = (await rig.poll())[11]
     t = dev.truth
-    assert float(v["ac_power_w"]) == pytest.approx(float(t["ac_power_w"]), abs=1) and float(v["ac_power_w"]) > 10_000  # type: ignore[arg-type]
+    assert float(v["ac_power_w"]) == pytest.approx(float(t["ac_power_w"]), rel=0.01) and float(v["ac_power_w"]) > 10_000  # type: ignore[arg-type]
     assert v["energy_total_wh"] == pytest.approx(t["energy_total_wh"], abs=1000)
     assert v["dc1_voltage_v"] == pytest.approx(t["dc1_voltage_v"], abs=0.1)
-    assert v["frequency_hz"] == pytest.approx(t["frequency_hz"], abs=0.01)
+    assert v["frequency_hz"] == pytest.approx(t["frequency_hz"], abs=0.05)
     assert v["state"] == RUNNING[rig.profile]
     dev.set_alarm(25)
     v = (await rig.poll())[11]

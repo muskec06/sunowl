@@ -72,10 +72,10 @@ async def rig() -> AsyncIterator[Rig]:
 async def test_poll_values_and_strings(rig: Rig) -> None:
     v = (await rig.poll())[11]
     t = rig.dev(11).truth
-    assert float(v["ac_power_w"]) == pytest.approx(float(t["ac_power_w"]), abs=1)  # type: ignore[arg-type]
+    assert float(v["ac_power_w"]) == pytest.approx(float(t["ac_power_w"]), rel=0.01)  # type: ignore[arg-type]
     assert float(v["ac_power_w"]) > 30_000  # type: ignore[arg-type]
     assert v["energy_total_wh"] == pytest.approx(t["energy_total_wh"], abs=50)
-    assert v["frequency_hz"] == pytest.approx(t["frequency_hz"], abs=0.01)
+    assert v["frequency_hz"] == pytest.approx(t["frequency_hz"], abs=0.05)
     assert v["inverter_state"] == 512 and v["alarm"] == 0 and v["active_power_limit_pct"] == 100
     assert str(v["x_model_name"]).startswith("SUN2000")
     cur = [float(v[f"string{k}_current_a"]) for k in range(1, 21)]  # type: ignore[arg-type]

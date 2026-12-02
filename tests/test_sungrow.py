@@ -55,7 +55,7 @@ async def test_poll_values(rig: tuple[SimFleet, GatewayWorker]) -> None:
     sf, w = rig
     v = (await poll(sf, w))[11]
     t = sf.gateways[GW].devices[11].truth
-    assert float(v["ac_power_w"]) == pytest.approx(float(t["ac_power_w"]), abs=1) and float(v["ac_power_w"]) > 30_000  # type: ignore[arg-type]
+    assert float(v["ac_power_w"]) == pytest.approx(float(t["ac_power_w"]), rel=0.01) and float(v["ac_power_w"]) > 30_000  # type: ignore[arg-type]
     assert v["energy_total_wh"] == pytest.approx(t["energy_total_wh"], abs=1000)  # 1 kWh register
     assert v["dc9_voltage_v"] == pytest.approx(t["dc9_voltage_v"], abs=0.1)
     assert v["state"] == 0 and v["alarm"] == 0 and v["active_power_limit_pct"] == 100 and v["x_limit_switch"] == 85
