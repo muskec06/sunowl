@@ -9,6 +9,7 @@ import asyncio
 import contextlib
 import logging
 import smtplib
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from email.message import EmailMessage
 from typing import Protocol
@@ -93,10 +94,15 @@ class EmailChannel:
         self.user, self.password, self.starttls = user, password, starttls
         self._smtp, self._smtp_ssl = smtp, smtp_ssl
 
-    def message(self, to: str, subject: str, text: str) -> EmailMessage:
+    def message(
+        self, to: str, subject: str, text: str, attachments: Sequence[tuple[str, str, bytes]] = ()
+    ) -> EmailMessage:
         m = EmailMessage()
         m["From"], m["To"], m["Subject"] = self.sender, to, subject
         m.set_content(text)
+        for filename, mime, data in attachments:
+            maintype, subtype = mime.split(";")[0].split("/", 1)
+            m.add_attachment(data, maintype=maintype, subtype=subtype, filename=filename)
         return m
 
     def _send(self, msg: EmailMessage) -> None:
@@ -112,9 +118,10 @@ class EmailChannel:
                 conn.login(self.user, self.password)
             conn.send_message(msg)
 
-    async def send(self, to: str, subject: str, text: str) -> None:
+    async def send(self, to: str, subject: str, text: str, attachments: Sequence[tuple[str, str, bytes]] = ()) -> None:
+        """``to`` may list several addresses separated by commas; attachments: (filename, mime type, bytes)."""
         try:
-            await asyncio.to_thread(self._send, self.message(to, subject, text))
+            await asyncio.to_thread(self._send, self.message(to, subject, text, attachments))
         except (smtplib.SMTPException, OSError) as e:
             raise ChannelError(f"smtp: {type(e).__name__}: {e}"[:200]) from None
 

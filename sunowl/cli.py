@@ -416,6 +416,60 @@ def report(
     asyncio.run(run())
 
 
+@app.command()
+def reports(
+    config: Path = typer.Option(Path("data/fleet.yaml"), help="Fleet config path (reports: recipients)"),
+    watch: bool = typer.Option(False, help="Keep running: queue and send at send_at every day"),
+    test: bool = typer.Option(False, help="Do not e-mail; log what would be sent"),
+    period: float = typer.Option(60.0, help="--watch period (s)"),
+    url: str | None = typer.Option(None, help="DB URL override"),
+) -> None:
+    """E-mail daily / monthly site reports (PDF/Excel) to the configured recipients; SMTP from .env."""
+    import asyncio
+    import logging
+    import signal
+
+    from sunowl.alarms.channels import EmailChannel, NotifySecrets
+    from sunowl.core.fleet import load_fleet
+    from sunowl.db.engine import database_url, make_engine, session_factory
+    from sunowl.reports.delivery import FakeMailer, Mailer, ReportDelivery
+
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    fleet = load_fleet(config)
+    sec = NotifySecrets()
+    mailer: Mailer
+    if test:
+        mailer = FakeMailer()
+    elif sec.smtp_host and sec.smtp_from:
+        pw = sec.smtp_password.get_secret_value() if sec.smtp_password else None
+        mailer = EmailChannel(sec.smtp_host, sec.smtp_port, sec.smtp_from, sec.smtp_user, pw, sec.smtp_starttls)
+    else:
+        raise typer.BadParameter("SMTP ayarı yok (.env: SUNOWL_SMTP_HOST, SUNOWL_SMTP_FROM); denemek için --test")
+    if not fleet.reports.recipients:
+        typer.echo("uyarı: reports.recipients boş, gönderilecek rapor yok")
+
+    async def run() -> None:
+        eng = make_engine(database_url(url))
+        rd = ReportDelivery(fleet.org.id, fleet.reports, mailer, session_factory(eng))
+        try:
+            if watch:
+                stop = asyncio.Event()
+                loop = asyncio.get_running_loop()
+                for sig in (signal.SIGINT, signal.SIGTERM):
+                    loop.add_signal_handler(sig, stop.set)
+                await rd.run(stop, period)
+            else:
+                q, sent, errors = await rd.tick()
+                typer.echo(f"kuyruğa {q}, gönderildi {sent}, hata {errors}")
+            if isinstance(mailer, FakeMailer):
+                for to, subject, _, files in mailer.sent:
+                    typer.echo(f"[test] {to}: {subject} {files}")
+        finally:
+            await eng.dispose()
+
+    asyncio.run(run())
+
+
 prices_app = typer.Typer(help="Market prices (PTF).")
 app.add_typer(prices_app, name="prices")
 

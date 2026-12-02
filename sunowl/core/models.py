@@ -174,12 +174,31 @@ class NotifyPolicy(_Model):
     max_attempts: int = Field(default=5, ge=1)
 
 
+class ReportRecipients(_Model):
+    """One mailing list for site reports (Faz 7/04b)."""
+
+    to: tuple[str, ...] = Field(min_length=1)
+    sites: tuple[str, ...] = ()  # site codes; empty = all active sites
+    daily: bool = True
+    monthly: bool = True
+    formats: tuple[Literal["pdf", "xlsx"], ...] = ("pdf", "xlsx")
+    lang: Literal["tr", "en"] = "tr"
+
+
+class ReportPolicy(_Model):
+    recipients: tuple[ReportRecipients, ...] = ()
+    send_at: Annotated[str, Field(pattern=HHMM)] = "07:00"  # local; daily = yesterday, on the 1st = last month
+    tz: str = "Europe/Istanbul"
+    max_attempts: int = Field(default=5, ge=1)
+
+
 class Fleet(_Model):
     org: Org
     polling: Polling = Polling()
     control: ControlPolicy = ControlPolicy()
     alarms: AlarmPolicy = AlarmPolicy()
     notify: NotifyPolicy = NotifyPolicy()
+    reports: ReportPolicy = ReportPolicy()
     sites: tuple[Site, ...] = ()
 
     @model_validator(mode="after")

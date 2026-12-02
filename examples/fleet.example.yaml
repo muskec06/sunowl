@@ -2,6 +2,11 @@
 org:
   id: demo
   name: Demo Org
+# reports:  # e-mailed site reports (sunowl reports --watch); SMTP settings in .env
+#   send_at: "07:00"
+#   recipients:
+#     - {to: [ops@example.com], formats: [pdf, xlsx]}
+#     - {to: [owner@example.com], daily: false, formats: [pdf]}
 sites:
 - code: GES01
   name: GES 01 (sim)

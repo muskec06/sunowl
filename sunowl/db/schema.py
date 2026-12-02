@@ -341,6 +341,29 @@ class EnergyDailyRow(Base):
     computed_at: Mapped[datetime] = mapped_column(TS)
 
 
+class ReportDeliveryRow(Base):
+    """Report e-mail outbox (Faz 7/04b): one row per site, period and mailing list; ``key`` makes queueing
+    idempotent, ``sent_at`` / ``attempts`` / ``next_try`` drive retries."""
+
+    __tablename__ = "report_deliveries"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    org_id: Mapped[str] = mapped_column(String(32))
+    key: Mapped[str] = mapped_column(String(200), unique=True)  # kind|period|site|recipients hash
+    kind: Mapped[str] = mapped_column(String(16))  # daily | monthly
+    site_code: Mapped[str] = mapped_column(String(32))
+    start: Mapped[date] = mapped_column(Date)
+    end: Mapped[date] = mapped_column(Date)
+    recipients: Mapped[list[str]] = mapped_column(ARRAY(Text))
+    formats: Mapped[list[str]] = mapped_column(ARRAY(Text))
+    lang: Mapped[str] = mapped_column(String(8))
+    created_at: Mapped[datetime] = mapped_column(TS)
+    next_try: Mapped[datetime] = mapped_column(TS)
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    sent_at: Mapped[datetime | None] = mapped_column(TS)
+    failed: Mapped[bool] = mapped_column(Boolean, default=False)
+    last_error: Mapped[str | None] = mapped_column(Text)
+
+
 class AuditRow(Base):
     __tablename__ = "audit_log"
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
