@@ -9,6 +9,7 @@ import {
 import { useMe } from "../auth/useAuth";
 import { OverviewPage } from "../fleet/OverviewPage";
 import { InverterPage } from "../device/InverterPage";
+import { ChartsPage, parseSearch } from "../history/ChartsPage";
 import { SitePage } from "../site/SitePage";
 import { LoginPage } from "../pages/LoginPage";
 import { Placeholder } from "../pages/Placeholder";
@@ -43,6 +44,16 @@ const deviceRoute = createRoute({
     return <InverterPage key={deviceId} deviceId={Number(deviceId)} />;
   },
 });
+const chartsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/charts",
+  validateSearch: parseSearch,
+  component: function ChartsRoute() {
+    const search = chartsRoute.useSearch();
+    const navigate = chartsRoute.useNavigate();
+    return <ChartsPage search={search} onChange={(s) => void navigate({ search: s, replace: true })} />;
+  },
+});
 const eventsRoute = createRoute({ getParentRoute: () => appRoute, path: "/events", component: placeholder("nav.events") });
 const settingsRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -52,7 +63,7 @@ const settingsRoute = createRoute({
 
 const routeTree = rootRoute.addChildren([
   loginRoute,
-  appRoute.addChildren([overviewRoute, sitesRoute, siteRoute, deviceRoute, eventsRoute, settingsRoute]),
+  appRoute.addChildren([overviewRoute, sitesRoute, siteRoute, deviceRoute, chartsRoute, eventsRoute, settingsRoute]),
 ]);
 
 export function makeRouter(history?: RouterHistory) {

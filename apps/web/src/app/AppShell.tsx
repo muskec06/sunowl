@@ -8,6 +8,7 @@ import { setLang } from "../i18n";
 export const NAV = [
   { to: "/", key: "nav.overview" },
   { to: "/sites", key: "nav.sites" },
+  { to: "/charts", key: "nav.charts" },
   { to: "/events", key: "nav.events" },
   { to: "/settings", key: "nav.settings" },
 ] as const;

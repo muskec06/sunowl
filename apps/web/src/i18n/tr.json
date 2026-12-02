@@ -7,7 +7,8 @@
     "overview": "Genel bakış",
     "sites": "Sahalar",
     "events": "Olaylar",
-    "settings": "Ayarlar"
+    "settings": "Ayarlar",
+    "charts": "Grafikler"
   },
   "auth": {
     "title": "Giriş yap",
@@ -137,6 +138,31 @@
     "power": "Güç",
     "voltage": "Gerilim",
     "current": "Akım",
-    "status": "Durum"
+    "status": "Durum",
+    "dc1_power_w": "DC1 gücü",
+    "dc2_power_w": "DC2 gücü"
+  },
+  "history": {
+    "title": "Grafikler",
+    "site": "Saha",
+    "point": "Değer",
+    "range": "Aralık",
+    "day": "Gün",
+    "week": "Hafta",
+    "month": "Ay",
+    "year": "Yıl",
+    "prev": "Önceki",
+    "next": "Sonraki",
+    "today": "Bugün",
+    "devices": "İnverterler (en fazla {{max}})",
+    "pickDevice": "Karşılaştırmak için inverter seçin",
+    "csv": "CSV indir",
+    "bucket": "Çözünürlük",
+    "raw": "ham",
+    "5m": "5 dk",
+    "1h": "1 saat",
+    "1d": "1 gün",
+    "chart": "Zaman serisi grafiği",
+    "error": "Veri alınamadı: {{message}}"
   }
 }

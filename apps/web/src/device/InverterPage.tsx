@@ -121,6 +121,13 @@ export function InverterPage({ deviceId, socket }: { deviceId: number; socket?: 
           <h1 className="text-xl font-semibold">{d.name}</h1>
           <StatusBadge status={status} />
         </div>
+        <Link
+          to="/charts"
+          search={{ site: d.site_id, devices: String(d.id) }}
+          className="mt-1 inline-block text-sm text-accent hover:underline"
+        >
+          {t("nav.charts")} →
+        </Link>
         <p className="text-sm text-muted">
           {t("device.gateway", { gw: d.gateway, slave: d.slave_id })} ·{" "}
           {t("device.lastSeen", { time: formatTime(lastSeen, lang) })}

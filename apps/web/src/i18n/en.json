@@ -7,7 +7,8 @@
     "overview": "Overview",
     "sites": "Sites",
     "events": "Events",
-    "settings": "Settings"
+    "settings": "Settings",
+    "charts": "Charts"
   },
   "auth": {
     "title": "Sign in",
@@ -137,6 +138,31 @@
     "power": "Power",
     "voltage": "Voltage",
     "current": "Current",
-    "status": "Status"
+    "status": "Status",
+    "dc1_power_w": "DC1 power",
+    "dc2_power_w": "DC2 power"
+  },
+  "history": {
+    "title": "Charts",
+    "site": "Site",
+    "point": "Value",
+    "range": "Range",
+    "day": "Day",
+    "week": "Week",
+    "month": "Month",
+    "year": "Year",
+    "prev": "Previous",
+    "next": "Next",
+    "today": "Today",
+    "devices": "Inverters (max {{max}})",
+    "pickDevice": "Pick inverters to compare",
+    "csv": "Download CSV",
+    "bucket": "Resolution",
+    "raw": "raw",
+    "5m": "5 min",
+    "1h": "1 hour",
+    "1d": "1 day",
+    "chart": "Time series chart",
+    "error": "Could not load data: {{message}}"
   }
 }
