@@ -26,3 +26,10 @@
 - Çalıştır: uv run pytest -q tests/test_abb_trio.py
 - Karar: D-025 (CDAB, kWh→Wh, tablolar Aurora'dan)
 - Açık/sorun: Not 6–9 tabloları ve reset_active_power geri okuması (512=100) PDF/pilotta doğrulanmalı; örnek filo profili artık abb_trio_gt05
+
+### faz-0/05a-simulator-okuma — tamam (71fad16)
+- Ne var: sunowl/sim/{clock (SimClock, ManualClock), physics, device (SimInverter.read/write/update, truth), gateway (SimGateway: seri hat kilidi, delay_ms, 0x0B, broadcast), fleet (SimFleet.start/stop/truth/write_truth)}; `sunowl sim` CLI
+- Sonraki adımın kullanacağı: SimInverter.write (şimdilik yalnız saklar), `condition` (running/idle/remote_off/fault), `limit_pct`; SimGateway.delay_s/absent_timeout_s; profil `sim.holding_defaults`
+- Çalıştır: uv run sunowl sim --sites 10 --inverters 35 --speed 60 --truth /tmp/truth.jsonl
+- Karar: D-026 (kendi Modbus TCP sunucusu), D-027 (saf-fonksiyon fizik, profil sim: bölümü)
+- Açık/sorun: rtu_over_tcp çerçeveleme sim'de yok (gerekirse 05b/Faz 1)
