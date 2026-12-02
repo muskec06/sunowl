@@ -60,6 +60,6 @@ markers = ["slow: long-running tests (run at phase gates / nightly)"]
 include = ["sunowl", "tests"]
 pythonVersion = "3.12"
 typeCheckingMode = "standard"
-strict = ["sunowl/drivers", "sunowl/collector", "sunowl/control", "sunowl/alarms"]
+strict = ["sunowl/drivers", "sunowl/collector", "sunowl/control", "sunowl/alarms", "sunowl/curtail", "sunowl/prices"]
 venvPath = "."
 venv = ".venv"
