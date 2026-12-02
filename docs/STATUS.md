@@ -4,8 +4,8 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-1/04-yazici
-**Rapor sayacı:** 3/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Sıradaki adım:** faz-1/05-haberlesme-sagligi
+**Rapor sayacı:** 4/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** [2026-12-02-faz-0-faz-sonu](reports/2026-12-02-faz-0-faz-sonu.md)
 **Tamamlanan fazlar:** Faz 0 (6b028fe)
 
@@ -32,7 +32,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | [01-gateway-worker](steps/faz-1/01-gateway-worker.md) | tamam | 01688d4 |
 | [02-okuma-planlayici](steps/faz-1/02-okuma-planlayici.md) | tamam | 8c14d89 |
 | [03-veritabani-sema](steps/faz-1/03-veritabani-sema.md) | tamam | 9a6ff3a |
-| [04-yazici](steps/faz-1/04-yazici.md) | bekliyor | |
+| [04-yazici](steps/faz-1/04-yazici.md) | tamam | 30e98ae |
 | [05-haberlesme-sagligi](steps/faz-1/05-haberlesme-sagligi.md) | bekliyor | |
 | [06-faz1-kapisi](steps/faz-1/06-faz1-kapisi.md) | bekliyor | |
 
@@ -43,6 +43,14 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı
 (henüz yok)
 
 ## Son devir notları (en fazla 3; eskiler docs/history/faz-0.md'ye)
+
+### faz-1/04-yazici — tamam (30e98ae)
+- Ne var: sunowl/db/writer.py (MeasurementWriter.add/run/flush/close, WriterStats, NOTIFY 'live' {org, rows, devices}), `sunowl collect --db/--no-db --spool-dir`
+- Sonraki adımın kullanacağı: device_status (status/last_seen/consecutive_failures/last_values/static_info), writer.stats.db_up, worker.health
+- Çalıştır: uv run sunowl sim & uv run sunowl collect --config examples/fleet.example.yaml
+- Test: DB 1 sn (hızlı) ve 60 sn (slow) kapalıyken kayıp yok; uçtan uca 350 cihaz online
+- Karar: D-034
+- Açık/sorun: device_status offline mantığı yazıcıda basit (3 ardışık hata); asıl sağlık 05'te worker.health'ten
 
 ### faz-1/03-veritabani-sema — tamam (9a6ff3a)
 - Ne var: sunowl/db/schema.py (OrgRow…AuditRow, MEASUREMENT_COLUMNS), migrations 0001 (tablolar) + 0002 (Timescale isteğe bağlı), migrate.upgrade/downgrade, rollup.rollup(conn, org_id, device_ids, start, end, bucket) → RollupRow, sync.sync_fleet → SyncReport; CLI `sunowl db upgrade|downgrade`, `sunowl config sync`
@@ -57,10 +65,3 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı
 - Çalıştır: uv run sunowl sim & uv run sunowl collect --config examples/fleet.example.yaml
 - Ölçüm: 10×35, 40 ms sim + 20 ms ara bekleme → hızlı tur 4,4 sn (hedef ≤ 15)
 - Karar: D-031
-
-### faz-1/01-gateway-worker — tamam (01688d4)
-- Ne var: sunowl/drivers/transport.py (PymodbusTransport, TransportError, ModbusException.no_response), sunowl/collector/worker.py (GatewayWorker.read/write/start/stop, Priority, DeviceHealth, DeviceOffline, GatewayUnavailable)
-- Sonraki adımın kullanacağı: `await worker.read(slave, fc, protocol_addr, count, Priority.FAST)`; `worker.health[slave].status`; `worker.stats`
-- Çalıştır: uv run pytest -q tests/test_worker.py
-- Karar: D-030 (transport adaptörü, cihaz/gateway hatası ayrımı)
-- Açık/sorun: timeout sonrası bağlantı açık tutulur (geç gelen cevap pymodbus tid ile ayıklanır); RTU-over-TCP sim'de test edilmedi
