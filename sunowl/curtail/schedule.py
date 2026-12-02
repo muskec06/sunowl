@@ -13,7 +13,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Protocol
 from zoneinfo import ZoneInfo
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -87,6 +87,20 @@ class ScheduleRule(BaseModel):
         return float(getattr(device.presets, self.preset))
 
 
+class Leveled(Protocol):
+    """Anything that limits matching devices over a window: a schedule rule or a price rule tier."""
+
+    @property
+    def name(self) -> str: ...
+    @property
+    def priority(self) -> int: ...
+    def matches(self, site: str, device: Device) -> bool: ...
+    def setpoint(self, device: Device) -> float: ...
+
+
+Window = tuple[Leveled, datetime, datetime]  # UTC [start, end)
+
+
 @dataclass(frozen=True)
 class Segment:
     start: datetime  # UTC, inclusive
@@ -112,10 +126,12 @@ def build_plan(
     start: datetime,
     end: datetime,
     holidays: Iterable[date] = (),
+    extra: Sequence[Window] = (),
 ) -> dict[DeviceKey, list[Segment]]:
     """Setpoint segments per enabled device within [start, end) (UTC, aligned down/up to 15 min).
 
-    Devices without any active rule are absent (no limit)."""
+    ``extra``: windows from other rule kinds (price rules, Faz 6/03), resolved together with the
+    schedule rules. Devices without any active rule are absent (no limit)."""
     if start.tzinfo is None or end.tzinfo is None:
         raise ValueError("start/end must be timezone-aware")
     t0 = _floor(start.astimezone(UTC))
@@ -128,7 +144,7 @@ def build_plan(
         # rule windows overlapping [t0, t1) for this site, in UTC; a window can start the previous day
         first = t0.astimezone(tz).date() - timedelta(days=1)
         last = t1.astimezone(tz).date()
-        windows: list[tuple[ScheduleRule, datetime, datetime]] = []
+        windows: list[Window] = [(w, max(a, t0), min(b, t1)) for w, a, b in extra if a < t1 and b > t0]
         for r in rules:
             d = first
             while d <= last:
