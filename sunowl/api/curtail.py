@@ -194,7 +194,7 @@ async def plan(
             site_id=site_rows[x.code].id,
             code=x.code,
             auto_curtail=site_rows[x.code].auto_curtail,
-            devices=sum(1 for g in x.gateways for d in g.devices if d.enabled),
+            devices=sum(1 for g in x.gateways for d in g.devices if d.enabled and d.kind == "inverter"),
             bands=[BandOut(**{**b.__dict__, "rules": list(b.rules)}) for b in site_bands(p, x.code)],
         )
         for x in fleet.sites

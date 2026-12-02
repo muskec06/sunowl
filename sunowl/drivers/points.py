@@ -28,6 +28,11 @@ _NORMALIZED: Final[dict[str, str]] = {
     r"energy_week_wh": "Wh",
     r"energy_month_wh": "Wh",
     r"energy_year_wh": "Wh",
+    r"energy_export_wh": "Wh",  # meter: delivered to the grid
+    r"energy_import_wh": "Wh",  # meter: taken from the grid
+    r"irradiance_w_m2": "W/m²",  # plane-of-array irradiance
+    r"temp_module_c": "°C",
+    r"wind_speed_m_s": "m/s",
     r"temp_inverter_c": "°C",
     r"temp_booster_c": "°C",
     r"temp_ambient_c": "°C",

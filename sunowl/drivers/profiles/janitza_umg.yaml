@@ -1,0 +1,30 @@
+# Janitza UMG 604 / UMG 96RM power analyser ("Modbus address list", frequently required readings, float).
+# Protocol addresses, FC03, float32 big-endian. Sign: with the CTs as wired at the grid connection point,
+# "delivered" energy is the PV export; positive ac_power_w = export (set via scale -1 if the site is wired the
+# other way). Verify in the pilot (Faz 10). Summary: docs/vendors/meters-sensors.md.
+meta:
+  id: janitza_umg
+  kind: meter
+  vendor: Janitza
+  models: [UMG 604-PRO, UMG 96RM-E]
+  description: Janitza UMG power analyser at the grid connection point (site export)
+  doc: docs/vendors/meters-sensors.md
+transport:
+  address_base: 0
+  default_fc: 3
+  default_word_order: ABCD
+blocks:
+  - {name: readings, start: 19000, count: 78, group: fast}
+points:
+  - {name: ac_voltage_v, address: 19000, type: f32, unit: V}
+  - {name: x_voltage_l2_v, address: 19002, type: f32, unit: V}
+  - {name: x_voltage_l3_v, address: 19004, type: f32, unit: V}
+  - {name: ac_current_a, address: 19012, type: f32, unit: A}
+  - {name: x_current_l2_a, address: 19014, type: f32, unit: A}
+  - {name: x_current_l3_a, address: 19016, type: f32, unit: A}
+  - {name: ac_power_w, address: 19026, type: f32, scale: -1, unit: W}  # analyser: consumption positive
+  - {name: ac_reactive_power_var, address: 19042, type: f32, scale: -1, unit: var}
+  - {name: cos_phi, address: 19044, type: f32}
+  - {name: frequency_hz, address: 19050, type: f32, unit: Hz}
+  - {name: energy_import_wh, address: 19068, type: f32, unit: Wh}
+  - {name: energy_export_wh, address: 19076, type: f32, unit: Wh}

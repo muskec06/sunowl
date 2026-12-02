@@ -170,8 +170,13 @@ async def site_summary(
             func.count(DeviceRow.id),
             func.count().filter(DeviceStatusRow.status == "online"),
             func.count().filter(DeviceStatusRow.status == "offline"),
-            func.coalesce(func.sum(cast(lv["ac_power_w"].astext, Float)).filter(DeviceStatusRow.status == "online"), 0),
-            func.coalesce(func.sum(cast(lv["energy_day_wh"].astext, Float)), 0),
+            func.coalesce(
+                func.sum(cast(lv["ac_power_w"].astext, Float)).filter(
+                    DeviceStatusRow.status == "online", DeviceRow.kind == "inverter"
+                ),
+                0,
+            ),
+            func.coalesce(func.sum(cast(lv["energy_day_wh"].astext, Float)).filter(DeviceRow.kind == "inverter"), 0),
         )
         .select_from(DeviceRow)
         .join(GatewayRow, GatewayRow.id == DeviceRow.gateway_id)
@@ -275,6 +280,7 @@ async def site_power(
         .join(GatewayRow, GatewayRow.id == DeviceRow.gateway_id)
         .where(
             GatewayRow.site_id == site.id,
+            DeviceRow.kind == "inverter",
             MeasurementRow.org_id == user.org_id,
             MeasurementRow.ts >= start,
             MeasurementRow.ts < end,

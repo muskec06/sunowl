@@ -63,8 +63,12 @@ WriteFc = Literal[6, 16]
 Addr = Annotated[int, Field(ge=0, le=65535)]
 
 
+DeviceKind = Literal["inverter", "meter", "weather"]
+
+
 class Meta(_M):
     id: str = Field(pattern=r"^[a-z0-9_]+$")
+    kind: DeviceKind = "inverter"
     vendor: str
     models: tuple[str, ...] = ()
     description: str = ""

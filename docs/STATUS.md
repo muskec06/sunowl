@@ -4,7 +4,7 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-8/05-sayac-sensor
+**Sıradaki adım:** faz-8/05a-sayac-sensor-surucu
 **Rapor sayacı:** 1/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** [2026-12-02-faz-8-ara](reports/2026-12-02-faz-8-ara.md)
 **Tamamlanan fazlar:** Faz 0 (6b028fe), Faz 1 (8a5e60f), Faz 2 (6cc03c2), Faz 3 (c7a1ae9), Faz 4 (c6d9ae9), Faz 5 (03e7e73), Faz 6 (f1cab3d), Faz 7 (250a39e)
@@ -21,7 +21,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | 5 | Alarm ve bildirim | 4 | tamam |
 | 6 | Kısıtlama otomasyonu | 6 | tamam (01b ertelendi) |
 | 7 | Analitik ve rapor | 7 | tamam |
-| 8 | Çok marka | 7 | aktif |
+| 8 | Çok marka | 8 | aktif |
 | 9 | Ürünleşme | 6 | bekliyor |
 | 10 | Pilot (gerçek sahalar) | 5 | bekliyor |
 
@@ -34,7 +34,8 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | [02-huawei](steps/faz-8/02-huawei.md) | tamam | 119dfd2 |
 | [03-sungrow](steps/faz-8/03-sungrow.md) | tamam | 33dd163 |
 | [04-diger-inverterler](steps/faz-8/04-diger-inverterler.md) | tamam | b48fbfb |
-| [05-sayac-sensor](steps/faz-8/05-sayac-sensor.md) | bekliyor | |
+| [05a-sayac-sensor-surucu](steps/faz-8/05a-sayac-sensor-surucu.md) | bekliyor | |
+| [05b-saha-cikis-pr](steps/faz-8/05b-saha-cikis-pr.md) | bekliyor | |
 | [06-faz8-kapisi](steps/faz-8/06-faz8-kapisi.md) | bekliyor | |
 | [faz-6/01b-epias-ptf](steps/faz-6/01b-epias-ptf.md) | ertelendi (EPİAŞ hesabı) | |
 

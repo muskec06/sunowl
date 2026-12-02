@@ -10,7 +10,7 @@ import yaml
 from pydantic import ValidationError
 
 from sunowl.core.models import Device, Fleet, Gateway, Org, Site
-from sunowl.drivers.profile import PROFILES_DIR
+from sunowl.drivers.profile import PROFILES_DIR, load_profiles
 
 
 class FleetConfigError(ValueError):
@@ -39,6 +39,17 @@ def parse_fleet(data: Any, known_profiles: Iterable[str] | None = None) -> Fleet
     unknown = sorted(fleet.profiles_used() - known)
     if unknown:
         raise FleetConfigError(f"bilinmeyen profil: {', '.join(unknown)} (mevcut: {', '.join(sorted(known)) or '-'})")
+    if known_profiles is None:
+        kinds = {name: p.meta.kind for name, p in load_profiles().items()}
+        wrong = [
+            f"{d.name}: kind {d.kind}, profil {d.profile} → {kinds[d.profile]}"
+            for s in fleet.sites
+            for g in s.gateways
+            for d in g.devices
+            if kinds.get(d.profile, d.kind) != d.kind
+        ]
+        if wrong:
+            raise FleetConfigError("cihaz türü profille uyuşmuyor: " + "; ".join(wrong))
     return fleet
 
 
@@ -68,6 +79,8 @@ def sim_fleet(
     base_port: int = 15020,
     profile: str = "abb_trio_gt05",
     nominal_kw: float = 27.6,
+    meter: str | None = None,
+    sensor: str | None = None,
 ) -> Fleet:
     """Simulator fleet: GES01..GESnn on 127.0.0.1:base_port+n (no real IPs)."""
     site_list: list[Site] = []
@@ -77,6 +90,10 @@ def sim_fleet(
             Device(name=f"{code}-INV{slave}", slave_id=slave, profile=profile, tags=(tag,), nominal_kw=nominal_kw)
             for slave, tag in sim_slave_layout(inverters)
         )
+        if meter:  # grid-connection meter and irradiance sensor on the same RS-485 line (slaves 200/201)
+            devices += (Device(name=f"{code}-METER", slave_id=200, profile=meter, kind="meter"),)
+        if sensor:
+            devices += (Device(name=f"{code}-IRR", slave_id=201, profile=sensor, kind="weather"),)
         gw = Gateway(code=f"{code}-GW1", host="127.0.0.1", port=base_port + n, devices=devices)
         site_list.append(
             Site(

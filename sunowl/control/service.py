@@ -88,7 +88,7 @@ async def _resolve_target(session: AsyncSession, org_id: str, req: CommandReques
         await session.execute(
             select(DeviceRow.id, GatewayRow.site_id)
             .join(GatewayRow, GatewayRow.id == DeviceRow.gateway_id)
-            .where(DeviceRow.org_id == org_id, DeviceRow.id.in_(t.devices))
+            .where(DeviceRow.org_id == org_id, DeviceRow.id.in_(t.devices), DeviceRow.kind == "inverter")
         )
     ).all()
     found = {r[0]: r[1] for r in rows}

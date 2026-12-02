@@ -1,0 +1,20 @@
+# Generic RS-485 irradiance sensor (e.g. IMT Si-RS485TC series): input registers FC04, 0-based.
+# 0 irradiance (0.1 W/m2), 1 module temperature, 2 ambient temperature (i16, 0.1 C), 3 wind speed (0.1 m/s,
+# only with an anemometer). Verify against the sensor manual (Faz 10). Summary: docs/vendors/meters-sensors.md.
+meta:
+  id: irradiance_sensor
+  kind: weather
+  vendor: Generic
+  models: [Si-RS485TC-2T]
+  description: Plane-of-array irradiance + temperature sensor
+  doc: docs/vendors/meters-sensors.md
+transport:
+  address_base: 0
+  default_fc: 4
+blocks:
+  - {name: readings, start: 0, count: 4, group: fast}
+points:
+  - {name: irradiance_w_m2, address: 0, scale: 0.1, unit: W/m²}
+  - {name: temp_module_c, address: 1, type: i16, scale: 0.1, unit: °C}
+  - {name: temp_ambient_c, address: 2, type: i16, scale: 0.1, unit: °C}
+  - {name: wind_speed_m_s, address: 3, scale: 0.1, unit: m/s}

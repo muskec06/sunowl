@@ -158,7 +158,7 @@ def build_plan(
             continue
         for gw in site.gateways:
             for dev in gw.devices:
-                if not dev.enabled:
+                if not dev.enabled or dev.kind != "inverter":
                     continue
                 slots: list[tuple[int, float, str] | None] = [None] * n
                 for r, a, b in windows:

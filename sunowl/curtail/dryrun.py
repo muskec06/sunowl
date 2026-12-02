@@ -70,7 +70,13 @@ def evaluate(
 ) -> DryRun:
     """Pure: plan segments x expected profile x hourly prices."""
     out = DryRun(start, end)
-    nominal = {(s.code, d.name): d.nominal_kw for s in fleet.sites for g in s.gateways for d in g.devices if d.enabled}
+    nominal = {
+        (s.code, d.name): d.nominal_kw
+        for s in fleet.sites
+        for g in s.gateways
+        for d in g.devices
+        if d.enabled and d.kind == "inverter"
+    }
     tzs = {s.code: ZoneInfo(s.tz) for s in fleet.sites}
     for s in fleet.sites:
         out.sites[s.code] = SiteImpact(s.code)
@@ -135,6 +141,7 @@ async def measured_profile(s: AsyncSession, org_id: str, fleet: Fleet, day: date
             MeasurementRow.ts >= start,
             MeasurementRow.ts < end,
             MeasurementRow.ac_power_w.is_not(None),
+            DeviceRow.kind == "inverter",
         )
         .group_by(SiteRow.code, text("b"))
     )

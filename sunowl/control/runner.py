@@ -37,7 +37,7 @@ async def target_devices(
     q = (
         select(DeviceRow, GatewayRow.code)
         .join(GatewayRow, GatewayRow.id == DeviceRow.gateway_id)
-        .where(DeviceRow.org_id == org_id, DeviceRow.enabled.is_(True))
+        .where(DeviceRow.org_id == org_id, DeviceRow.enabled.is_(True), DeviceRow.kind == "inverter")
     )
     if t.get("site_id") is not None:
         q = q.where(GatewayRow.site_id == int(t["site_id"]))

@@ -94,6 +94,7 @@ async def sync_fleet(session: AsyncSession, fleet: Fleet) -> SyncReport:
                 dvals: dict[str, object] = {
                     "name": d.name,
                     "profile": d.profile,
+                    "kind": d.kind,
                     "tags": list(d.tags),
                     "presets": d.presets.model_dump(),
                     "enabled": d.enabled,

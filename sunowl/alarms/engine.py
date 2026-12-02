@@ -124,7 +124,11 @@ class AlarmEngine:
         if s.lat is not None and s.lon is not None:
             return solar_elevation_deg(now, s.lat, s.lon) < self.policy.night_elevation_deg
         # no location: night when no online inverter of the site produces anything
-        powers = [_num(d.values.get("ac_power_w")) for d in self.devs.values() if d.site == site and not d.offline]
+        powers = [
+            _num(d.values.get("ac_power_w"))
+            for d in self.devs.values()
+            if d.site == site and not d.offline and d.profile.meta.kind == "inverter"
+        ]
         return not any(p and p > 0 for p in powers)
 
     def conditions(self, now: datetime) -> dict[AlarmKey, Condition]:
@@ -138,7 +142,7 @@ class AlarmEngine:
         ratios: dict[str, list[float]] = {}
         for d in self.devs.values():
             ac = _num(d.values.get("ac_power_w"))
-            if not d.offline and ac is not None and d.gateway not in self.gw_down:
+            if not d.offline and ac is not None and d.gateway not in self.gw_down and d.profile.meta.kind == "inverter":
                 ratios.setdefault(d.site, []).append(ac / d.nominal_w)
         median = {s: statistics.median(v) for s, v in ratios.items() if v}
         for ref, d in self.devs.items():
@@ -177,7 +181,14 @@ class AlarmEngine:
             med = median.get(d.site)
             # an open or weak string already explains the device's lower power
             faulted = has_code or (st is not None and int(st) in a.fault_states) or string_alarm
-            if not faulted and ac is not None and med is not None and med * 100 >= p.underperf_min_median_pct:
+            inverter = d.profile.meta.kind == "inverter"
+            if (
+                inverter
+                and not faulted
+                and ac is not None
+                and med is not None
+                and med * 100 >= p.underperf_min_median_pct
+            ):
                 ratio = ac / d.nominal_w
                 if ratio < med * p.underperf_pct / 100:
                     out[k("underperf")] = Condition(

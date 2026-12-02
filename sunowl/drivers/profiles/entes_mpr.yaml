@@ -1,0 +1,29 @@
+# Entes MPR-4x / MPR-6x network analyser. NOT VERIFIED: offsets follow the common Entes MPR register layout
+# (32-bit values, high word first, holding FC03, 0-based) and must be checked against the device's own Modbus
+# table before the pilot (Faz 10). Sign as Janitza: positive ac_power_w = export. Summary: docs/vendors/meters-sensors.md.
+meta:
+  id: entes_mpr
+  kind: meter
+  vendor: Entes
+  models: [MPR-45S, MPR-63]
+  description: Entes MPR network analyser at the grid connection point (offsets to verify)
+  doc: docs/vendors/meters-sensors.md
+transport:
+  address_base: 0
+  default_fc: 3
+  default_word_order: ABCD
+blocks:
+  - {name: readings, start: 0, count: 62, group: fast}
+points:
+  - {name: ac_voltage_v, address: 0, type: u32, scale: 0.1, unit: V}
+  - {name: x_voltage_l2_v, address: 2, type: u32, scale: 0.1, unit: V}
+  - {name: x_voltage_l3_v, address: 4, type: u32, scale: 0.1, unit: V}
+  - {name: ac_current_a, address: 12, type: u32, scale: 0.001, unit: A}
+  - {name: x_current_l2_a, address: 14, type: u32, scale: 0.001, unit: A}
+  - {name: x_current_l3_a, address: 16, type: u32, scale: 0.001, unit: A}
+  - {name: ac_power_w, address: 30, type: i32, scale: -1, unit: W}
+  - {name: ac_reactive_power_var, address: 38, type: i32, scale: -1, unit: var}
+  - {name: cos_phi, address: 46, type: i16, scale: 0.001}
+  - {name: frequency_hz, address: 50, scale: 0.01, unit: Hz}
+  - {name: energy_import_wh, address: 54, type: u32, scale: 100, unit: Wh}  # 0.1 kWh
+  - {name: energy_export_wh, address: 58, type: u32, scale: 100, unit: Wh}

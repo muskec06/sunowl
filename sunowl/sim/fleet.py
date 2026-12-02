@@ -11,11 +11,14 @@ from typing import Any
 from sunowl.core.models import Fleet
 from sunowl.drivers.profile import Profile, load_profiles
 from sunowl.sim.clock import Clock
-from sunowl.sim.device import SimInverter, stable_seed
+from sunowl.sim.device import SimInverter, SimMeter, SimSensor, stable_seed
 from sunowl.sim.gateway import SimGateway
 from sunowl.sim.physics import CloudModel, Location
 
 log = logging.getLogger(__name__)
+
+
+_KIND: dict[str, type[SimInverter]] = {"inverter": SimInverter, "meter": SimMeter, "weather": SimSensor}
 
 
 class SimFleet:
@@ -41,12 +44,13 @@ class SimFleet:
                 if site.lat is not None and site.lon is not None
                 else Location(lat=38.4 + 0.05 * i, lon=27.1 + 0.1 * i)
             )
+            site_devs: list[SimInverter] = []
             for gw in site.gateways:
                 devs = {
-                    d.slave_id: SimInverter(
+                    d.slave_id: _KIND[profiles[d.profile].meta.kind](
                         profiles[d.profile],
                         d.slave_id,
-                        d.nominal_kw * 1000,
+                        d.nominal_kw * 1000 or 1000.0,
                         clouds,
                         start,
                         name=d.name,
@@ -58,7 +62,13 @@ class SimFleet:
                     if d.enabled
                 }
                 self.gateways[gw.code] = SimGateway(gw.code, devs, clock, delay_ms=delay_ms)
+                site_devs += devs.values()
                 self.ports[gw.code] = (gw.host, gw.port)
+            inverters = [d for d in site_devs if type(d) is SimInverter]
+            for m in site_devs:
+                if isinstance(m, SimMeter):
+                    m.siblings = inverters
+                    m.update(start)
 
     async def start(self, port_override: int | None = None) -> dict[str, int]:
         """Start all gateway servers. ``port_override=0`` binds ephemeral ports (tests)."""

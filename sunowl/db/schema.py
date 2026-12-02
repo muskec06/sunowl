@@ -85,6 +85,9 @@ class DeviceRow(Base):
     name: Mapped[str] = mapped_column(String(64))
     slave_id: Mapped[int] = mapped_column(SmallInteger)
     profile: Mapped[str] = mapped_column(String(64))
+    kind: Mapped[str] = mapped_column(
+        String(16), default="inverter", server_default="inverter"
+    )  # inverter|meter|weather
     tags: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list)
     presets: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
     enabled: Mapped[bool] = mapped_column(Boolean, default=True)

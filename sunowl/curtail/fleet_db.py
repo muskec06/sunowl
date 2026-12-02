@@ -28,6 +28,7 @@ async def fleet_from_db(s: AsyncSession, org_id: str) -> Fleet:
                 tags=tuple(d.tags or ()),
                 presets=Presets.model_validate(d.presets or {}),
                 enabled=d.enabled,
+                kind=d.kind,  # type: ignore[arg-type]
                 nominal_kw=d.nominal_kw,
             )
         )

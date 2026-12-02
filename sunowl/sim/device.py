@@ -5,6 +5,7 @@ from __future__ import annotations
 import random
 import zlib
 from datetime import datetime, timedelta
+from typing import Any
 from zoneinfo import ZoneInfo
 
 from sunowl.drivers.codec import Value, encode_point
@@ -234,6 +235,7 @@ class SimInverter:
                         truth[point.removesuffix("_current_a") + "_voltage_v"] = truth[f"dc{ch}_voltage_v"]
             for name, v in zip(self.profile.strings.status_points, self.fuse_status, strict=True):
                 truth[name] = v
+        self.extra_truth(now, truth)
         truth.update(self.profile.sim.states.get(cond, {}))
         if self.alarm_code is not None:
             truth["alarm"] = self.alarm_code
@@ -243,6 +245,9 @@ class SimInverter:
                 self._put(names[k], v)
         truth["active_power_limit_pct"] = self.limit_pct
         self.truth = {k: v for k, v in truth.items() if k in names or k == "active_power_limit_pct"}
+
+    def extra_truth(self, now: datetime, truth: dict[str, Value]) -> None:
+        """Hook for other device kinds (meter, sensor) to add their own values."""
 
     # ---- Modbus access ---------------------------------------------------
     def read(self, fc: int, address: int, count: int, now: datetime) -> list[int] | int:
@@ -361,3 +366,41 @@ class SimInverter:
             self.alarm_code = None
             if self.condition == "fault":
                 self.condition = "running"
+
+
+METER_LOSS = 0.015  # cabling + transformer losses between the inverters and the grid meter
+
+
+class SimMeter(SimInverter):
+    """Grid-connection meter: export = sum of the site's simulated inverters minus losses (Faz 8/05)."""
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        self.siblings: list[SimInverter] = []
+        self.energy_import_wh = random.Random(stable_seed("import", kwargs.get("name", ""))).uniform(1e5, 1e6)
+        super().__init__(*args, **kwargs)
+        self.energy_total_wh = 0.0
+
+    def ac_power_w(self, t: datetime) -> float:
+        return sum(s.ac_power_w(t) for s in self.siblings) * (1 - METER_LOSS)
+
+    def extra_truth(self, now: datetime, truth: dict[str, Value]) -> None:
+        ac = float(truth["ac_power_w"] or 0.0)  # type: ignore[arg-type]
+        nominal = sum(s.nominal_w for s in self.siblings) or 1.0
+        truth["ac_voltage_v"] = 231.0 + 2.0 * ac / nominal
+        truth["ac_current_a"] = ac / (3 * float(truth["ac_voltage_v"]))  # type: ignore[arg-type]
+        truth["energy_export_wh"] = self.energy_total_wh
+        truth["energy_import_wh"] = self.energy_import_wh
+
+
+class SimSensor(SimInverter):
+    """Irradiance / temperature sensor at the site's plane of array."""
+
+    def ac_power_w(self, t: datetime) -> float:
+        return 0.0
+
+    def extra_truth(self, now: datetime, truth: dict[str, Value]) -> None:
+        g = poa_irradiance(now, self.loc, self.clouds)
+        amb = ambient_temp_c(now, self.loc)
+        truth.update(
+            {"irradiance_w_m2": g, "temp_module_c": amb + g / 800 * 25, "temp_ambient_c": amb, "wind_speed_m_s": 2.0}
+        )

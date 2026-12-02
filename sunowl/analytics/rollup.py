@@ -43,7 +43,7 @@ async def rollup_day(s: AsyncSession, org_id: str, day: date, now: datetime | No
                 await s.execute(
                     select(DeviceRow.id, DeviceRow.nominal_kw)
                     .join(GatewayRow, GatewayRow.id == DeviceRow.gateway_id)
-                    .where(GatewayRow.site_id == site.id, DeviceRow.enabled.is_(True))
+                    .where(GatewayRow.site_id == site.id, DeviceRow.enabled.is_(True), DeviceRow.kind == "inverter")
                     .order_by(DeviceRow.id)
                 )
             ).all()

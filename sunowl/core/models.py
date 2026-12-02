@@ -41,7 +41,14 @@ class Device(_Model):
     tags: tuple[str, ...] = ()
     presets: Presets = Presets()
     enabled: bool = True
-    nominal_kw: float = Field(gt=0)
+    kind: Literal["inverter", "meter", "weather"] = "inverter"  # must match the profile's meta.kind
+    nominal_kw: float = Field(default=0, ge=0, description="inverter AC rating; meter: export limit (optional)")
+
+    @model_validator(mode="after")
+    def _check_kind(self) -> Device:
+        if self.kind == "inverter" and self.nominal_kw <= 0:
+            raise ValueError(f"{self.name}: inverter için nominal_kw > 0 olmalı")
+        return self
 
 
 class Polling(_Model):
