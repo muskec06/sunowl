@@ -20,3 +20,9 @@
 - Çalıştır: uv run pytest -q tests/test_keepalive.py
 - Karar: D-050
 - Açık/sorun: inverter timeout'u cihazdan okunmuyor (policy'de 120 sn; ABB reg 504 ile aynı olmalı, pilotta doğrula)
+
+### faz-4/04a-kontrol-api — tamam (f379fd4)
+- Ne var: sunowl/api/commands.py: POST /commands, /commands/preview, /commands/{id}/approve|reject|cancel, GET /commands?status&site_id&device_id&limit&before_id, GET /commands/{id}, GET /curtailments?site_id; runner.target_devices(session, org_id, target)
+- Sonraki adımın kullanacağı: CommandOut (status, result.devices[id].ok/error/readback/power_w), PreviewOut (devices, nominal_kw, limit_kw, needs_approval, mode), CurtailmentOut
+- Çalıştır: uv run pytest -q tests/test_api_commands.py
+- Karar: D-051; adım 04 → 04a/04b bölündü; ara rapor 2026-12-02-faz-4-ara
