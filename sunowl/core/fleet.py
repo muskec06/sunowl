@@ -10,8 +10,7 @@ import yaml
 from pydantic import ValidationError
 
 from sunowl.core.models import Device, Fleet, Gateway, Org, Site
-
-PROFILES_DIR = Path(__file__).resolve().parent.parent / "drivers" / "profiles"
+from sunowl.drivers.profile import PROFILES_DIR
 
 
 class FleetConfigError(ValueError):

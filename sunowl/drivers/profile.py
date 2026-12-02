@@ -1,0 +1,265 @@
+"""Vendor-neutral device profile schema (YAML) and loader.
+
+A profile describes how to read a device (blocks + points), how to decode
+codes (enums), how to identify it, and how to perform control capabilities
+(ordered write steps + read-back verification). Addresses in a profile are in
+the vendor's documented space; ``transport.address_base`` converts them to
+protocol (0-based) addresses.
+"""
+
+from __future__ import annotations
+
+from enum import StrEnum
+from pathlib import Path
+from typing import Annotated, Literal
+
+import yaml
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
+
+from sunowl.drivers.points import check_point_name
+
+PROFILES_DIR = Path(__file__).resolve().parent / "profiles"
+MAX_BLOCK_REGS = 125
+
+
+class _M(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+
+class PointType(StrEnum):
+    U16 = "u16"
+    I16 = "i16"
+    U32 = "u32"
+    I32 = "i32"
+    F32 = "f32"
+    ASCII = "ascii"
+
+
+class WordOrder(StrEnum):
+    ABCD = "ABCD"  # big-endian, high word first
+    CDAB = "CDAB"  # low word first (word swap)
+    BADC = "BADC"  # byte swap within words
+    DCBA = "DCBA"  # little-endian
+
+
+class Group(StrEnum):
+    FAST = "fast"
+    SLOW = "slow"
+    STATIC = "static"
+    OPTIONAL = "optional"
+
+
+class CapabilityName(StrEnum):
+    SET_ACTIVE_POWER = "set_active_power"
+    RESET_ACTIVE_POWER = "reset_active_power"
+    REMOTE_ON_OFF = "remote_on_off"
+    RESET_ALARMS = "reset_alarms"
+    HEARTBEAT = "heartbeat"
+
+
+ReadFc = Literal[3, 4]
+WriteFc = Literal[6, 16]
+Addr = Annotated[int, Field(ge=0, le=65535)]
+
+
+class Meta(_M):
+    id: str = Field(pattern=r"^[a-z0-9_]+$")
+    vendor: str
+    models: tuple[str, ...] = ()
+    description: str = ""
+    doc: str = ""
+
+
+class Transport(_M):
+    address_base: Literal[0, 1] = 0
+    default_fc: ReadFc = 3
+    default_word_order: WordOrder = WordOrder.ABCD
+
+
+class Block(_M):
+    name: str
+    fc: ReadFc | None = None
+    start: Addr
+    count: int = Field(ge=1, le=MAX_BLOCK_REGS)
+    group: Group = Group.FAST
+
+    @property
+    def end(self) -> int:
+        return self.start + self.count
+
+
+class Point(_M):
+    name: str
+    address: Addr
+    type: PointType = PointType.U16
+    fc: ReadFc | None = None
+    count: int | None = Field(default=None, ge=1, le=64, description="registers, ascii only")
+    word_order: WordOrder | None = None
+    scale: float = 1.0
+    offset: float = 0.0
+    unit: str = ""
+    nan_values: tuple[int, ...] = ()
+    enum: str | None = None
+
+    @model_validator(mode="after")
+    def _check(self) -> Point:
+        if self.type is PointType.ASCII and self.count is None:
+            raise ValueError(f"{self.name}: ascii nokta için count gerekli")
+        if self.type is not PointType.ASCII and self.count is not None:
+            raise ValueError(f"{self.name}: count yalnızca ascii için")
+        return self
+
+    @property
+    def size(self) -> int:
+        if self.type is PointType.ASCII:
+            assert self.count is not None
+            return self.count
+        return 2 if self.type in (PointType.U32, PointType.I32, PointType.F32) else 1
+
+
+class Identity(_M):
+    """Device is compatible only if the register at ``address`` equals ``equals``."""
+
+    address: Addr
+    fc: ReadFc | None = None
+    equals: int
+
+
+class Param(_M):
+    """Capability parameter: numeric range or a symbolic value map."""
+
+    min: float | None = None
+    max: float | None = None
+    values: dict[str, int] | None = None
+
+    @model_validator(mode="after")
+    def _check(self) -> Param:
+        if self.values is None and (self.min is None or self.max is None):
+            raise ValueError("param: ya min/max ya da values gerekli")
+        return self
+
+
+# A step value is a literal int or "$param" (optionally "$param*k").
+StepValue = int | Annotated[str, Field(pattern=r"^\$[a-z_]+(\*\d+(\.\d+)?)?$")]
+
+
+class WriteStep(_M):
+    address: Addr
+    value: StepValue
+    fc: WriteFc = 6
+
+
+class Readback(_M):
+    address: Addr
+    fc: ReadFc = 3
+    expect: StepValue
+    tolerance: float = Field(default=0, ge=0)
+
+
+class Variant(_M):
+    """One way to perform a capability (e.g. dynamic vs permanent, new vs legacy API)."""
+
+    mode: Literal["dynamic", "permanent"] | None = None
+    legacy: bool = False
+    steps: tuple[WriteStep, ...] = ()
+    readback: tuple[Readback, ...] = ()
+    read: Addr | None = Field(default=None, description="read-only capability (e.g. heartbeat) register")
+    read_fc: ReadFc = 3
+
+
+class Capability(_M):
+    params: dict[str, Param] = {}
+    variants: tuple[Variant, ...] = Field(min_length=1)
+
+    def select(self, mode: str | None = None, legacy: bool = False) -> Variant:
+        for v in self.variants:
+            if v.legacy == legacy and (mode is None or v.mode is None or v.mode == mode):
+                return v
+        raise KeyError(f"uygun varyant yok (mode={mode}, legacy={legacy})")
+
+
+class Profile(_M):
+    meta: Meta
+    transport: Transport = Transport()
+    identity: tuple[Identity, ...] = ()
+    blocks: tuple[Block, ...] = ()
+    points: tuple[Point, ...] = ()
+    enums: dict[str, dict[int, str]] = {}
+    capabilities: dict[CapabilityName, Capability] = {}
+
+    def fc_of(self, item: Block | Point | Identity) -> int:
+        return item.fc if item.fc is not None else self.transport.default_fc
+
+    def word_order_of(self, p: Point) -> WordOrder:
+        return p.word_order or self.transport.default_word_order
+
+    def protocol_address(self, address: int) -> int:
+        return address - self.transport.address_base
+
+    def point(self, name: str) -> Point:
+        for p in self.points:
+            if p.name == name:
+                return p
+        raise KeyError(name)
+
+    def points_in(self, block: Block) -> list[Point]:
+        fc = self.fc_of(block)
+        return [
+            p
+            for p in self.points
+            if self.fc_of(p) == fc and block.start <= p.address and p.address + p.size <= block.end
+        ]
+
+    def enum_label(self, point_name: str, value: int | None) -> str | None:
+        p = self.point(point_name)
+        if p.enum is None or value is None:
+            return None
+        return self.enums[p.enum].get(value, f"bilinmeyen ({value})")
+
+    @model_validator(mode="after")
+    def _check(self) -> Profile:
+        errors: list[str] = []
+        names = [p.name for p in self.points]
+        errors += [f"tekrar eden nokta: {n}" for n in sorted({n for n in names if names.count(n) > 1})]
+        for p in self.points:
+            if (msg := check_point_name(p.name, p.unit)) is not None:
+                errors.append(msg)
+            if p.enum is not None and p.enum not in self.enums:
+                errors.append(f"{p.name}: bilinmeyen enum {p.enum}")
+            if self.fc_of(p) == 4 and not any(
+                self.fc_of(b) == 4 and b.start <= p.address and p.address + p.size <= b.end for b in self.blocks
+            ):
+                errors.append(f"{p.name}: hiçbir okuma bloğunda değil")
+        for name, cap in self.capabilities.items():
+            for v in cap.variants:
+                for val in [s.value for s in v.steps] + [r.expect for r in v.readback]:
+                    if isinstance(val, str) and val[1:].split("*")[0] not in cap.params:
+                        errors.append(f"{name}: tanımsız parametre {val}")
+        if errors:
+            raise ValueError("; ".join(errors))
+        return self
+
+
+class ProfileError(ValueError):
+    pass
+
+
+def load_profile(path: str | Path) -> Profile:
+    p = Path(path)
+    try:
+        data = yaml.safe_load(p.read_text(encoding="utf-8"))
+        prof = Profile.model_validate(data)
+    except (OSError, yaml.YAMLError) as e:
+        raise ProfileError(f"{p.name}: {e}") from None
+    except ValidationError as e:
+        msgs = [
+            f"{'.'.join(str(x) for x in err['loc'])}: {err['msg'].removeprefix('Value error, ')}" for err in e.errors()
+        ]
+        raise ProfileError(f"{p.name}: " + "\n".join(msgs)) from None
+    if prof.meta.id != p.stem:
+        raise ProfileError(f"{p.name}: meta.id ({prof.meta.id}) dosya adıyla aynı olmalı")
+    return prof
+
+
+def load_profiles(directory: Path = PROFILES_DIR) -> dict[str, Profile]:
+    return {p.stem: load_profile(p) for p in sorted(directory.glob("*.yaml"))}

@@ -1,0 +1,33 @@
+meta: {id: demo_vendor, vendor: Demo, models: [D1]}
+transport: {address_base: 1, default_fc: 4, default_word_order: CDAB}
+identity:
+  - {address: 1, equals: 4370}
+blocks:
+  - {name: id, start: 1, count: 4, group: static}
+  - {name: live, start: 10, count: 8, group: fast}
+points:
+  - {name: map_start, address: 1}
+  - {name: serial_number, address: 2, type: ascii, count: 3}
+  - {name: state, address: 10, enum: state}
+  - {name: x_temp_raw, address: 11, type: i16, scale: 0.1, unit: "°C"}
+  - {name: ac_power_w, address: 12, type: f32, unit: W}
+  - {name: energy_total_wh, address: 14, type: f32, scale: 1000, unit: Wh}
+  - {name: alarm, address: 16, nan_values: [65535]}
+  - {name: heartbeat, address: 300, fc: 3}
+enums:
+  state: {0: "Off", 6: Run}
+capabilities:
+  set_active_power:
+    params: {percent: {min: 0, max: 100}}
+    variants:
+      - mode: dynamic
+        steps: [{address: 501, value: 1}, {address: 502, value: 0}, {address: 508, value: $percent}]
+        readback: [{address: 508, expect: $percent}]
+      - mode: dynamic
+        legacy: true
+        steps: [{address: 210, value: $percent}]
+  remote_on_off:
+    params: {state: {values: {"on": 0, "off": 1}}}
+    variants: [{steps: [{address: 180, value: $state}], readback: [{address: 180, expect: $state}]}]
+  heartbeat:
+    variants: [{read: 300}]

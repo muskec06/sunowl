@@ -28,3 +28,4 @@ Değişen karar silinmez, sonuna "→ D-MMM ile değişti" eklenir.
 | D-021 | 2026-12-02 | planlama | Performans etkileyen değişiklik `sunowl bench` temeliyle (evals/bench_baseline.json) kabul edilir; tek koşuyla karar verilmez | Ölçülebilir kabul |
 | D-022 | 2026-12-02 | planlama | Ürün/maliyet/dış hizmet kararı gereken yerde oturum durur ve sorar | Kullanıcı kararı |
 | D-023 | 2026-12-02 | faz-0/01 | ruff: RUF001-003 kapalı, satır 120; pyright strict dışı paketlerde "standard"; hızlı kapı `bash scripts/check.sh` | Türkçe metinler; token disiplini (loglar /tmp/check-*.log) |
+| D-024 | 2026-12-02 | faz-0/03 | Profil: nokta adları normalize sözlükte (drivers/points.py) veya `x_` önekli; birim addan denetlenir. Profil dosya adı = meta.id = fleet `profile` alanı. Yetenek = varyantlar (mode dynamic/permanent, legacy) + yazma adımları ("$param", "$param*k") + geri okuma | Markadan bağımsız çekirdek; D-012 doğrulaması profilde tanımlı |

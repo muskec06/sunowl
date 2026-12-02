@@ -1,0 +1,119 @@
+"""Register <-> value codec driven by profile points.
+
+Decoded values are SI: ``raw * scale + offset``. Unsupported markers
+(per-point ``nan_values``, all-0xFFFF 32-bit words, float NaN/inf) decode to None.
+"""
+
+from __future__ import annotations
+
+import math
+import struct
+from collections.abc import Sequence
+
+from sunowl.drivers.profile import Point, PointType, Profile, WordOrder
+
+Value = float | int | str | None
+
+_FMT = {PointType.U32: ">I", PointType.I32: ">i", PointType.F32: ">f"}
+
+
+def _regs_to_bytes(regs: Sequence[int], order: WordOrder) -> bytes:
+    """Reorder two 16-bit registers into big-endian ABCD bytes."""
+    hi, lo = regs[0], regs[1]
+    if order in (WordOrder.CDAB, WordOrder.DCBA):
+        hi, lo = lo, hi
+    raw = hi.to_bytes(2, "big") + lo.to_bytes(2, "big")
+    if order in (WordOrder.BADC, WordOrder.DCBA):
+        raw = bytes([raw[1], raw[0], raw[3], raw[2]])
+    return raw
+
+
+def _bytes_to_regs(raw: bytes, order: WordOrder) -> list[int]:
+    if order in (WordOrder.BADC, WordOrder.DCBA):
+        raw = bytes([raw[1], raw[0], raw[3], raw[2]])
+    hi, lo = int.from_bytes(raw[0:2], "big"), int.from_bytes(raw[2:4], "big")
+    return [lo, hi] if order in (WordOrder.CDAB, WordOrder.DCBA) else [hi, lo]
+
+
+def decode_raw(point: Point, regs: Sequence[int], order: WordOrder) -> float | int | str | None:
+    """Decode registers to the raw (unscaled) value; None for unsupported markers."""
+    if len(regs) != point.size:
+        raise ValueError(f"{point.name}: {point.size} register beklenir, {len(regs)} geldi")
+    if any(not 0 <= r <= 0xFFFF for r in regs):
+        raise ValueError(f"{point.name}: register aralık dışı")
+    t = point.type
+    if t is PointType.ASCII:
+        text = b"".join(r.to_bytes(2, "big") for r in regs)
+        return text.replace(b"\x00", b"").decode("ascii", errors="replace").strip()
+    if t is PointType.U16:
+        raw: float | int = regs[0]
+    elif t is PointType.I16:
+        raw = regs[0] - 0x10000 if regs[0] & 0x8000 else regs[0]
+    else:
+        if regs[0] == 0xFFFF and regs[1] == 0xFFFF:
+            return None
+        (raw,) = struct.unpack(_FMT[t], _regs_to_bytes(regs, order))
+        if isinstance(raw, float) and not math.isfinite(raw):
+            return None
+    if isinstance(raw, int) and raw in point.nan_values:
+        return None
+    return raw
+
+
+def decode_point(point: Point, regs: Sequence[int], order: WordOrder) -> Value:
+    raw = decode_raw(point, regs, order)
+    if raw is None or isinstance(raw, str):
+        return raw
+    if point.scale == 1.0 and point.offset == 0.0:
+        return raw
+    return raw * point.scale + point.offset
+
+
+def encode_point(point: Point, value: Value, order: WordOrder) -> list[int]:
+    """Inverse of decode_point (used by the simulator and tests). None -> 0xFFFF marker."""
+    t = point.type
+    if t is PointType.ASCII:
+        assert point.count is not None
+        raw_text = str(value or "").encode("ascii")[: point.count * 2].ljust(point.count * 2, b"\x00")
+        return [int.from_bytes(raw_text[i : i + 2], "big") for i in range(0, len(raw_text), 2)]
+    if value is None:
+        if point.nan_values:
+            return [point.nan_values[0] & 0xFFFF] * point.size
+        return [0xFFFF] * point.size
+    if isinstance(value, str):
+        raise TypeError(f"{point.name}: sayısal değer beklenir")
+    raw = (value - point.offset) / point.scale
+    if t is PointType.F32:
+        return _bytes_to_regs(struct.pack(">f", raw), order)
+    n = round(raw)
+    if t is PointType.U16:
+        if not 0 <= n <= 0xFFFF:
+            raise ValueError(f"{point.name}: u16 aralık dışı {n}")
+        return [n]
+    if t is PointType.I16:
+        if not -0x8000 <= n <= 0x7FFF:
+            raise ValueError(f"{point.name}: i16 aralık dışı {n}")
+        return [n & 0xFFFF]
+    return _bytes_to_regs(struct.pack(_FMT[t], n), order)
+
+
+def decode_block(profile: Profile, block_start: int, fc: int, regs: Sequence[int]) -> dict[str, Value]:
+    """Decode all profile points of ``fc`` fully inside ``regs`` read from ``block_start``."""
+    out: dict[str, Value] = {}
+    end = block_start + len(regs)
+    for p in profile.points:
+        if profile.fc_of(p) != fc or p.address < block_start or p.address + p.size > end:
+            continue
+        i = p.address - block_start
+        out[p.name] = decode_point(p, regs[i : i + p.size], profile.word_order_of(p))
+    return out
+
+
+def resolve_step_value(value: int | str, params: dict[str, float | int]) -> int:
+    """Resolve a capability step value: literal int, "$name" or "$name*k"."""
+    if isinstance(value, int):
+        return value
+    name, _, factor = value[1:].partition("*")
+    if name not in params:
+        raise KeyError(f"parametre eksik: {name}")
+    return round(params[name] * (float(factor) if factor else 1.0))
