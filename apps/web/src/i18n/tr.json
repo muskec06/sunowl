@@ -10,7 +10,8 @@
     "settings": "Ayarlar",
     "charts": "Grafikler",
     "control": "Kontrol",
-    "audit": "Denetim"
+    "audit": "Denetim",
+    "alarms": "Alarmlar"
   },
   "auth": {
     "title": "Giriş yap",
@@ -250,5 +251,31 @@
       "auth": "Oturum",
       "user": "Kullanıcılar"
     }
+  },
+  "alarms": {
+    "title": "Alarm merkezi",
+    "allSites": "Tüm sahalar",
+    "severityLabel": "Önem",
+    "stateLabel": "Durum",
+    "none": "Alarm yok",
+    "severity": {
+      "critical": "Kritik",
+      "warning": "Uyarı",
+      "info": "Bilgi"
+    },
+    "state": {
+      "active": "Aktif (açık + onaylı)",
+      "open": "Açık",
+      "acked": "Onaylandı",
+      "closed": "Kapandı",
+      "all": "Tümü"
+    },
+    "repeats": "{{n}} kez tekrarladı",
+    "ackedBy": "Onaylayan {{who}} ({{at}})",
+    "closedAt": "Kapanış {{at}}",
+    "notes": "Notlar ({{n}})",
+    "addNote": "Not ekle",
+    "ack": "Onayla",
+    "critical": "{{n}} kritik"
   }
 }

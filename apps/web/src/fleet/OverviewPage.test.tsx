@@ -66,7 +66,9 @@ describe("OverviewPage", () => {
         const body =
           url === "/api/sites"
             ? SITES
-            : url === "/api/sites/1/summary"
+            : url === "/api/alarms/summary"
+              ? [{ site_id: 2, critical: 1, warning: 1, info: 0, unacked: 2 }]
+              : url === "/api/sites/1/summary"
               ? summary(1)
               : summary(2, { active_alarms: 2, offline: 1, online: 1 });
         return new Response(JSON.stringify(body), { status: 200 });
@@ -79,6 +81,7 @@ describe("OverviewPage", () => {
     renderPage();
     const card2 = await screen.findByRole("link", { name: "GES02 Saha 2" });
     expect(within(card2).getByText("Arıza")).toBeInTheDocument(); // alarms -> fault badge
+    expect(await within(card2).findByText("(1 kritik)")).toBeInTheDocument();
     expect(within(card2).getByText("1/2")).toBeInTheDocument();
     const power = await screen.findByRole("region", { name: "Anlık güç" });
     expect(power).toHaveTextContent("200 kW");

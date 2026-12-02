@@ -5,6 +5,7 @@ import { formatSi } from "../components/format";
 import { KpiCard } from "../components/KpiCard";
 import { aggregate, mergeSummary } from "../live/store";
 import { type LiveState, useLive } from "../live/useLive";
+import { useAlarmSummary } from "../alarms/api";
 import { SiteCard } from "./SiteCard";
 import { useSiteSummaries, useSites } from "./hooks";
 
@@ -25,6 +26,7 @@ export function OverviewPage({ socket }: { socket?: (url: string) => WebSocket }
   const sites = useSites();
   const ids = useMemo(() => (sites.data ?? []).map((s) => s.id), [sites.data]);
   const summaries = useSiteSummaries(ids);
+  const alarmCounts = new Map((useAlarmSummary().data ?? []).map((a) => [a.site_id, a]));
   const live = useLive(ids, socket);
   const perSite = useMemo(() => aggregate(live.devices), [live.devices]);
 
@@ -67,7 +69,7 @@ export function OverviewPage({ socket }: { socket?: (url: string) => WebSocket }
         <h2 className="sr-only">{t("overview.sites")}</h2>
         <div className="grid grid-cols-[repeat(auto-fill,minmax(16rem,1fr))] gap-3">
           {(sites.data ?? []).map((site, i) => (
-            <SiteCard key={site.id} site={site} summary={merged[i]} />
+            <SiteCard key={site.id} site={site} summary={merged[i]} alarms={alarmCounts.get(site.id)} />
           ))}
         </div>
       </section>

@@ -1,11 +1,20 @@
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import type { SiteAlarmCount } from "../alarms/api";
 import type { Site, SiteSummary } from "../api/types";
 import { formatSi } from "../components/format";
 import { StatusBadge } from "../components/StatusBadge";
 import { siteHealth } from "../live/store";
 
-export function SiteCard({ site, summary }: { site: Site; summary: SiteSummary | undefined }) {
+export function SiteCard({
+  site,
+  summary,
+  alarms,
+}: {
+  site: Site;
+  summary: SiteSummary | undefined;
+  alarms?: SiteAlarmCount;
+}) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
   const installedW = site.installed_kw * 1000;
@@ -48,6 +57,7 @@ export function SiteCard({ site, summary }: { site: Site; summary: SiteSummary |
         <dt className="text-muted">{t("overview.alarms")}</dt>
         <dd className={`text-right ${summary?.active_alarms ? "font-semibold text-fault" : ""}`}>
           {summary?.active_alarms ?? "—"}
+          {alarms?.critical ? <span className="ml-1 text-xs">({t("alarms.critical", { n: alarms.critical })})</span> : null}
         </dd>
         {summary && summary.gateways_down > 0 ? (
           <dd className="col-span-2 text-warn">

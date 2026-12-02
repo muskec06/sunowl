@@ -19,6 +19,7 @@ import { AppShell } from "./AppShell";
 const SitePage = lazy(() => import("../site/SitePage").then((m) => ({ default: m.SitePage })));
 const InverterPage = lazy(() => import("../device/InverterPage").then((m) => ({ default: m.InverterPage })));
 const ControlPage = lazy(() => import("../control/ControlPage").then((m) => ({ default: m.ControlPage })));
+const AlarmsPage = lazy(() => import("../alarms/AlarmsPage").then((m) => ({ default: m.AlarmsPage })));
 const AuditPage = lazy(() => import("../audit/AuditPage").then((m) => ({ default: m.AuditPage })));
 const ChartsPage = lazy(() => import("../history/ChartsPage").then((m) => ({ default: m.ChartsPage })));
 
@@ -96,7 +97,20 @@ const auditRoute = createRoute({
     </Loading>
   ),
 });
-const eventsRoute = createRoute({ getParentRoute: () => appRoute, path: "/events", component: placeholder("nav.events") });
+const alarmsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/alarms",
+  validateSearch: (s: Record<string, unknown>): { site?: number } =>
+    s.site !== undefined && Number.isFinite(Number(s.site)) ? { site: Number(s.site) } : {},
+  component: function AlarmsRoute() {
+    const { site } = alarmsRoute.useSearch();
+    return (
+      <Loading>
+        <AlarmsPage key={site ?? "all"} initialSite={site} />
+      </Loading>
+    );
+  },
+});
 const settingsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/settings",
@@ -105,7 +119,7 @@ const settingsRoute = createRoute({
 
 const routeTree = rootRoute.addChildren([
   loginRoute,
-  appRoute.addChildren([overviewRoute, sitesRoute, siteRoute, deviceRoute, chartsRoute, controlRoute, eventsRoute, auditRoute, settingsRoute]),
+  appRoute.addChildren([overviewRoute, sitesRoute, siteRoute, deviceRoute, chartsRoute, controlRoute, alarmsRoute, auditRoute, settingsRoute]),
 ]);
 
 export function makeRouter(history?: RouterHistory) {

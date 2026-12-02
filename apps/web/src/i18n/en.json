@@ -10,7 +10,8 @@
     "settings": "Settings",
     "charts": "Charts",
     "control": "Control",
-    "audit": "Audit"
+    "audit": "Audit",
+    "alarms": "Alarms"
   },
   "auth": {
     "title": "Sign in",
@@ -250,5 +251,31 @@
       "auth": "Sign-in",
       "user": "Users"
     }
+  },
+  "alarms": {
+    "title": "Alarm centre",
+    "allSites": "All sites",
+    "severityLabel": "Severity",
+    "stateLabel": "State",
+    "none": "No alarms",
+    "severity": {
+      "critical": "Critical",
+      "warning": "Warning",
+      "info": "Info"
+    },
+    "state": {
+      "active": "Active (open + acknowledged)",
+      "open": "Open",
+      "acked": "Acknowledged",
+      "closed": "Closed",
+      "all": "All"
+    },
+    "repeats": "repeated {{n}} times",
+    "ackedBy": "Acknowledged by {{who}} ({{at}})",
+    "closedAt": "Closed {{at}}",
+    "notes": "Notes ({{n}})",
+    "addNote": "Add note",
+    "ack": "Acknowledge",
+    "critical": "{{n}} critical"
   }
 }
