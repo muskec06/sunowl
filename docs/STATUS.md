@@ -4,8 +4,8 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-9/03a-yedekleme
-**Rapor sayacı:** 3/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Sıradaki adım:** faz-9/03b-gozlem
+**Rapor sayacı:** 0/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** [2026-12-02-faz-8-faz-sonu](reports/2026-12-02-faz-8-faz-sonu.md)
 **Tamamlanan fazlar:** Faz 0 (6b028fe), Faz 1 (8a5e60f), Faz 2 (6cc03c2), Faz 3 (c7a1ae9), Faz 4 (c6d9ae9), Faz 5 (03e7e73), Faz 6 (f1cab3d), Faz 7 (250a39e), Faz 8 (e829502)
 
@@ -32,7 +32,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | [01a-org-yonetimi-izolasyon](steps/faz-9/01a-org-yonetimi-izolasyon.md) | tamam | a44a22a |
 | [01b-totp-2fa](steps/faz-9/01b-totp-2fa.md) | tamam | ac24d72 |
 | [02-kurulum-paketi](steps/faz-9/02-kurulum-paketi.md) | tamam | 601b4f5 |
-| [03a-yedekleme](steps/faz-9/03a-yedekleme.md) | bekliyor | |
+| [03a-yedekleme](steps/faz-9/03a-yedekleme.md) | tamam | 5032e77 |
 | [03b-gozlem](steps/faz-9/03b-gozlem.md) | bekliyor | |
 | [04-lisans](steps/faz-9/04-lisans.md) | bekliyor | |
 | [05-edge-secenegi](steps/faz-9/05-edge-secenegi.md) | bekliyor | |
@@ -47,6 +47,13 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı · ertelendi
 
 ## Son devir notları (en fazla 3; eskiler docs/history/<faz>.md'ye)
 
+### 03a-yedekleme — tamam (5032e77)
+- Ne var: db/backup.py (`run_backup` pg_export_snapshot + manifest, `verify_backup` geçici DB, `to_prune`, `latest_manifest`), `sunowl backup run|verify|watch`, compose `backup` servisi, core/logs.py (`setup_logging`, JSON), imajda pg client 16 (PGDG)
+- Sonraki adımın kullanacağı: `latest_manifest(dir)` ve backups/last_verify.json (03b metrik/sağlık ekranı)
+- Çalıştır: uv run pytest -q tests/test_backup.py
+- Karar: D-083 (yedek, doğrulama, saklama, JSON log)
+- Açık/sorun: PITR yok; sunucu dışı kopya müşteride; docker build için bu konteynerde deploy/certs/build-ca.crt gerekir (gitignore)
+
 ### 02-kurulum-paketi — tamam (601b4f5)
 - Ne var: Dockerfile (base + webbuild + Caddy `web`), deploy/docker-compose.yml (db, migrate, api, collector, schedule, rollup, notify, reports, web, `--profile sim`), deploy/Caddyfile, deploy/.env.example, deploy/certs/ (ek CA), scripts/install.sh, scripts/upgrade.sh, scripts/install_test.py, `sunowl config demo`, docs/kurulum.md
 - Sonraki adımın kullanacağı: upgrade.sh'deki pg_dump/pg_restore akışı (03 yedekleme), `docker compose --project-directory deploy run --rm migrate <komut>`
@@ -60,10 +67,3 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı · ertelendi
 - Çalıştır: uv run pytest -q tests/test_2fa.py tests/test_tenancy.py
 - Karar: D-081 (TOTP, kilit, org zorunluluğu)
 - Açık/sorun: web'de kullanıcı yönetimi listesi yok (API var); kurtarma e-postası yok (admin sıfırlar)
-
-### 01a-org-yonetimi-izolasyon — tamam (a44a22a)
-- Ne var: db/orgs.py (`usage`, `check_limits`, `OrgLimitError`, `create_org`, `set_limits`, `set_active`), migration 0015 (orgs.active/max_*), `sunowl org add|list|limits|suspend|resume`; api/org.py GET /org; POST /users, PUT /users/{id}/active; auth `valid_user` (askıdaki org/pasif kullanıcı: istek, yenileme, WS red)
-- Sonraki adımın kullanacağı: `valid_user(session, claims)`, `auth.login` akışı (2FA ikinci adımı buraya)
-- Çalıştır: uv run pytest -q tests/test_tenancy.py
-- Karar: D-080 (org yönetimi CLI'da; OpenAPI tabanlı izolasyon testi)
-- Açık/sorun: web'de org/kullanıcı yönetim ekranı yok (API hazır)
