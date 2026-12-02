@@ -21,3 +21,9 @@
 - Çalıştır: uv run pytest -q tests/test_strings.py
 - Karar: D-068
 - Açık/sorun: bench yeniden ölçülmedi (slow turda board'lu cihaz başına +2 istek)
+
+### 03b-string-izgarasi — tamam (d5c2939)
+- Ne var: GET /profiles/{name}/strings (api/fleet.py); web device/strings.ts (stringGrid, openStringAlarms, eşikler motorla aynı), device/StringGrid.tsx, InverterPage'de MPPT × string ızgarası (board yoksa eski string listesi), hooks.useProfileStrings
+- Sonraki adımın kullanacağı: rapor için alarm kodları string_open:/string_low: (events)
+- Çalıştır: pnpm -C apps/web exec vitest run src/device
+- Açık/sorun: saha sayfasında string alarm sayısı yapılmadı (alarm merkezinde kodla görünüyor); 0 A string yalnız açık alarm varsa "akım yok"
