@@ -58,6 +58,8 @@ class SiteSummary(BaseModel):
     active_alarms: int
     gateways_up: int
     gateways_down: int
+    export_w: float | None = None  # grid meter (positive = export), when the site has one online
+    irradiance_w_m2: float | None = None  # irradiance sensor, when online
 
 
 class DeviceOut(BaseModel):
@@ -203,6 +205,25 @@ async def site_summary(
         )
     ).all()
     up = sum(n for c, n in gw if c)
+    extra: dict[str, float] = {}
+    for kind, vals in (
+        await session.execute(
+            select(DeviceRow.kind, DeviceStatusRow.last_values)
+            .join(GatewayRow, GatewayRow.id == DeviceRow.gateway_id)
+            .join(DeviceStatusRow, DeviceStatusRow.device_id == DeviceRow.id)
+            .where(
+                GatewayRow.site_id == site.id,
+                DeviceRow.enabled,
+                DeviceRow.kind != "inverter",
+                DeviceStatusRow.status == "online",
+            )
+            .order_by(DeviceRow.slave_id)
+        )
+    ).all():
+        key, point = ("export_w", "ac_power_w") if kind == "meter" else ("irradiance_w_m2", "irradiance_w_m2")
+        v = (vals or {}).get(point)
+        if isinstance(v, int | float) and key not in extra:
+            extra[key] = float(v)
     return SiteSummary(
         site_id=site.id,
         ts=datetime.now(UTC),
@@ -216,6 +237,7 @@ async def site_summary(
         active_alarms=alarms or 0,
         gateways_up=up,
         gateways_down=sum(n for c, n in gw if not c),
+        **extra,
     )
 
 

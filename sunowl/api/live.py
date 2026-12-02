@@ -31,7 +31,7 @@ router = APIRouter()
 
 FIELDS = ("ac_power_w", "energy_day_wh", "state", "alarm", "temp_inverter_c")
 SUMMARY_SQL = """
-SELECT d.id, g.site_id, d.org_id, COALESCE(s.status, 'unknown') AS status, s.last_seen, s.last_values
+SELECT d.id, g.site_id, d.org_id, d.kind, COALESCE(s.status, 'unknown') AS status, s.last_seen, s.last_values
 FROM devices d JOIN gateways g ON g.id = d.gateway_id LEFT JOIN device_status s ON s.device_id = d.id
 WHERE d.org_id = $1 AND {cond}
 """
@@ -43,6 +43,7 @@ def summarize(row: asyncpg.Record) -> Summary:
     lv: dict[str, Any] = json.loads(row["last_values"]) if row["last_values"] else {}
     out: Summary = {
         "site_id": row["site_id"],
+        "kind": row["kind"],
         "status": row["status"],
         "last_seen": row["last_seen"].isoformat() if row["last_seen"] else None,
     }

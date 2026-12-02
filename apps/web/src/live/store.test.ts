@@ -44,6 +44,7 @@ describe("live store", () => {
       [1, dev(1, "online", 1000)],
       [2, dev(1, "offline", 500)],
       [3, dev(2, "unknown", null, 0)],
+      [4, { ...dev(1, "online", 999_000), kind: "meter" }],
     ]);
     const a = aggregate(m);
     expect(a.get(1)).toEqual({ power_w: 1000, energy_today_wh: 200, devices: 2, online: 1, offline: 1 });

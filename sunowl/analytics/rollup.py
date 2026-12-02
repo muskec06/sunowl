@@ -18,6 +18,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from sunowl.analytics.energy import SLOT, DeviceInfo, Interval, counter_energy, site_day_stats
+from sunowl.analytics.site import site_day, store_site_day
 from sunowl.curtail.dryrun import measured_profile
 from sunowl.curtail.fleet_db import fleet_from_db
 from sunowl.db.schema import CurtailIntervalRow, DeviceRow, EnergyDailyRow, GatewayRow, MeasurementRow, SiteRow
@@ -49,6 +50,7 @@ async def rollup_day(s: AsyncSession, org_id: str, day: date, now: datetime | No
             ).all()
         ]
         if not devs:
+            await store_site_day(s, org_id, site, day, await site_day(s, site, day, 0.0), now)
             continue
         ids = [d.id for d in devs]
         counter: dict[int, list[tuple[datetime, float]]] = {i: [] for i in ids}
@@ -91,6 +93,7 @@ async def rollup_day(s: AsyncSession, org_id: str, day: date, now: datetime | No
         ):
             intervals.setdefault(r.device_id, []).append(Interval(r.start, r.end, r.pct))
         stats = site_day_stats(devs, power, intervals, profiles.get(site.code, {}), day, tz)
+        inverter_wh = 0.0
         for d in devs:
             mid = {t + SLOT / 2: p for t, p in power[d.id].items()}
             ce = counter_energy(counter[d.id], sorted(mid.items()), d.nominal_w, tz)
@@ -110,7 +113,9 @@ async def rollup_day(s: AsyncSession, org_id: str, day: date, now: datetime | No
             }
             stmt = insert(EnergyDailyRow).values(device_id=d.id, day=day, **values)
             await s.execute(stmt.on_conflict_do_update(index_elements=["device_id", "day"], set_=values))
+            inverter_wh += float(values["energy_wh"])  # type: ignore[arg-type]
             n += 1
+        await store_site_day(s, org_id, site, day, await site_day(s, site, day, inverter_wh), now)
     return n
 
 

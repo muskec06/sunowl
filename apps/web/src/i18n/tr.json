@@ -64,7 +64,9 @@
     "connecting": "Bağlanıyor…",
     "closed": "Canlı bağlantı koptu, yeniden deneniyor",
     "updated": "Son güncelleme {{time}}",
-    "error": "Saha listesi alınamadı"
+    "error": "Saha listesi alınamadı",
+    "export": "Saha çıkışı (sayaç)",
+    "irradiance": "Işınım {{v}} W/m²"
   },
   "site": {
     "back": "← Genel bakış",

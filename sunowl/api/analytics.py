@@ -15,7 +15,7 @@ from sunowl.analytics.performance import THRESHOLD
 from sunowl.analytics.queries import chronic_db
 from sunowl.api.auth import CurrentUser, current_user
 from sunowl.api.deps import get_session
-from sunowl.db.schema import DeviceRow, EnergyDailyRow, SiteRow
+from sunowl.db.schema import DeviceRow, EnergyDailyRow, SiteDailyRow, SiteRow
 
 router = APIRouter(tags=["analytics"])
 MAX_DAYS = 366
@@ -155,3 +155,55 @@ async def performance(
             if p.flagged or not flagged_only
         ],
     )
+
+
+class SiteDayOut(BaseModel):
+    site: str
+    day: date
+    inverter_kwh: float
+    export_kwh: float | None
+    import_kwh: float | None
+    loss_pct: float | None  # inverter -> meter (cabling, transformer)
+    irradiation_kwh_m2: float | None
+    pr: float | None
+
+
+@router.get("/analytics/sites", response_model=list[SiteDayOut])
+async def site_days(
+    start: date,
+    end: date,
+    site_id: int | None = None,
+    user: CurrentUser = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+) -> list[SiteDayOut]:
+    """Daily site totals: inverter sum, grid meter export/import, POA irradiation, PR (``end`` inclusive)."""
+    if not timedelta(0) <= end - start < timedelta(days=MAX_DAYS):
+        raise HTTPException(422, f"aralık 1–{MAX_DAYS} gün olmalı")
+    q = (
+        select(SiteDailyRow, SiteRow.code)
+        .join(SiteRow, SiteRow.id == SiteDailyRow.site_id)
+        .where(SiteDailyRow.org_id == user.org_id, SiteDailyRow.day >= start, SiteDailyRow.day <= end)
+    )
+    if site_id is not None:
+        q = q.where(SiteDailyRow.site_id == site_id)
+
+    def kwh(v: float | None) -> float | None:
+        return None if v is None else round(v / 1000, 3)
+
+    return [
+        SiteDayOut(
+            site=code,
+            day=r.day,
+            inverter_kwh=round(r.inverter_wh / 1000, 3),
+            export_kwh=kwh(r.export_wh),
+            import_kwh=kwh(r.import_wh),
+            loss_pct=(
+                round(100 * (1 - r.export_wh / r.inverter_wh), 2)
+                if r.export_wh is not None and r.inverter_wh > 0
+                else None
+            ),
+            irradiation_kwh_m2=kwh(r.irradiation_wh_m2),
+            pr=None if r.pr is None else round(r.pr, 4),
+        )
+        for r, code in (await session.execute(q.order_by(SiteRow.code, SiteDailyRow.day))).all()
+    ]

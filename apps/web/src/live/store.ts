@@ -34,6 +34,7 @@ export interface SiteLive {
 export function aggregate(devices: LiveMap): Map<number, SiteLive> {
   const out = new Map<number, SiteLive>();
   for (const d of devices.values()) {
+    if ((d.kind ?? "inverter") !== "inverter") continue; // meters/sensors are not production devices
     const s = out.get(d.site_id) ?? { power_w: 0, energy_today_wh: 0, devices: 0, online: 0, offline: 0 };
     s.devices += 1;
     if (d.status === "online") {

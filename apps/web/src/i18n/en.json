@@ -64,7 +64,9 @@
     "connecting": "Connecting…",
     "closed": "Live connection lost, retrying",
     "updated": "Updated {{time}}",
-    "error": "Could not load sites"
+    "error": "Could not load sites",
+    "export": "Site output (meter)",
+    "irradiance": "Irradiance {{v}} W/m²"
   },
   "site": {
     "back": "← Overview",

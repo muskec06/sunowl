@@ -45,6 +45,7 @@ async def fleet_from_db(s: AsyncSession, org_id: str) -> Fleet:
                 name=x.name,
                 tz=x.tz,
                 installed_kw=x.installed_kw,
+                dc_kwp=x.dc_kwp,
                 gateways=tuple(by_site.get(x.id, [])),
             )
             for x in sites

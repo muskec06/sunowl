@@ -52,7 +52,7 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı · ertelendi
 - Sonraki adımın kullanacağı: `DeviceRow.kind`, ölçümlerde sayaç `ac_power_w`/`energy_export_wh`, sensör `irradiance_w_m2` (extra JSONB)
 - Çalıştır: uv run pytest -q tests/test_meter_sensor.py
 - Karar: D-077 (cihaz türü; tüketiciler yalnız inverter; sayaç işareti)
-- Açık/sorun: web cihaz listeleri sayaç/sensörü inverter gibi gösterir (05b); sim fleet çok gateway'li sahada port kaydı hatası düzeltildi
+- Açık/sorun: web cihaz listeleri sayaç/sensörü inverter gibi gösterir (05b)
 
 ### 04-diger-inverterler — tamam (b48fbfb)
 - Ne var: profiles/solis_3p.yaml, growatt_max.yaml (V1.24 0–124 haritası), goodwe_dt.yaml (yalnız izleme); docs/vendors/solis.md, growatt.md, goodwe.md; tests/test_vendor_misc.py (3 marka parametrik)

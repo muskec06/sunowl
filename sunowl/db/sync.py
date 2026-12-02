@@ -58,6 +58,7 @@ async def sync_fleet(session: AsyncSession, fleet: Fleet) -> SyncReport:
             "name": s.name,
             "tz": s.tz,
             "installed_kw": s.installed_kw,
+            "dc_kwp": s.dc_kwp,
             "curtail_mode": str(s.curtail_mode),
             "active": True,
         }

@@ -70,6 +70,13 @@ export function SitePage({ siteId, socket }: { siteId: number; socket?: (url: st
           }) : undefined}
         />
         <KpiCard label={t("overview.energy")} value={formatSi(merged?.energy_today_wh, "Wh", lang)} />
+        {merged?.export_w != null ? (
+          <KpiCard
+            label={t("overview.export")}
+            value={formatSi(merged.export_w, "W", lang)}
+            hint={merged.irradiance_w_m2 != null ? t("overview.irradiance", { v: Math.round(merged.irradiance_w_m2) }) : undefined}
+          />
+        ) : null}
         <KpiCard
           label={t("overview.devices")}
           value={merged ? `${merged.online}/${merged.devices}` : "—"}

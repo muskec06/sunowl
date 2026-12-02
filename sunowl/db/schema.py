@@ -56,6 +56,7 @@ class SiteRow(Base):
     name: Mapped[str] = mapped_column(Text)
     tz: Mapped[str] = mapped_column(String(64), default="Europe/Istanbul")
     installed_kw: Mapped[float] = mapped_column(Float)
+    dc_kwp: Mapped[float | None] = mapped_column(Float, nullable=True)
     curtail_mode: Mapped[str] = mapped_column(String(16), default="dynamic")
     active: Mapped[bool] = mapped_column(Boolean, default=True)
     auto_curtail: Mapped[bool] = mapped_column(Boolean, default=False)  # scheduler may write (Faz 6, admin)
@@ -341,6 +342,21 @@ class EnergyDailyRow(Base):
     counter_breaks: Mapped[int] = mapped_column(Integer, default=0)
     perf_yield: Mapped[float] = mapped_column(Float, default=0.0)  # Wh/kW in comparable slots (Faz 7/02)
     perf_ref: Mapped[float] = mapped_column(Float, default=0.0)  # peer median Wh/kW, same slots
+    computed_at: Mapped[datetime] = mapped_column(TS)
+
+
+class SiteDailyRow(Base):
+    """Daily site totals (Faz 8/05b, D-078): inverter sum, grid meter export/import, POA irradiation, PR."""
+
+    __tablename__ = "site_daily"
+    site_id: Mapped[int] = mapped_column(ForeignKey("sites.id", ondelete="CASCADE"), primary_key=True)
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    org_id: Mapped[str] = mapped_column(String(32), index=True)
+    inverter_wh: Mapped[float] = mapped_column(Float)
+    export_wh: Mapped[float | None] = mapped_column(Float, nullable=True)
+    import_wh: Mapped[float | None] = mapped_column(Float, nullable=True)
+    irradiation_wh_m2: Mapped[float | None] = mapped_column(Float, nullable=True)
+    pr: Mapped[float | None] = mapped_column(Float, nullable=True)
     computed_at: Mapped[datetime] = mapped_column(TS)
 
 

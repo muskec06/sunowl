@@ -39,9 +39,12 @@ LABELS: dict[str, dict[str, str]] = {
         "duration": "Süre (dk)",
         "open": "açık",
         "missing": "Hesaplanmamış günler",
+        "export": "Şebekeye verilen, sayaç (kWh)",
+        "irradiation": "Işınım, düzlem içi (kWh/m²)",
+        "pr": "Performans oranı PR (%)",
         "none": "Yok",
-        "note": "Enerji sayaç farkından; kısıtlama kaybı akranlara/tipik profile göre tahmindir. Işınım sensörü "
-        "olmadığından PR yerine akran oranı verilir.",
+        "note": "Enerji sayaç farkından; kısıtlama kaybı akranlara/tipik profile göre tahmindir. PR, sahada ışınım "
+        "sensörü varsa verilir; inverterler için akran oranı kullanılır.",
     },
     "en": {
         "title_daily": "Daily site report",
@@ -72,9 +75,12 @@ LABELS: dict[str, dict[str, str]] = {
         "duration": "Duration (min)",
         "open": "open",
         "missing": "Days not computed",
+        "export": "Exported, grid meter (kWh)",
+        "irradiation": "Irradiation, plane of array (kWh/m²)",
+        "pr": "Performance ratio PR (%)",
         "none": "None",
         "note": "Energy from counter differences; curtailment loss is estimated from peers / the typical profile. "
-        "No irradiance sensor, so a peer ratio is given instead of PR.",
+        "PR is given when the site has an irradiance sensor; inverters are compared by peer ratio.",
     },
 }
 
@@ -131,6 +137,17 @@ def to_html(rep: SiteReport, lang: str = "tr") -> str:
         f"<h2>{L['summary']}</h2><table class='kpi'>",
         f"<tr><th>{L['energy']}</th><td class='n'>{n(rep.total.energy_kwh)}</td></tr>",
         f"<tr><th>{L['specific']}</th><td class='n'>{n(rep.specific_yield, 2)}</td></tr>",
+        *(
+            [f"<tr><th>{L['export']}</th><td class='n'>{n(rep.export_wh / 1000)}</td></tr>"]
+            if rep.export_wh is not None
+            else []
+        ),
+        *(
+            [f"<tr><th>{L['irradiation']}</th><td class='n'>{n(rep.irradiation_wh_m2 / 1000, 2)}</td></tr>"]
+            if rep.irradiation_wh_m2 is not None
+            else []
+        ),
+        *([f"<tr><th>{L['pr']}</th><td class='n'>{n(rep.pr * 100, 1)}</td></tr>"] if rep.pr is not None else []),
         f"<tr><th>{L['loss']}</th><td class='n'>{n(rep.total.loss_kwh)}</td></tr>",
         f"<tr><th>{L['curtailed']}</th><td class='n'>{n(rep.total.curtailed_h, 2)}</td></tr>",
         f"<tr><th>{L['availability']}</th><td class='n'>{n(rep.total.availability_pct, 1)}</td></tr>",
@@ -196,6 +213,9 @@ def to_xlsx(rep: SiteReport, lang: str = "tr") -> bytes:
         (L["generated"], rep.generated_at.replace(tzinfo=None)),
         (L["energy"], round(rep.total.energy_kwh, 3)),
         (L["specific"], None if rep.specific_yield is None else round(rep.specific_yield, 3)),
+        *([(L["export"], round(rep.export_wh / 1000, 3))] if rep.export_wh is not None else []),
+        *([(L["irradiation"], round(rep.irradiation_wh_m2 / 1000, 3))] if rep.irradiation_wh_m2 is not None else []),
+        *([(L["pr"], round(rep.pr * 100, 2))] if rep.pr is not None else []),
         (L["loss"], round(rep.total.loss_kwh, 3)),
         (L["curtailed"], rep.total.curtailed_h),
         (L["availability"], None if rep.total.availability_pct is None else round(rep.total.availability_pct, 2)),

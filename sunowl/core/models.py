@@ -87,6 +87,7 @@ class Site(_Model):
     name: str = Field(min_length=1)
     tz: str = "Europe/Istanbul"
     installed_kw: float = Field(gt=0)
+    dc_kwp: float | None = Field(default=None, gt=0, description="PV peak power at STC (PR); default installed_kw")
     curtail_mode: CurtailMode = CurtailMode.DYNAMIC
     lat: float | None = Field(default=None, ge=-90, le=90)  # for sun position (night suppression)
     lon: float | None = Field(default=None, ge=-180, le=180)

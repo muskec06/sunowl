@@ -11,7 +11,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from sunowl.analytics.queries import chronic_db
-from sunowl.db.schema import DeviceRow, EnergyDailyRow, EventRow, SiteRow
+from sunowl.db.schema import DeviceRow, EnergyDailyRow, EventRow, SiteDailyRow, SiteRow
 
 SLOT_H = 0.25
 MAX_ALARMS = 200  # listed in the report (counts cover all)
@@ -86,6 +86,9 @@ class SiteReport:
     alarms: list[AlarmLine] = field(default_factory=list[AlarmLine])
     alarm_counts: Counter[str] = field(default_factory=Counter[str])
     missing_days: list[date] = field(default_factory=list[date])
+    export_wh: float | None = None  # grid meter (Faz 8/05b)
+    irradiation_wh_m2: float | None = None
+    pr: float | None = None
 
     @property
     def kind(self) -> str:
@@ -129,6 +132,23 @@ async def build_site_report(
         d = devs[p.device]
         d.perf_index, d.weak = p.index, p.flagged
     rep.devices = sorted(devs.values(), key=lambda d: d.name)
+    sd = list(
+        await s.scalars(
+            select(SiteDailyRow).where(
+                SiteDailyRow.site_id == site.id, SiteDailyRow.day >= start, SiteDailyRow.day <= end
+            )
+        )
+    )
+    if any(r.export_wh is not None for r in sd):
+        rep.export_wh = sum(r.export_wh or 0.0 for r in sd)
+    with_h = [r for r in sd if r.irradiation_wh_m2 is not None]
+    if with_h:
+        rep.irradiation_wh_m2 = sum(r.irradiation_wh_m2 or 0.0 for r in with_h)
+        pr_days = [r for r in with_h if r.pr is not None]
+        h = sum(r.irradiation_wh_m2 or 0.0 for r in pr_days)
+        e = sum(r.export_wh if r.export_wh is not None else r.inverter_wh for r in pr_days)
+        kwp = site.dc_kwp or site.installed_kw
+        rep.pr = e / (kwp * h) if h > 0 and kwp > 0 else None
     d = start
     while d <= end:
         if d not in rep.days:

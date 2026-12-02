@@ -30,11 +30,14 @@ export interface SiteSummary {
   active_alarms: number;
   gateways_up: number;
   gateways_down: number;
+  export_w?: number | null; // grid meter, positive = export
+  irradiance_w_m2?: number | null;
 }
 
 /** Device summary pushed over /ws (snapshot: all fields; delta: only changed ones). */
 export interface LiveDevice {
   site_id: number;
+  kind?: string; // inverter | meter | weather (Faz 8/05)
   status: string;
   last_seen: string | null;
   ac_power_w: number | null;
