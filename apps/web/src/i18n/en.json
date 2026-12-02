@@ -8,7 +8,8 @@
     "sites": "Sites",
     "events": "Events",
     "settings": "Settings",
-    "charts": "Charts"
+    "charts": "Charts",
+    "control": "Control"
   },
   "auth": {
     "title": "Sign in",
@@ -164,5 +165,69 @@
     "1d": "1 day",
     "chart": "Time series chart",
     "error": "Could not load data: {{message}}"
+  },
+  "control": {
+    "title": "Control",
+    "viewerOnly": "Sending commands requires the operator role; you can only watch this screen.",
+    "new": "New command",
+    "target": "Target",
+    "targetKind": {
+      "site": "Whole site",
+      "tag": "Tag",
+      "devices": "Inverters"
+    },
+    "tag": "Tag",
+    "type": "Command",
+    "pct": "Power limit (%)",
+    "mode": "Mode",
+    "modes": {
+      "dynamic": "Dynamic (keepalive)",
+      "permanent": "Permanent"
+    },
+    "preset": {
+      "high": "High",
+      "medium": "Medium",
+      "low": "Low"
+    },
+    "cmd": {
+      "set_power": "Power limit",
+      "reset_power": "Remove limit",
+      "remote_on": "Remote on",
+      "remote_off": "Remote off",
+      "reset_alarms": "Reset alarms"
+    },
+    "reason": "Reason (optional)",
+    "review": "Review",
+    "confirm": "Confirm command",
+    "affects": "{{n}} inverters affected ({{kw}} kW nominal; {{sites}})",
+    "limitKw": "Total power ceiling: {{kw}} kW",
+    "needsApproval": "This command will wait for a second administrator's approval.",
+    "send": "Send",
+    "back": "Back",
+    "progress": "Progress",
+    "noneTracked": "No command tracked; pick one from the history.",
+    "resultSummary": "{{ok}} succeeded, {{failed}} failed",
+    "status": {
+      "requested": "Awaiting approval",
+      "approved": "Approved",
+      "queued": "Queued",
+      "sent": "Sent",
+      "verified": "Verified",
+      "partial": "Partial",
+      "failed": "Failed",
+      "expired": "Expired",
+      "rejected": "Rejected",
+      "cancelled": "Cancelled"
+    },
+    "pending": "Commands awaiting approval",
+    "approve": "Approve",
+    "reject": "Reject",
+    "cancel": "Cancel",
+    "nDevices": "{{n}} inverters",
+    "active": "Active curtailments",
+    "noActive": "No active curtailment",
+    "device": "Inverter",
+    "refreshed": "Last refresh",
+    "history": "Command history"
   }
 }

@@ -1,0 +1,421 @@
+import { useQuery } from "@tanstack/react-query";
+import type { TFunction } from "i18next";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { api } from "../api/client";
+import type { Device } from "../api/types";
+import { useMe } from "../auth/useAuth";
+import { formatNum, formatTime } from "../components/format";
+import { useSites } from "../fleet/hooks";
+import {
+  CMD_TYPES,
+  FINAL,
+  PRESETS,
+  type CmdType,
+  type Command,
+  type CommandBody,
+  type Mode,
+  type Preview,
+  useCommand,
+  useCommandAction,
+  useCommands,
+  useCurtailments,
+  usePreview,
+} from "./api";
+
+type TargetKind = "site" | "tag" | "devices";
+const field = "rounded-lg border border-border bg-surface-2 px-2 py-1.5";
+const btn = "rounded-lg border border-border px-3 py-1.5 disabled:opacity-50";
+const primary = "rounded-lg bg-accent px-3 py-1.5 font-medium text-bg disabled:opacity-50";
+
+export function ControlPage() {
+  const { t } = useTranslation();
+  const me = useMe();
+  const role = me.data?.role ?? "viewer";
+  const sites = useSites();
+  const [siteId, setSiteId] = useState<number | undefined>();
+  const site = siteId ?? sites.data?.[0]?.id;
+  const devices = useQuery({
+    queryKey: ["site-devices", site],
+    queryFn: () => api<Device[]>(`/sites/${site}/devices`),
+    enabled: site !== undefined,
+    staleTime: 5 * 60_000,
+  });
+  const [tracked, setTracked] = useState<number | null>(null);
+  const names = new Map((devices.data ?? []).map((d) => [d.id, d.name]));
+
+  return (
+    <div className="space-y-4">
+      <h1 className="text-xl font-semibold">{t("control.title")}</h1>
+      <label className="flex max-w-xs flex-col gap-1 text-sm">
+        <span className="text-muted">{t("history.site")}</span>
+        <select className={field} value={site ?? ""} onChange={(e) => setSiteId(Number(e.target.value))}>
+          {(sites.data ?? []).map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.code}
+            </option>
+          ))}
+        </select>
+      </label>
+      <div className="grid gap-4 lg:grid-cols-2">
+        {role === "viewer" ? (
+          <p className="rounded-xl border border-border bg-surface p-4 text-sm text-muted">{t("control.viewerOnly")}</p>
+        ) : site !== undefined ? (
+          <NewCommand
+            key={site}
+            siteId={site}
+            defaultMode={(sites.data?.find((s) => s.id === site)?.curtail_mode as Mode | undefined) ?? "dynamic"}
+            devices={devices.data ?? []}
+            onCreated={setTracked}
+          />
+        ) : null}
+        <Tracker id={tracked} names={names} />
+      </div>
+      <Pending role={role} email={me.data?.email ?? ""} onTrack={setTracked} />
+      <Curtailments siteId={site} />
+      <History siteId={site} onTrack={setTracked} />
+    </div>
+  );
+}
+
+function NewCommand({
+  siteId,
+  defaultMode,
+  devices,
+  onCreated,
+}: {
+  siteId: number;
+  defaultMode: Mode;
+  devices: Device[];
+  onCreated: (id: number) => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const [kind, setKind] = useState<TargetKind>("site");
+  const [tag, setTag] = useState("");
+  const [picked, setPicked] = useState<number[]>([]);
+  const [cmdType, setCmdType] = useState<CmdType>("set_power");
+  const [pct, setPct] = useState<number>(PRESETS.medium);
+  const [mode, setMode] = useState<Mode>(defaultMode);
+  const [reason, setReason] = useState("");
+  const [pending, setPending] = useState<{ body: CommandBody; preview: Preview } | null>(null);
+  const preview = usePreview();
+  const action = useCommandAction();
+  const tags = [...new Set(devices.flatMap((d) => d.tags))].sort();
+
+  const body = (): CommandBody => {
+    const target = kind === "site" ? { site_id: siteId } : kind === "tag" ? { tag } : { devices: picked };
+    return {
+      cmd_type: cmdType,
+      target,
+      ...(cmdType === "set_power" ? { pct, mode } : {}),
+      ...(reason ? { reason } : {}),
+    };
+  };
+  const valid = (kind !== "tag" || tag) && (kind !== "devices" || picked.length > 0) && pct >= 0 && pct <= 100;
+  const ask = () => {
+    const b = body();
+    preview.mutate(b, { onSuccess: (p) => setPending({ body: b, preview: p }) });
+  };
+  const send = () => {
+    if (!pending) return;
+    action.mutate(
+      { kind: "create", body: pending.body },
+      {
+        onSuccess: (c) => {
+          setPending(null);
+          onCreated(c.id);
+        },
+      },
+    );
+  };
+  const lang = i18n.language;
+  const error = preview.error ?? action.error;
+
+  return (
+    <section aria-label={t("control.new")} className="space-y-3 rounded-xl border border-border bg-surface p-4 text-sm">
+      <h2 className="font-semibold">{t("control.new")}</h2>
+      <fieldset className="flex flex-wrap gap-3">
+        <legend className="mb-1 text-muted">{t("control.target")}</legend>
+        {(["site", "tag", "devices"] as const).map((k) => (
+          <label key={k} className="flex items-center gap-1">
+            <input type="radio" name="target" checked={kind === k} onChange={() => setKind(k)} />
+            {t(`control.targetKind.${k}`)}
+          </label>
+        ))}
+      </fieldset>
+      {kind === "tag" ? (
+        <label className="flex flex-col gap-1">
+          <span className="text-muted">{t("control.tag")}</span>
+          <select className={field} value={tag} onChange={(e) => setTag(e.target.value)}>
+            <option value="">—</option>
+            {tags.map((x) => (
+              <option key={x}>{x}</option>
+            ))}
+          </select>
+        </label>
+      ) : null}
+      {kind === "devices" ? (
+        <div className="flex max-h-40 flex-wrap gap-2 overflow-auto">
+          {devices.map((d) => (
+            <label key={d.id} className="flex items-center gap-1 rounded-md bg-surface-2 px-2 py-1">
+              <input
+                type="checkbox"
+                checked={picked.includes(d.id)}
+                onChange={() => setPicked((p) => (p.includes(d.id) ? p.filter((x) => x !== d.id) : [...p, d.id]))}
+              />
+              {d.name}
+            </label>
+          ))}
+        </div>
+      ) : null}
+      <label className="flex flex-col gap-1">
+        <span className="text-muted">{t("control.type")}</span>
+        <select className={field} value={cmdType} onChange={(e) => setCmdType(e.target.value as CmdType)}>
+          {CMD_TYPES.map((c) => (
+            <option key={c} value={c}>
+              {t(`control.cmd.${c}`)}
+            </option>
+          ))}
+        </select>
+      </label>
+      {cmdType === "set_power" ? (
+        <>
+          <div className="flex flex-wrap items-end gap-2">
+            {(Object.keys(PRESETS) as (keyof typeof PRESETS)[]).map((k) => (
+              <button
+                key={k}
+                type="button"
+                aria-pressed={pct === PRESETS[k]}
+                className={`${btn} ${pct === PRESETS[k] ? "border-accent text-accent" : ""}`}
+                onClick={() => setPct(PRESETS[k])}
+              >
+                {t(`control.preset.${k}`)} %{PRESETS[k]}
+              </button>
+            ))}
+            <label className="flex flex-col gap-1">
+              <span className="text-muted">{t("control.pct")}</span>
+              <input
+                type="number"
+                min={0}
+                max={100}
+                className={`${field} w-24`}
+                value={pct}
+                onChange={(e) => setPct(Number(e.target.value))}
+              />
+            </label>
+          </div>
+          <fieldset className="flex flex-wrap gap-3">
+            <legend className="mb-1 text-muted">{t("control.mode")}</legend>
+            {(["dynamic", "permanent"] as const).map((m) => (
+              <label key={m} className="flex items-center gap-1">
+                <input type="radio" name="mode" checked={mode === m} onChange={() => setMode(m)} />
+                {t(`control.modes.${m}`)}
+              </label>
+            ))}
+          </fieldset>
+        </>
+      ) : null}
+      <label className="flex flex-col gap-1">
+        <span className="text-muted">{t("control.reason")}</span>
+        <input className={field} value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} />
+      </label>
+      <button type="button" className={primary} disabled={!valid || preview.isPending} onClick={ask}>
+        {t("control.review")}
+      </button>
+      {error ? (
+        <p role="alert" className="text-fault">
+          {error.message}
+        </p>
+      ) : null}
+      {pending ? (
+        <div role="dialog" aria-modal="true" aria-label={t("control.confirm")} className="space-y-2 rounded-lg border border-accent p-3">
+          <h3 className="font-semibold">{t("control.confirm")}</h3>
+          <p>
+            {t(`control.cmd.${pending.body.cmd_type}`)}
+            {pending.body.pct !== undefined ? ` · %${pending.body.pct} · ${t(`control.modes.${pending.preview.mode ?? "dynamic"}`)}` : ""}
+          </p>
+          <p>
+            {t("control.affects", {
+              n: pending.preview.devices,
+              kw: formatNum(pending.preview.nominal_kw, lang, 1),
+              sites: pending.preview.sites.map((s) => s.code).join(", "),
+            })}
+          </p>
+          {pending.preview.limit_kw !== null ? (
+            <p>{t("control.limitKw", { kw: formatNum(pending.preview.limit_kw, lang, 1) })}</p>
+          ) : null}
+          {pending.preview.needs_approval ? <p className="text-warn">{t("control.needsApproval")}</p> : null}
+          <div className="flex gap-2">
+            <button type="button" className={primary} disabled={action.isPending} onClick={send}>
+              {t("control.send")}
+            </button>
+            <button type="button" className={btn} onClick={() => setPending(null)}>
+              {t("control.back")}
+            </button>
+          </div>
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+function statusClass(s: string): string {
+  if (s === "verified") return "text-ok";
+  if (s === "partial") return "text-warn";
+  if (FINAL.has(s)) return "text-fault";
+  return "text-accent";
+}
+
+function Tracker({ id, names }: { id: number | null; names: Map<number, string> }) {
+  const { t } = useTranslation();
+  const cmd = useCommand(id);
+  const c = cmd.data;
+  return (
+    <section aria-label={t("control.progress")} className="space-y-2 rounded-xl border border-border bg-surface p-4 text-sm">
+      <h2 className="font-semibold">{t("control.progress")}</h2>
+      {!c ? (
+        <p className="text-muted">{t("control.noneTracked")}</p>
+      ) : (
+        <>
+          <p>
+            #{c.id} · {t(`control.cmd.${c.cmd_type}`)}
+            {c.params.pct !== undefined ? ` %${c.params.pct}` : ""} ·{" "}
+            <span className={statusClass(c.status)} data-status={c.status}>
+              {t(`control.status.${c.status}`)}
+            </span>
+          </p>
+          {c.result ? (
+            <>
+              <p>{t("control.resultSummary", { ok: c.result.ok, failed: c.result.failed })}</p>
+              <ul className="grid grid-cols-1 gap-1 sm:grid-cols-2">
+                {Object.entries(c.result.devices).map(([dev, r]) => (
+                  <li key={dev} data-ok={r.ok} className={`rounded-md px-2 py-1 ${r.ok ? "bg-ok/10 text-ok" : "bg-fault/10 text-fault"}`}>
+                    <span aria-hidden="true">{r.ok ? "✔" : "✖"} </span>
+                    {names.get(Number(dev)) ?? `#${dev}`}
+                    {r.ok ? "" : ` — ${r.error ?? ""}`}
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : null}
+        </>
+      )}
+    </section>
+  );
+}
+
+function Pending({ role, email, onTrack }: { role: string; email: string; onTrack: (id: number) => void }) {
+  const { t, i18n } = useTranslation();
+  const list = useCommands({ status: "requested", limit: "50" });
+  const action = useCommandAction();
+  const items = list.data?.items ?? [];
+  if (!items.length) return null;
+  return (
+    <section aria-label={t("control.pending")} className="rounded-xl border border-warn/50 bg-surface p-4 text-sm">
+      <h2 className="mb-2 font-semibold">{t("control.pending")}</h2>
+      <ul className="space-y-2">
+        {items.map((c) => (
+          <li key={c.id} className="flex flex-wrap items-center gap-2">
+            <button type="button" className="underline" onClick={() => onTrack(c.id)}>
+              #{c.id}
+            </button>
+            <span>
+              {describe(c, t)} · {c.requested_by} · {formatTime(c.created_at, i18n.language)}
+            </span>
+            {role === "admin" && c.requested_by !== email ? (
+              <>
+                <button type="button" className={primary} onClick={() => action.mutate({ kind: "approve", id: c.id })}>
+                  {t("control.approve")}
+                </button>
+                <button type="button" className={btn} onClick={() => action.mutate({ kind: "reject", id: c.id })}>
+                  {t("control.reject")}
+                </button>
+              </>
+            ) : null}
+            {c.requested_by === email || role === "admin" ? (
+              <button type="button" className={btn} onClick={() => action.mutate({ kind: "cancel", id: c.id })}>
+                {t("control.cancel")}
+              </button>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+      {action.error ? (
+        <p role="alert" className="mt-2 text-fault">
+          {action.error.message}
+        </p>
+      ) : null}
+    </section>
+  );
+}
+
+function describe(c: Command, t: TFunction): string {
+  const tgt = c.target.site_id !== undefined
+    ? t("control.targetKind.site")
+    : c.target.tag !== undefined
+      ? `${t("control.targetKind.tag")}: ${c.target.tag}`
+      : t("control.nDevices", { n: c.target.devices?.length ?? 0 });
+  return `${t(`control.cmd.${c.cmd_type}`)}${c.params.pct !== undefined ? ` %${c.params.pct}` : ""} → ${tgt}`;
+}
+
+function Curtailments({ siteId }: { siteId: number | undefined }) {
+  const { t, i18n } = useTranslation();
+  const rows = useCurtailments(siteId).data ?? [];
+  return (
+    <section aria-label={t("control.active")} className="rounded-xl border border-border bg-surface p-4 text-sm">
+      <h2 className="mb-2 font-semibold">{t("control.active")}</h2>
+      {rows.length === 0 ? (
+        <p className="text-muted">{t("control.noActive")}</p>
+      ) : (
+        <table className="w-full text-left">
+          <thead className="text-muted">
+            <tr>
+              <th>{t("control.device")}</th>
+              <th>%</th>
+              <th>{t("control.mode")}</th>
+              <th>{t("control.refreshed")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.device_id} className={r.failures ? "text-fault" : ""}>
+                <td>{r.device}</td>
+                <td>{r.pct}</td>
+                <td>{t(`control.modes.${r.mode}`)}</td>
+                <td>{formatTime(r.refreshed_at, i18n.language)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </section>
+  );
+}
+
+function History({ siteId, onTrack }: { siteId: number | undefined; onTrack: (id: number) => void }) {
+  const { t, i18n } = useTranslation();
+  const list = useCommands(siteId ? { site_id: String(siteId), limit: "20" } : { limit: "20" }, 15_000);
+  const items = list.data?.items ?? [];
+  return (
+    <section aria-label={t("control.history")} className="rounded-xl border border-border bg-surface p-4 text-sm">
+      <h2 className="mb-2 font-semibold">{t("control.history")}</h2>
+      {items.length === 0 ? (
+        <p className="text-muted">{t("common.empty")}</p>
+      ) : (
+        <ul className="divide-y divide-border">
+          {items.map((c) => (
+            <li key={c.id} className="flex flex-wrap gap-2 py-1">
+              <button type="button" className="underline" onClick={() => onTrack(c.id)}>
+                #{c.id}
+              </button>
+              <span>{formatTime(c.created_at, i18n.language)}</span>
+              <span>{describe(c, t)}</span>
+              <span className={statusClass(c.status)}>{t(`control.status.${c.status}`)}</span>
+              <span className="text-muted">{c.requested_by}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}

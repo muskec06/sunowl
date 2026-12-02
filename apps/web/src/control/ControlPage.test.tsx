@@ -1,0 +1,177 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import i18n from "../i18n";
+import { ControlPage } from "./ControlPage";
+
+const DEVICES = [11, 12, 13].map((n) => ({
+  id: n,
+  site_id: 1,
+  gateway: "GES01-GW1",
+  name: `GES01-INV${n}`,
+  slave_id: n,
+  profile: "abb_trio_gt05",
+  tags: [n === 13 ? "string2" : "string1"],
+  nominal_kw: 27.6,
+  enabled: true,
+  status: "online",
+  last_seen: null,
+}));
+
+function cmd(over: Record<string, unknown>) {
+  return {
+    id: 7,
+    created_at: "2026-06-21T07:00:00Z",
+    updated_at: "2026-06-21T07:00:00Z",
+    requested_by: "op@demo.io",
+    site_id: 1,
+    device_id: null,
+    cmd_type: "set_power",
+    target: { site_id: 1 },
+    mode: "dynamic",
+    params: { pct: 30 },
+    status: "requested",
+    approval_required: true,
+    approved_by: null,
+    approved_at: null,
+    expires_at: null,
+    attempts: 0,
+    result: null,
+    ...over,
+  };
+}
+
+let role = "operator";
+let calls: { method: string; url: string; body: unknown }[] = [];
+let tracked: Record<string, unknown>[] = [];
+let pending: Record<string, unknown>[] = [];
+
+function respond(method: string, url: string): [number, unknown] {
+  if (url === "/api/auth/me") return [200, { id: 1, org_id: "demo", email: `${role}@demo.io`, name: "", role }];
+  if (url === "/api/sites")
+    return [200, [{ id: 1, code: "GES01", name: "Saha 1", tz: "Europe/Istanbul", installed_kw: 82.8, curtail_mode: "dynamic" }]];
+  if (url === "/api/sites/1/devices") return [200, DEVICES];
+  if (url.startsWith("/api/curtailments"))
+    return [200, [{ device_id: 11, device: "GES01-INV11", site_id: 1, command_id: 3, mode: "dynamic", pct: 40,
+      set_at: "2026-06-21T06:00:00Z", refreshed_at: "2026-06-21T06:59:00Z", until: null, failures: 0, last_error: null }]];
+  if (url === "/api/commands?status=requested&limit=50") return [200, { items: pending, next_before_id: null }];
+  if (url.startsWith("/api/commands?")) return [200, { items: [cmd({ id: 3, status: "verified" })], next_before_id: null }];
+  if (method === "POST" && url === "/api/commands/preview")
+    return [200, { devices: 3, nominal_kw: 82.8, sites: [{ id: 1, code: "GES01" }], needs_approval: true, mode: "dynamic", limit_kw: 24.8 }];
+  if (method === "POST" && url === "/api/commands") return [201, cmd({})];
+  if (method === "POST" && url === "/api/commands/5/approve") return [200, cmd({ id: 5, status: "approved" })];
+  if (url === "/api/commands/7") return [200, tracked.length > 1 ? tracked.shift() : tracked[0]];
+  if (url === "/api/commands/5") return [200, cmd({ id: 5, status: "approved" })];
+  return [404, { error: { code: "not_found", message: url } }];
+}
+
+function renderPage() {
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <ControlPage />
+    </QueryClientProvider>,
+  );
+}
+
+describe("ControlPage", () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage("tr");
+    calls = [];
+    pending = [];
+    tracked = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        const method = init?.method ?? "GET";
+        calls.push({ method, url, body: init?.body ? JSON.parse(String(init.body)) : undefined });
+        const [status, body] = respond(method, url);
+        return new Response(JSON.stringify(body), { status });
+      }),
+    );
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("previews, confirms and follows a site-wide limit per inverter", async () => {
+    role = "operator";
+    tracked = [
+      cmd({ status: "sent" }),
+      cmd({
+        status: "partial",
+        result: {
+          ok: 2,
+          failed: 1,
+          devices: {
+            "11": { ok: true, attempts: 1, broadcast: true },
+            "12": { ok: false, attempts: 3, error: "ModbusException: no response" },
+            "13": { ok: true, attempts: 1, broadcast: true },
+          },
+        },
+      }),
+    ];
+    renderPage();
+    const form = await screen.findByRole("region", { name: "Yeni komut" });
+    fireEvent.click(within(form).getByRole("button", { name: "Düşük %30" }));
+    expect(within(form).getByRole("button", { name: "Düşük %30" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(within(form).getByRole("button", { name: "Gözden geçir" }));
+
+    const dialog = await within(form).findByRole("dialog", { name: "Komutu onayla" });
+    expect(dialog).toHaveTextContent("3 inverter etkilenecek (82,8 kW nominal; GES01)");
+    expect(dialog).toHaveTextContent("Toplam güç tavanı: 24,8 kW");
+    expect(dialog).toHaveTextContent("ikinci bir yöneticinin onayını");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Gönder" }));
+
+    const progress = screen.getByRole("region", { name: "İlerleme" });
+    expect(await within(progress).findByText("Gönderildi")).toBeInTheDocument();
+    expect(calls.find((c) => c.method === "POST" && c.url === "/api/commands")?.body).toEqual({
+      cmd_type: "set_power",
+      target: { site_id: 1 },
+      pct: 30,
+      mode: "dynamic",
+    });
+    expect(await within(progress).findByText("Kısmen", {}, { timeout: 3000 })).toBeInTheDocument();
+    expect(progress).toHaveTextContent("2 başarılı, 1 başarısız");
+    const items = within(progress).getAllByRole("listitem");
+    expect(items.map((li) => li.getAttribute("data-ok"))).toEqual(["true", "false", "true"]);
+    expect(items[1]).toHaveTextContent("GES01-INV12 — ModbusException: no response");
+
+    expect(screen.getByRole("region", { name: "Aktif kısıtlamalar" })).toHaveTextContent("GES01-INV11");
+    expect(await within(screen.getByRole("region", { name: "Komut geçmişi" })).findByText("Doğrulandı")).toBeInTheDocument();
+  });
+
+  it("targets picked inverters with a custom percent and permanent mode", async () => {
+    role = "operator";
+    renderPage();
+    const form = await screen.findByRole("region", { name: "Yeni komut" });
+    fireEvent.click(within(form).getByRole("radio", { name: "İnverterler" }));
+    const review = within(form).getByRole("button", { name: "Gözden geçir" });
+    expect(review).toBeDisabled(); // nothing picked yet
+    fireEvent.click(await within(form).findByRole("checkbox", { name: "GES01-INV12" }));
+    fireEvent.change(within(form).getByRole("spinbutton"), { target: { value: "45" } });
+    fireEvent.click(within(form).getByRole("radio", { name: "Kalıcı" }));
+    fireEvent.click(review);
+    await within(form).findByRole("dialog");
+    expect(calls.find((c) => c.url === "/api/commands/preview")?.body).toEqual({
+      cmd_type: "set_power",
+      target: { devices: [12] },
+      pct: 45,
+      mode: "permanent",
+    });
+  });
+
+  it("is read-only for viewers", async () => {
+    role = "viewer";
+    renderPage();
+    expect(await screen.findByText(/operatör yetkisi gerekli/)).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Yeni komut" })).toBeNull();
+  });
+
+  it("lets an admin approve someone else's pending command", async () => {
+    role = "admin";
+    pending = [cmd({ id: 5 })];
+    renderPage();
+    const box = await screen.findByRole("region", { name: "Onay bekleyen komutlar" });
+    expect(box).toHaveTextContent("Güç limiti %30 → Tüm saha · op@demo.io");
+    fireEvent.click(within(box).getByRole("button", { name: "Onayla" }));
+    await vi.waitFor(() => expect(calls.some((c) => c.method === "POST" && c.url === "/api/commands/5/approve")).toBe(true));
+  });
+});

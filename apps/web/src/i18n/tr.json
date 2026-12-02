@@ -8,7 +8,8 @@
     "sites": "Sahalar",
     "events": "Olaylar",
     "settings": "Ayarlar",
-    "charts": "Grafikler"
+    "charts": "Grafikler",
+    "control": "Kontrol"
   },
   "auth": {
     "title": "Giriş yap",
@@ -164,5 +165,69 @@
     "1d": "1 gün",
     "chart": "Zaman serisi grafiği",
     "error": "Veri alınamadı: {{message}}"
+  },
+  "control": {
+    "title": "Kontrol",
+    "viewerOnly": "Komut göndermek için operatör yetkisi gerekli; bu ekranı yalnız izleyebilirsiniz.",
+    "new": "Yeni komut",
+    "target": "Hedef",
+    "targetKind": {
+      "site": "Tüm saha",
+      "tag": "Etiket",
+      "devices": "İnverterler"
+    },
+    "tag": "Etiket",
+    "type": "Komut",
+    "pct": "Güç limiti (%)",
+    "mode": "Mod",
+    "modes": {
+      "dynamic": "Dinamik (keepalive)",
+      "permanent": "Kalıcı"
+    },
+    "preset": {
+      "high": "Yüksek",
+      "medium": "Orta",
+      "low": "Düşük"
+    },
+    "cmd": {
+      "set_power": "Güç limiti",
+      "reset_power": "Limiti kaldır",
+      "remote_on": "Uzaktan aç",
+      "remote_off": "Uzaktan kapat",
+      "reset_alarms": "Alarm sıfırla"
+    },
+    "reason": "Gerekçe (isteğe bağlı)",
+    "review": "Gözden geçir",
+    "confirm": "Komutu onayla",
+    "affects": "{{n}} inverter etkilenecek ({{kw}} kW nominal; {{sites}})",
+    "limitKw": "Toplam güç tavanı: {{kw}} kW",
+    "needsApproval": "Bu komut ikinci bir yöneticinin onayını bekleyecek.",
+    "send": "Gönder",
+    "back": "Vazgeç",
+    "progress": "İlerleme",
+    "noneTracked": "Takip edilen komut yok; geçmişten seçebilirsiniz.",
+    "resultSummary": "{{ok}} başarılı, {{failed}} başarısız",
+    "status": {
+      "requested": "Onay bekliyor",
+      "approved": "Onaylandı",
+      "queued": "Kuyrukta",
+      "sent": "Gönderildi",
+      "verified": "Doğrulandı",
+      "partial": "Kısmen",
+      "failed": "Başarısız",
+      "expired": "Süresi doldu",
+      "rejected": "Reddedildi",
+      "cancelled": "İptal edildi"
+    },
+    "pending": "Onay bekleyen komutlar",
+    "approve": "Onayla",
+    "reject": "Reddet",
+    "cancel": "İptal",
+    "nDevices": "{{n}} inverter",
+    "active": "Aktif kısıtlamalar",
+    "noActive": "Aktif kısıtlama yok",
+    "device": "İnverter",
+    "refreshed": "Son yenileme",
+    "history": "Komut geçmişi"
   }
 }
