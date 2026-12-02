@@ -12,3 +12,10 @@
 - Çalıştır: uv run pytest -q tests/test_worker.py
 - Karar: D-030 (transport adaptörü, cihaz/gateway hatası ayrımı)
 - Açık/sorun: timeout sonrası bağlantı açık tutulur (geç gelen cevap pymodbus tid ile ayıklanır); RTU-over-TCP sim'de test edilmedi
+
+### faz-1/02-okuma-planlayici — tamam (8c14d89)
+- Ne var: sunowl/collector/poller.py (GatewayPoller.run_round/start/stop, Reading, RoundStats, PollerMetrics, device_key), collector/service.py (Collector: workers+pollers, readings kuyruğu), models.Polling, `sunowl collect` (şimdilik yalnız tur istatistiği)
+- Sonraki adımın kullanacağı: `Collector.readings: asyncio.Queue[Reading]` (device_id, ts UTC, group, values SI, errors)
+- Çalıştır: uv run sunowl sim & uv run sunowl collect --config examples/fleet.example.yaml
+- Ölçüm: 10×35, 40 ms sim + 20 ms ara bekleme → hızlı tur 4,4 sn (hedef ≤ 15)
+- Karar: D-031
