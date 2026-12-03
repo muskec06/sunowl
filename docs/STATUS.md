@@ -5,7 +5,7 @@ Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu bur
 docs/steps/<faz>/ dosya adlarından kurulur.
 
 **Sıradaki adım:** faz-10/01-salt-okuma-ges01
-**Rapor sayacı:** 0/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Rapor sayacı:** 1/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** [2026-12-02-faz-9-faz-sonu](reports/2026-12-02-faz-9-faz-sonu.md)
 **Tamamlanan fazlar:** Faz 0 (6b028fe), Faz 1 (8a5e60f), Faz 2 (6cc03c2), Faz 3 (c7a1ae9), Faz 4 (c6d9ae9), Faz 5 (03e7e73), Faz 6 (f1cab3d), Faz 7 (250a39e), Faz 8 (e829502), Faz 9 (f7c1159)
 
@@ -36,7 +36,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | [03-tek-inverter-kontrol](steps/faz-10/03-tek-inverter-kontrol.md) | bekliyor | |
 | [04-saha-kontrol](steps/faz-10/04-saha-kontrol.md) | bekliyor | |
 | [05-otomatik-plan](steps/faz-10/05-otomatik-plan.md) | bekliyor | |
-| [faz-6/01b-epias-ptf](steps/faz-6/01b-epias-ptf.md) | bekliyor | |
+| [faz-6/01b-epias-ptf](steps/faz-6/01b-epias-ptf.md) | tamam | 78ecf4b |
 | [ek/01-marka-arayuz](steps/ek/01-marka-arayuz.md) (kullanıcı isteği) | tamam | 8ba493f |
 
 Durum değerleri: bekliyor · yarım · tamam · atlandı · ertelendi
@@ -48,6 +48,12 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı · ertelendi
 
 ## Son devir notları (en fazla 3; eskiler docs/history/<faz>.md'ye)
 
+### faz-6/01b-epias-ptf — tamam (78ecf4b)
+- Ne var: sunowl/prices/epias.py (`EpiasProvider`, `EpiasSecrets`, `parse_mcp`, `local_midnight`); CLI `prices fetch --provider epias [--watch]`; compose `prices` servisi; .env.example `SUNOWL_EPIAS_*`; tests/test_epias.py (MockTransport, ağ yok)
+- Sonraki adımın kullanacağı: `EpiasProvider(EpiasSecrets())` → `PriceFetcher` (kaynak "epias"; elle giriş ezilmez)
+- Çalıştır: uv run sunowl prices fetch --provider epias --day 2026-12-04 (hesap .env'de olmalı)
+- Karar: D-088
+- Açık/sorun: Canlı doğrulanmadı (hesap yok); fixture doküman şemasıyla sentetik; endDate=startDate aynı günün 24 saatini verdiği varsayıldı (ilk canlı denemede kontrol)
 
 ### ek/01-marka-arayuz — tamam (8ba493f)
 - Ne var: apps/web/src/brand (`SunOwlMark`, `Logo`, `icons`, `LangSwitch`), public/ (favicon.svg, PWA ikonları, manifest.webmanifest); AppShell (gruplu menü, kullanıcı kartı, tema/çıkış ikonları), LoginPage (marka paneli + dil seçici), KpiCard `icon`, `.card` stili; i18n `LANG_NAMES` + anahtar eşitliği testi; docs/kontrol-ve-bildirim.md
@@ -62,10 +68,3 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı · ertelendi
 - Çalıştır: uv run python scripts/install_test.py --ca /root/.ccr/ca-bundle.crt
 - Karar: yok (rapor: docs/reports/2026-12-02-faz-9-faz-sonu.md)
 - Açık/sorun: license_keys.txt boş (satıcı anahtarı); Faz 10 gerçek cihaz → kullanıcı onayı gerekli
-
-### 05-edge-secenegi — tamam (978e394)
-- Ne var: docs/edge.md (A/B/C değerlendirmesi, kurulum); writer `spool_every_s` (kesintide periyodik diske yazma, `command_timeout`), collect SIGTERM → düzgün kapanış + spool; core/logs.py `unavailable`, `log_loop_error` (runner/keepalive/alarm tek satır uyarı)
-- Sonraki adımın kullanacağı: tests/test_edge.py (slow: gerçek sim + collect, SIGTERM, yeniden oynatma) faz kapısında
-- Çalıştır: uv run pytest -q tests/test_edge.py -m "slow or not slow"
-- Karar: D-086 (mevcut collector + WireGuard; ingest API ertelendi)
-- Açık/sorun: çok kiracılı barındırmada edge için ingest API + token gerekir; kesintide alarm geri yükleme yok
