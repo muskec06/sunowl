@@ -1,0 +1,104 @@
+# SunOwl — Özellik ve durum matrisi
+
+Güncelleme: 2026-12-03 (Faz 9 kapandı, Faz 10 pilot bekliyor). Kaynaklar: docs/history/faz-*.md, DECISIONS.md,
+faz raporları, `sunowl bench`.
+
+**Önemli:** Aşağıdaki "hazır" işaretli özelliklerin tamamı simülatörde ve testlerde doğrulandı. Gerçek sahada
+henüz hiçbiri denenmedi. Gerçek cihaz ilk kez Faz 10'da kullanılacak.
+
+İşaretler:
+- ✅ hazır: kod var, test ve faz kapısı geçti (simülatörde).
+- 🟡 kısmi: çalışıyor, ama eksik ya da sınırlı bir tarafı var.
+- ⏳ ertelendi: bir dış bağımlılık veya karar bekliyor.
+- ❌ yok: kapsam dışı ya da planlanmadı.
+- 🔬 saha: sahada ayrıca doğrulanması gerekiyor (Faz 10).
+
+## 1. Modül matrisi
+
+| Modül | Özellik | Durum | Kanıt / test | Not |
+| --- | --- | --- | --- | --- |
+| **Haberleşme** | Gateway başına tek bağlantı + tek kuyruk, komut önceliği | ✅ 🔬 | faz-1 kapısı, bench | D-006, D-030 |
+| | Okuma planlayıcı (fast 10 sn / slow 60 sn / static 1 sa) | ✅ | test_poller | D-031 |
+| | Haberleşme sağlığı (gateway p95, hata oranı, online/offline) | ✅ | test_health | D-035 |
+| | Kopma/yeniden bağlanma, geri çekilme | ✅ 🔬 | sim hata enjeksiyonu | Gerçek gateway davranışı bilinmiyor |
+| **Veri** | Ölçüm yazıcı (COPY, idempotent, kayıpsız tampon + disk spool) | ✅ | test_writer, test_edge | D-034, D-086 |
+| | TimescaleDB (hypertable, cagg, sıkıştırma) | 🟡 | göç 0002 | İsteğe bağlı; düz PostgreSQL ile de çalışır (D-018) |
+| | Rollup / enerji (sayaç farkı, aykırı değer ayıklama) | ✅ | test_energy | D-066 |
+| **API** | REST okuma uçları, otomatik zaman kovası | ✅ | faz-2 kapısı | D-038 |
+| | Canlı akış (WebSocket, delta, p95 ≤ 2 sn) | ✅ | faz-2 kapısı | D-039, D-040 |
+| | Kimlik: argon2, JWT çerezi, roller viewer/operator/admin | ✅ | test_auth | D-037 |
+| | 2FA (TOTP + yedek kod, org zorunluluğu) | ✅ | test_2fa | D-081 |
+| **Web** | Genel bakış, saha, inverter, grafik ekranları | ✅ | faz-3 kapısı (Playwright + Lighthouse) | D-043…D-047 |
+| | Saha listesi sayfası (`/sites`) | 🟡 | — | Yer tutucu; sahalara genel bakıştan gidiliyor |
+| | Kontrol, audit, alarm, plan, analitik, ayarlar, sistem ekranları | ✅ | vitest (66) | |
+| | Türkçe/İngilizce, koyu/açık tema, PWA | ✅ | | D-016, D-042 |
+| | Yerel mobil uygulama | ❌ | — | Önce PWA (D-016) |
+| **Kontrol** | Komut yaşam döngüsü, onay kuralları, audit | ✅ | faz-4 kapısı | D-048, D-051 |
+| | Yürütücü: yazma + geri okuma ile doğrulama | ✅ 🔬 | test_executor | D-012, D-049 |
+| | Dinamik kısıtlama + keepalive (yazılım durursa %100) | ✅ 🔬 | test_keepalive | D-007, D-050 |
+| | Broadcast yazma (tek marka hatlarda) | ✅ 🔬 | test_executor | D-079 |
+| | Audit log (yalnız ekleme, DB tetikleyicisi) | ✅ | test_audit | D-053 |
+| **Alarm** | Alarm motoru (profil kodu, arıza durumu, düşük performans, string) | ✅ | faz-5, faz-7 kapıları | D-055, D-058, D-068 |
+| | Alarm merkezi (onay, filtre) | ✅ | | |
+| | Bildirim outbox (e-posta, Telegram) | 🟡 ⏳ | test_notify | Kod hazır; gerçek SMTP/Telegram hesabı ertelendi |
+| **Kısıtlama otomasyonu** | Zaman planı kuralları | ✅ | test_schedule | D-060 |
+| | Fiyat kuralları (PTF kademeleri, histerezis) | ✅ | test_price_rules | D-061 |
+| | Scheduler (otomatik komut, kiralama) | ✅ 🔬 | faz-6 kapısı | D-062, D-065 |
+| | Plan ekranı + kuru çalıştırma (gelir etkisi) | ✅ | | D-063, D-064 |
+| | Elle fiyat girişi | ✅ | | D-013 |
+| | EPİAŞ PTF otomatik çekme | ⏳ | — | EPİAŞ hesabı bekleniyor (faz-6/01b) |
+| **Analitik** | Enerji, performans, PR, akran karşılaştırma | ✅ | faz-7 kapısı | D-066, D-071, D-078 |
+| | String ızgarası | ✅ | | D-068 |
+| | Raporlar (HTML/PDF/XLSX), e-posta ile gönderim | ✅ 🟡 | test_reports | Gönderim SMTP hesabına bağlı |
+| **Çok marka** | Profil sistemi (YAML), SunSpec otomatik keşif | ✅ | faz-8 kapısı | D-008, D-072, D-073 |
+| | Sayaç ve ışınım sensörü, saha ihracatı | ✅ | | D-077, D-078 |
+| **Ürünleşme** | Çok kiracılı yapı (org sınırları, askıya alma, izolasyon) | ✅ | test_tenancy (bütün uç noktalar) | D-080 |
+| | Kurulum paketi (Docker Compose, Caddy TLS, sihirbaz) | ✅ | install_test: 54 sn | D-082 |
+| | Yedekleme + gece doğrulama + felaket kurtarma | ✅ | test_backup, install_test | D-083 |
+| | Gözlem: nabız, Prometheus `/metrics`, sistem ekranı | ✅ | test_system | D-084 |
+| | Lisans (MWp + süre, ek süre → salt okuma) | 🟡 | test_license | Satıcı anahtarı pakette yok, yani denetim kapalı (D-085) |
+| | Edge (saha PC'si, WireGuard, disk tampon) | 🟡 | test_edge | Çok kiracılı edge için ingest API ertelendi (D-086) |
+| **Simülatör** | Modbus sim (fizik, hata enjeksiyonu, çok marka) | ✅ | | D-026…D-028 |
+
+## 2. Cihaz / marka matrisi
+
+| Profil | Tür | Okuma | Kısıtlama | Aç/kapa | Doğrulama |
+| --- | --- | --- | --- | --- | --- |
+| ABB TRIO-20/27.6 (`abb_trio_gt05`) | inverter | ✅ | dinamik + kalıcı | ✅ | 🔬 Pilotta PDF ile (D-025) |
+| Huawei SUN2000 | inverter | ✅ | dinamik (periyodik yeniden yazma) | ✅ | 🔬 Güvenli mod sahada ayarlanmalı (D-074) |
+| Sungrow SG CX | inverter | ✅ | dinamik | ✅ | 🔬 (D-075) |
+| Solis 3P | inverter | ✅ | dinamik | ✅ | 🔬 (D-076) |
+| Growatt MAX | inverter | ✅ | yalnız kalıcı (EEPROM) | — | 🔬 (D-076) |
+| GoodWe DT | inverter | ✅ | ❌ yalnız izleme | ❌ | 🔬 (D-076) |
+| SunSpec (genel) | inverter | ✅ keşif | dinamik (model 123) | — | 🔬 (D-072) |
+| Janitza UMG | sayaç | ✅ | — | — | 🔬 |
+| Entes MPR | sayaç | ✅ | — | — | 🔬 Ofsetler doğrulanmadı |
+| Işınım sensörü | hava | ✅ | — | — | 🔬 |
+
+## 3. Kalite göstergeleri (son ölçüm)
+
+| Gösterge | Değer | Sınır / hedef |
+| --- | --- | --- |
+| Testler | Python 279 (yavaş testler dahil), web 66; ruff ve pyright temiz | yeşil |
+| Bir sahada 35 inverterin tam okuma süresi, p95 (10×35 sim, 40 ms hat gecikmesi) | 4,64 sn | ≤ 15 sn |
+| Veri kaybı / hata oranı (bench) | 0 / %0 | 0 |
+| Canlı akış gecikmesi (API payı) | p95 ≤ 2 sn | ≤ 2 sn |
+| Saha geneli dinamik komut (24 cihaz) | 37 sn | ≤ 90 sn |
+| Temiz kurulum / felaket kurtarma | 54 sn / 19,8 sn | ≤ 30 dk / çalışır |
+
+## 4. Yapılacaklar (TODO)
+
+| Öncelik | İş | Engel / sahibi |
+| --- | --- | --- |
+| P0 | Faz 10/01: GES01'den salt okuma | Kullanıcı onayı + gateway IP'si (data/) |
+| P0 | ABB register ve durum tablolarını sahada doğrulama | Faz 10 |
+| P0 | Gerçek RS-485 tur süresi ve zaman aşımı ayarı | Faz 10 |
+| P1 | Faz 10/02–05: 10 sahayı izleme, ilk yazma, saha kısıtlaması, otomatik plan | Her adımda kullanıcı onayı |
+| P1 | Satıcı lisans anahtarı (`sunowl license keygen`) ve genel anahtarın commit edilmesi | Satıcı (kullanıcı) |
+| P1 | Gerçek SMTP / Telegram hesapları | Kullanıcı kararı (ertelendi) |
+| P1 | EPİAŞ PTF otomatik çekme | EPİAŞ hesabı (ertelendi) |
+| P2 | `/sites` saha listesi sayfası | — |
+| P2 | Çok kiracılı edge için ingest API + cihaz token'ı | İlk edge müşterisi |
+| P2 | Org yöneticisinden platform toplam MWp'sini gizleme (çok kiracılı barındırma) | Ürün kararı |
+| P2 | Geri yüklemeden sonra eski `sunowl_before_*` veritabanını temizleme hatırlatması | — |
+| P3 | Diğer markaların sahada doğrulanması (Huawei, Sungrow, Solis, Growatt, GoodWe, Entes) | İlgili müşteri sahası |
