@@ -505,7 +505,7 @@ app.add_typer(prices_app, name="prices")
 def prices_fetch(
     config: Path = typer.Option(Path("data/fleet.yaml"), help="Fleet config path (org id)"),
     provider: str = typer.Option("sim", help="Price source: sim (synthetic) | epias (needs SUNOWL_EPIAS_* in .env)"),
-    day: str | None = typer.Option(None, help="Local day YYYY-MM-DD (default: today, and tomorrow after 13:30)"),
+    day: str | None = typer.Option(None, help="Local day YYYY-MM-DD (default: today, and tomorrow after 14:05)"),
     watch: bool = typer.Option(False, help="Keep today/tomorrow complete (service mode)"),
     period: float = typer.Option(300.0, help="--watch check period (s); failures back off 5..60 min"),
     url: str | None = typer.Option(None, help="DB URL override"),

@@ -62,14 +62,18 @@ async def hours_present(s: AsyncSession, org_id: str, day: date, market: str = M
 
 
 class PriceFetcher:
-    """Keeps today and (after the publish time) tomorrow complete. Failures back off 5, 10, 20 .. 60 min."""
+    """Keeps today and (after the publish time) tomorrow complete with one successful fetch per day (D-089).
+
+    EPİAŞ publishes the next day's PTF around 14:00-14:05 local, so nothing is requested for tomorrow before
+    ``publish_at``; a day already complete is never fetched again (manual entries count as complete).
+    Failures (not published yet, source down) back off 5, 10, 20, 30 min and keep trying at 30 min."""
 
     def __init__(
         self,
         org_id: str,
         provider: PriceProvider,
         sessions: async_sessionmaker[AsyncSession],
-        publish_at: time = time(13, 30),  # local; day-ahead results are normally out by ~14:00
+        publish_at: time = time(14, 5),  # local; EPİAŞ day-ahead results are out at ~14:05
         now: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
         self.org_id, self.provider, self.sessions, self.publish_at, self.now = (
@@ -81,6 +85,7 @@ class PriceFetcher:
         )
         self.failures: dict[date, int] = {}
         self.next_try: dict[date, datetime] = {}
+        self.done: set[date] = set()  # complete days: no DB check, no request
 
     def wanted(self, now: datetime) -> list[date]:
         local = now.astimezone(MARKET_TZ)
@@ -92,11 +97,14 @@ class PriceFetcher:
     async def tick(self) -> dict[str, int]:
         now = self.now()
         n = {"fetched": 0, "failed": 0}
-        for day in self.wanted(now):
-            if now < self.next_try.get(day, now):
+        wanted = self.wanted(now)
+        self.done &= set(wanted)
+        for day in wanted:
+            if day in self.done or now < self.next_try.get(day, now):
                 continue
             async with self.sessions() as s:
                 if await hours_present(s, self.org_id, day) >= len(day_hours(day)):
+                    self.done.add(day)
                     continue
             try:
                 prices = await self.provider.fetch_day(day)
@@ -104,7 +112,7 @@ class PriceFetcher:
                     raise PriceUnavailable(f"{day}: {len(prices)} hours")
             except PriceUnavailable as e:
                 k = self.failures[day] = self.failures.get(day, 0) + 1
-                self.next_try[day] = now + timedelta(minutes=min(60, 5 * 2 ** (k - 1)))
+                self.next_try[day] = now + timedelta(minutes=min(30, 5 * 2 ** (k - 1)))
                 log.warning("price fetch %s via %s failed (%d): %s", day, self.provider.name, k, e)
                 n["failed"] += 1
                 continue
@@ -112,5 +120,6 @@ class PriceFetcher:
                 await upsert_prices(s, self.org_id, prices, self.provider.name, now)
             self.failures.pop(day, None)
             self.next_try.pop(day, None)
+            self.done.add(day)
             n["fetched"] += 1
         return n

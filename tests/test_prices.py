@@ -81,12 +81,19 @@ async def test_fetcher_publish_time_retry_and_backoff(sf) -> None:  # type: igno
     assert await f.tick() == {"fetched": 1, "failed": 0}
     calls = prov.calls
     assert await f.tick() == {"fetched": 0, "failed": 0} and prov.calls == calls  # complete: no request
-    clock[0] = datetime(2026, 6, 21, 10, 31, tzinfo=UTC)  # 13:31 local: tomorrow too
+    clock[0] = datetime(2026, 6, 21, 11, 0, tzinfo=UTC)  # 14:00 local: EPİAŞ not out yet, no request
+    assert f.wanted(clock[0]) == [D] and await f.tick() == {"fetched": 0, "failed": 0} and prov.calls == calls
+    clock[0] = datetime(2026, 6, 21, 11, 5, tzinfo=UTC)  # 14:05 local: tomorrow too
     assert await f.tick() == {"fetched": 1, "failed": 0}
+    calls = prov.calls
+    for _ in range(3):  # one successful fetch per day is enough
+        clock[0] += timedelta(minutes=5)
+        assert await f.tick() == {"fetched": 0, "failed": 0}
+    assert prov.calls == calls
     async with sf() as s:
         n = await s.scalar(select(PriceRow.price).where(PriceRow.ts == day_hours(tomorrow)[5]))
     assert n == 2.0
-    late = PriceFetcher("demo", StaticProvider({}), sf, now=lambda: datetime(2026, 6, 22, 11, tzinfo=UTC))
+    late = PriceFetcher("demo", StaticProvider({}), sf, now=lambda: datetime(2026, 6, 22, 11, 10, tzinfo=UTC))
     assert (await late.tick())["failed"] == 1  # 23rd not published yet
 
 
