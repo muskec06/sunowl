@@ -37,7 +37,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | [04-saha-kontrol](steps/faz-10/04-saha-kontrol.md) | bekliyor | |
 | [05-otomatik-plan](steps/faz-10/05-otomatik-plan.md) | bekliyor | |
 | [faz-6/01b-epias-ptf](steps/faz-6/01b-epias-ptf.md) | ertelendi (EPİAŞ hesabı) | |
-| [ek/01-marka-arayuz](steps/ek/01-marka-arayuz.md) (kullanıcı isteği) | tamam | HASH |
+| [ek/01-marka-arayuz](steps/ek/01-marka-arayuz.md) (kullanıcı isteği) | tamam | 8ba493f |
 
 Durum değerleri: bekliyor · yarım · tamam · atlandı · ertelendi
 
@@ -49,7 +49,7 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı · ertelendi
 ## Son devir notları (en fazla 3; eskiler docs/history/<faz>.md'ye)
 
 
-### ek/01-marka-arayuz — tamam (HASH)
+### ek/01-marka-arayuz — tamam (8ba493f)
 - Ne var: apps/web/src/brand (`SunOwlMark`, `Logo`, `icons`, `LangSwitch`), public/ (favicon.svg, PWA ikonları, manifest.webmanifest); AppShell (gruplu menü, kullanıcı kartı, tema/çıkış ikonları), LoginPage (marka paneli + dil seçici), KpiCard `icon`, `.card` stili; i18n `LANG_NAMES` + anahtar eşitliği testi; docs/kontrol-ve-bildirim.md
 - Sonraki adımın kullanacağı: `icons`, `.card`, `KpiCard icon`; yeni dil = i18n/<dil>.json + LANGS
 - Çalıştır: uv run python scripts/gate_faz3.py (ekran görüntüleri docs/screens/)
