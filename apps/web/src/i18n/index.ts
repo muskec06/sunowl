@@ -6,10 +6,16 @@ import { storage } from "../storage";
 
 export const LANGS = ["tr", "en"] as const;
 export type Lang = (typeof LANGS)[number];
+/** Each language's name in its own language (shown in the switch, never translated). */
+export const LANG_NAMES: Record<Lang, string> = { tr: "Türkçe", en: "English" };
+
+function isLang(v: unknown): v is Lang {
+  return typeof v === "string" && (LANGS as readonly string[]).includes(v);
+}
 
 function initialLang(): Lang {
   const saved = storage.get("sunowl.lang");
-  return saved === "en" || saved === "tr" ? saved : "tr";
+  return isLang(saved) ? saved : "tr";
 }
 
 void i18n.use(initReactI18next).init({
@@ -18,6 +24,8 @@ void i18n.use(initReactI18next).init({
   fallbackLng: "tr",
   interpolation: { escapeValue: false },
 });
+
+if (typeof document !== "undefined") document.documentElement.lang = i18n.language;
 
 export function setLang(lang: Lang): void {
   storage.set("sunowl.lang", lang);

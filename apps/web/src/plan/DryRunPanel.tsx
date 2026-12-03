@@ -27,7 +27,7 @@ export function DryRunPanel() {
     </tr>
   );
   return (
-    <section aria-label={t("dryrun.title")} className="space-y-2 rounded-xl border border-border bg-surface p-2 text-sm">
+    <section aria-label={t("dryrun.title")} className="space-y-2 card p-2 text-sm">
       <h2 className="font-semibold">{t("dryrun.title")}</h2>
       <p className="text-xs text-muted">{t("dryrun.help")}</p>
       <form

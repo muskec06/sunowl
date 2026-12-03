@@ -14,7 +14,12 @@
     "alarms": "Alarms",
     "plan": "Plan",
     "analytics": "Analytics",
-    "system": "System"
+    "system": "System",
+    "group": {
+      "monitor": "Monitor",
+      "operate": "Operate",
+      "admin": "Admin"
+    }
   },
   "auth": {
     "title": "Sign in",
@@ -74,7 +79,8 @@
     "updated": "Updated {{time}}",
     "error": "Could not load sites",
     "export": "Site output (meter)",
-    "irradiance": "Irradiance {{v}} W/m²"
+    "irradiance": "Irradiance {{v}} W/m²",
+    "subtitle": "{{sites}} sites · {{kw}} installed"
   },
   "site": {
     "back": "← Overview",
@@ -465,5 +471,14 @@
     "readonly": "Licence is read-only ({{problems}}): monitoring continues; commands (except lifting limits), automatic curtailment and configuration changes are off.",
     "expiring_one": "The licence expires in {{count}} day.",
     "expiring_other": "The licence expires in {{count}} days."
+  },
+  "login": {
+    "subtitle": "Sign in with your account",
+    "heroA": "Watch the sun,",
+    "heroB": "run the plant.",
+    "heroText": "Monitor your multi-brand inverter fleet in real time from one screen; apply curtailment safely and on the record.",
+    "f1": "Live production and alarms within seconds",
+    "f2": "Safe power curtailment and price automation",
+    "f3": "Approved commands, tamper-proof audit trail"
   }
 }

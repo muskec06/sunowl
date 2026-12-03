@@ -31,7 +31,9 @@ henüz hiçbiri denenmedi. Gerçek cihaz ilk kez Faz 10'da kullanılacak.
 | **Web** | Genel bakış, saha, inverter, grafik ekranları | ✅ | faz-3 kapısı (Playwright + Lighthouse) | D-043…D-047 |
 | | Saha listesi sayfası (`/sites`) | 🟡 | — | Yer tutucu; sahalara genel bakıştan gidiliyor |
 | | Kontrol, audit, alarm, plan, analitik, ayarlar, sistem ekranları | ✅ | vitest (66) | |
-| | Türkçe/İngilizce, koyu/açık tema, PWA | ✅ | | D-016, D-042 |
+| | Türkçe/İngilizce (dil seçici, anahtar eşitliği testi), koyu/açık tema | ✅ | i18n.test | D-042, D-087 |
+| | Marka: SunOwl logosu, favicon, PWA manifest + ikonlar | ✅ | faz-3 kapısı (Lighthouse mobil 87) | D-087 |
+| | PWA çevrimdışı önbellek (service worker), push bildirimi | ❌ | — | Manifest var; service worker yok (D-016) |
 | | Yerel mobil uygulama | ❌ | — | Önce PWA (D-016) |
 | **Kontrol** | Komut yaşam döngüsü, onay kuralları, audit | ✅ | faz-4 kapısı | D-048, D-051 |
 | | Yürütücü: yazma + geri okuma ile doğrulama | ✅ 🔬 | test_executor | D-012, D-049 |
@@ -98,6 +100,7 @@ henüz hiçbiri denenmedi. Gerçek cihaz ilk kez Faz 10'da kullanılacak.
 | P1 | Gerçek SMTP / Telegram hesapları | Kullanıcı kararı (ertelendi) |
 | P1 | EPİAŞ PTF otomatik çekme | EPİAŞ hesabı (ertelendi) |
 | P2 | `/sites` saha listesi sayfası | — |
+| P2 | Telegram/e-posta bildirimlerinde kural bazında dil (TR/EN) | — |
 | P2 | Çok kiracılı edge için ingest API + cihaz token'ı | İlk edge müşterisi |
 | P2 | Org yöneticisinden platform toplam MWp'sini gizleme (çok kiracılı barındırma) | Ürün kararı |
 | P2 | Geri yüklemeden sonra eski `sunowl_before_*` veritabanını temizleme hatırlatması | — |

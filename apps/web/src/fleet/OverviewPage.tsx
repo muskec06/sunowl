@@ -8,6 +8,7 @@ import { type LiveState, useLive } from "../live/useLive";
 import { useAlarmSummary } from "../alarms/api";
 import { SiteCard } from "./SiteCard";
 import { useSiteSummaries, useSites } from "./hooks";
+import { icons } from "../brand/icons";
 
 function LiveIndicator({ state }: { state: LiveState }) {
   const { t } = useTranslation();
@@ -38,17 +39,30 @@ export function OverviewPage({ socket }: { socket?: (url: string) => WebSocket }
   const devices = sum((s) => s.devices);
   const alarms = sum((s) => s.active_alarms);
 
-  if (sites.isError) return <p role="alert" className="text-fault">{t("overview.error")}</p>;
+  if (sites.isError)
+    return (
+      <p role="alert" className="text-fault">
+        {t("overview.error")}
+      </p>
+    );
   if (sites.isPending) return <p className="text-muted">{t("common.loading")}</p>;
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-baseline justify-between gap-2">
-        <h1 className="text-xl font-semibold">{t("overview.title")}</h1>
-        <LiveIndicator state={live.state} />
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">{t("overview.title")}</h1>
+          <p className="mt-1 text-sm text-muted">
+            {t("overview.subtitle", { sites: ids.length, kw: formatSi(installedW, "W", lang) })}
+          </p>
+        </div>
+        <span className="rounded-full border border-border bg-surface px-3 py-1">
+          <LiveIndicator state={live.state} />
+        </span>
       </header>
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="KPI">
         <KpiCard
+          icon={icons.bolt}
           label={t("overview.power")}
           value={formatSi(power, "W", lang)}
           hint={t("overview.capacity", {
@@ -56,14 +70,28 @@ export function OverviewPage({ socket }: { socket?: (url: string) => WebSocket }
             kw: formatSi(installedW, "W", lang),
           })}
         />
-        <KpiCard label={t("overview.energy")} value={formatSi(sum((s) => s.energy_today_wh), "Wh", lang)} />
         <KpiCard
+          icon={icons.sun}
+          label={t("overview.energy")}
+          value={formatSi(
+            sum((s) => s.energy_today_wh),
+            "Wh",
+            lang,
+          )}
+        />
+        <KpiCard
+          icon={icons.pulse}
           label={t("overview.devices")}
           value={`${sum((s) => s.online)}/${devices}`}
           hint={t("overview.devicesHint", { offline: sum((s) => s.offline) })}
           tone={sum((s) => s.offline) > 0 ? "warn" : "ok"}
         />
-        <KpiCard label={t("overview.alarms")} value={String(alarms)} tone={alarms > 0 ? "fault" : "default"} />
+        <KpiCard
+          icon={icons.alarms}
+          label={t("overview.alarms")}
+          value={String(alarms)}
+          tone={alarms > 0 ? "fault" : "default"}
+        />
       </section>
       <section aria-label={t("overview.sites")}>
         <h2 className="sr-only">{t("overview.sites")}</h2>

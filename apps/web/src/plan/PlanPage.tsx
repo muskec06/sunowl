@@ -112,10 +112,10 @@ export function PlanPage() {
           {t("plan.invalid", { names: plan.data.invalid_rules.join(", ") })}
         </p>
       ) : null}
-      <section className="rounded-xl border border-border bg-surface p-2">
+      <section className="card p-2">
         <EChart option={option} height={300} label={t("plan.chart")} />
       </section>
-      <section aria-label={t("plan.sites")} className="rounded-xl border border-border bg-surface p-2 text-sm">
+      <section aria-label={t("plan.sites")} className="card p-2 text-sm">
         <table className="w-full">
           <thead className="text-left text-muted">
             <tr>
@@ -245,7 +245,7 @@ function RuleEditor({ admin }: { admin: boolean }) {
       : `${(r.spec.days ?? DAYS).map((x) => t(`plan.day.${x}`)).join(" ")} ${r.spec.start ?? "00:00"}–${r.spec.end ?? "24:00"} %${r.spec.pct ?? t(`plan.preset.${r.spec.preset}`)}`;
 
   return (
-    <section aria-label={t("plan.rules")} className="space-y-2 rounded-xl border border-border bg-surface p-2 text-sm">
+    <section aria-label={t("plan.rules")} className="space-y-2 card p-2 text-sm">
       <div className="flex items-center justify-between">
         <h2 className="font-semibold">{t("plan.rules")}</h2>
         {admin ? (

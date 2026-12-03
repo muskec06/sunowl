@@ -59,7 +59,7 @@ export function ControlPage() {
       </label>
       <div className="grid gap-4 lg:grid-cols-2">
         {role === "viewer" ? (
-          <p className="rounded-xl border border-border bg-surface p-4 text-sm text-muted">{t("control.viewerOnly")}</p>
+          <p className="card p-4 text-sm text-muted">{t("control.viewerOnly")}</p>
         ) : site !== undefined ? (
           <NewCommand
             key={site}
@@ -132,7 +132,7 @@ function NewCommand({
   const error = preview.error ?? action.error;
 
   return (
-    <section aria-label={t("control.new")} className="space-y-3 rounded-xl border border-border bg-surface p-4 text-sm">
+    <section aria-label={t("control.new")} className="space-y-3 card p-4 text-sm">
       <h2 className="font-semibold">{t("control.new")}</h2>
       <fieldset className="flex flex-wrap gap-3">
         <legend className="mb-1 text-muted">{t("control.target")}</legend>
@@ -271,7 +271,7 @@ function Tracker({ id, names }: { id: number | null; names: Map<number, string> 
   const cmd = useCommand(id);
   const c = cmd.data;
   return (
-    <section aria-label={t("control.progress")} className="space-y-2 rounded-xl border border-border bg-surface p-4 text-sm">
+    <section aria-label={t("control.progress")} className="space-y-2 card p-4 text-sm">
       <h2 className="font-semibold">{t("control.progress")}</h2>
       {!c ? (
         <p className="text-muted">{t("control.noneTracked")}</p>
@@ -362,7 +362,7 @@ function Curtailments({ siteId }: { siteId: number | undefined }) {
   const { t, i18n } = useTranslation();
   const rows = useCurtailments(siteId).data ?? [];
   return (
-    <section aria-label={t("control.active")} className="rounded-xl border border-border bg-surface p-4 text-sm">
+    <section aria-label={t("control.active")} className="card p-4 text-sm">
       <h2 className="mb-2 font-semibold">{t("control.active")}</h2>
       {rows.length === 0 ? (
         <p className="text-muted">{t("control.noActive")}</p>
@@ -397,7 +397,7 @@ function History({ siteId, onTrack }: { siteId: number | undefined; onTrack: (id
   const list = useCommands(siteId ? { site_id: String(siteId), limit: "20" } : { limit: "20" }, 15_000);
   const items = list.data?.items ?? [];
   return (
-    <section aria-label={t("control.history")} className="rounded-xl border border-border bg-surface p-4 text-sm">
+    <section aria-label={t("control.history")} className="card p-4 text-sm">
       <h2 className="mb-2 font-semibold">{t("control.history")}</h2>
       {items.length === 0 ? (
         <p className="text-muted">{t("common.empty")}</p>

@@ -23,7 +23,7 @@ export function SiteCard({
     <Link
       to="/sites/$siteId"
       params={{ siteId: String(site.id) }}
-      className="block rounded-xl border border-border bg-surface p-4 hover:border-accent focus-visible:border-accent"
+      className="card block p-4 transition duration-200 hover:-translate-y-0.5 hover:border-accent/60 hover:shadow-[0_12px_32px_-16px_rgba(247,162,27,0.45)] focus-visible:border-accent"
       aria-label={`${site.code} ${site.name}`}
     >
       <div className="flex items-start justify-between gap-2">
@@ -45,7 +45,7 @@ export function SiteCard({
         aria-valuemax={100}
         aria-valuenow={Math.round(pct)}
       >
-        <div className="h-full rounded-full bg-accent" style={{ width: `${pct}%` }} />
+        <div className="h-full rounded-full bg-gradient-to-r from-accent to-accent-2" style={{ width: `${pct}%` }} />
       </div>
       <dl className="tabular mt-3 grid grid-cols-2 gap-x-2 gap-y-1 text-sm">
         <dt className="text-muted">{t("overview.energy")}</dt>

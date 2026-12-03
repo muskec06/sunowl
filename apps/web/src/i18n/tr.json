@@ -14,7 +14,12 @@
     "alarms": "Alarmlar",
     "plan": "Plan",
     "analytics": "Analiz",
-    "system": "Sistem"
+    "system": "Sistem",
+    "group": {
+      "monitor": "İzleme",
+      "operate": "İşletme",
+      "admin": "Yönetim"
+    }
   },
   "auth": {
     "title": "Giriş yap",
@@ -74,7 +79,8 @@
     "updated": "Son güncelleme {{time}}",
     "error": "Saha listesi alınamadı",
     "export": "Saha çıkışı (sayaç)",
-    "irradiance": "Işınım {{v}} W/m²"
+    "irradiance": "Işınım {{v}} W/m²",
+    "subtitle": "{{sites}} saha · {{kw}} kurulu güç"
   },
   "site": {
     "back": "← Genel bakış",
@@ -465,5 +471,14 @@
     "readonly": "Lisans salt okuma modunda ({{problems}}): izleme sürüyor; komutlar (sınır kaldırma hariç), otomatik kısıtlama ve yapılandırma değişikliği kapalı.",
     "expiring_one": "Lisansın süresi {{count}} gün içinde doluyor.",
     "expiring_other": "Lisansın süresi {{count}} gün içinde doluyor."
+  },
+  "login": {
+    "subtitle": "Hesabınızla oturum açın",
+    "heroA": "Güneşi izleyin,",
+    "heroB": "santrali yönetin.",
+    "heroText": "Çok markalı inverter filonuzu tek ekrandan, gerçek zamanlı izleyin; kısıtlamayı güvenle ve kayıtlı olarak uygulayın.",
+    "f1": "Saniyeler içinde canlı üretim ve alarm",
+    "f2": "Güvenli güç kısıtlama ve PTF otomasyonu",
+    "f3": "Onaylı komutlar, değiştirilemez denetim kaydı"
   }
 }

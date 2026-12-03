@@ -37,14 +37,24 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | [04-saha-kontrol](steps/faz-10/04-saha-kontrol.md) | bekliyor | |
 | [05-otomatik-plan](steps/faz-10/05-otomatik-plan.md) | bekliyor | |
 | [faz-6/01b-epias-ptf](steps/faz-6/01b-epias-ptf.md) | ertelendi (EPİAŞ hesabı) | |
+| [ek/01-marka-arayuz](steps/ek/01-marka-arayuz.md) (kullanıcı isteği) | tamam | HASH |
 
 Durum değerleri: bekliyor · yarım · tamam · atlandı · ertelendi
 
 ## Denenip alınmayanlar (en fazla 5 satır; eskiler history'ye)
 
+- Inter web fontu (@fontsource): mobil Lighthouse 93→79 (sınır 80) → sistem yazı tipi yığını (D-087)
 - Performansı tüm saha için tek akran eşiğiyle ölçmek (D-067): DC/AC tasarım farkı ±%9, sağlam inverterler işaretlendi → kendi tabanı (D-071)
 
 ## Son devir notları (en fazla 3; eskiler docs/history/<faz>.md'ye)
+
+
+### ek/01-marka-arayuz — tamam (HASH)
+- Ne var: apps/web/src/brand (`SunOwlMark`, `Logo`, `icons`, `LangSwitch`), public/ (favicon.svg, PWA ikonları, manifest.webmanifest); AppShell (gruplu menü, kullanıcı kartı, tema/çıkış ikonları), LoginPage (marka paneli + dil seçici), KpiCard `icon`, `.card` stili; i18n `LANG_NAMES` + anahtar eşitliği testi; docs/kontrol-ve-bildirim.md
+- Sonraki adımın kullanacağı: `icons`, `.card`, `KpiCard icon`; yeni dil = i18n/<dil>.json + LANGS
+- Çalıştır: uv run python scripts/gate_faz3.py (ekran görüntüleri docs/screens/)
+- Karar: D-087 (logo, token'lar, sistem yazı tipi)
+- Açık/sorun: Lighthouse mobil 87 (önce 93); Telegram mesajları yalnız Türkçe; /sites hâlâ yer tutucu
 
 ### 06-faz9-kapisi — tamam (f7c1159)
 - Ne var: db/backup.py `restore_backup` (geçici DB'ye aç, manifestle doğrula, yeniden adlandırarak takas; eski DB `<ad>_before_<zaman>`), CLI `sunowl backup restore --yes`, scripts/restore.sh; install_test.py felaket kurtarma adımı; evals/install_test.json (pass)
@@ -59,10 +69,3 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı · ertelendi
 - Çalıştır: uv run pytest -q tests/test_edge.py -m "slow or not slow"
 - Karar: D-086 (mevcut collector + WireGuard; ingest API ertelendi)
 - Açık/sorun: çok kiracılı barındırmada edge için ingest API + token gerekir; kesintide alarm geri yükleme yok
-
-### 04-lisans — tamam (f93921f)
-- Ne var: core/license.py (Ed25519 `sign`/`parse`/`evaluate`, `trusted_keys` ← license_keys.txt), db/license.py (`license_status`, `check_writable`, `is_release`, `install_license`), migration 0018 `license`; koruma: control/service (oluştur/onayla), runner `_claim`, scheduler (salt okumada yalnız kendi sınırlarını kaldırır), sync (güç artışı), api `writable` (kural/fiyat/oto-kısıtlama); api/licensing.py `/license/status`; web license/license.tsx (bant + ayarlar paneli); CLI `sunowl license keygen|issue|install|status`
-- Sonraki adımın kullanacağı: `license_status(session).writes_allowed`; edge için lisans aynı kurulumda geçerli
-- Çalıştır: uv run pytest -q tests/test_license.py
-- Karar: D-085 (MWp+süre, 14 gün ek süre → salt okuma, sınır kaldırma her zaman serbest)
-- Açık/sorun: license_keys.txt boş → denetim kapalı; satış öncesi satıcı `license keygen` çalıştırıp genel anahtarı commit etmeli (özel anahtar repo dışı). Lisans tüm org'ları kapsar (kurulum başına); /license/status kapasite kullanımını org yöneticisine gösterir

@@ -25,7 +25,7 @@ import {
 
 function Panel({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="rounded-xl border border-border bg-surface p-4" aria-label={title}>
+    <section className="card p-4" aria-label={title}>
       <h2 className="mb-3 font-semibold">{title}</h2>
       {children}
     </section>
@@ -231,7 +231,7 @@ export function InverterPage({ deviceId, socket }: { deviceId: number; socket?: 
       </div>
 
       {vendor.length > 0 ? (
-        <details className="rounded-xl border border-border bg-surface p-4">
+        <details className="card p-4">
           <summary className="cursor-pointer font-semibold">
             {t("device.vendor")} ({vendor.length})
           </summary>

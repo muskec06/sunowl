@@ -187,7 +187,7 @@ function OrgSection({ me }: { me: User }) {
   const o = org.data;
   const cap = (x: { used: number; max: number | null }) => `${x.used} / ${x.max ?? t("settings.unlimited")}`;
   return (
-    <section className="space-y-3 rounded-2xl border border-border bg-surface p-4">
+    <section className="space-y-3 card p-4">
       <h2 className="font-semibold">
         {t("settings.org")}: {o.name}
       </h2>
@@ -229,7 +229,7 @@ export function SettingsPage() {
           {t("settings.required")}
         </p>
       ) : null}
-      <section className="space-y-3 rounded-2xl border border-border bg-surface p-4">
+      <section className="space-y-3 card p-4">
         <h2 className="font-semibold">{t("settings.security")}</h2>
         <MfaSection me={me} />
       </section>

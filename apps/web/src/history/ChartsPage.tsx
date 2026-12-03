@@ -195,7 +195,7 @@ export function ChartsPage({ search, onChange }: { search: ChartsSearch; onChang
         </button>
       </div>
 
-      <section className="rounded-xl border border-border bg-surface p-4">
+      <section className="card p-4">
         {error ? (
           <p role="alert" className="text-fault">
             {t("history.error", { message: error.message })}
@@ -210,7 +210,7 @@ export function ChartsPage({ search, onChange }: { search: ChartsSearch; onChang
         ) : null}
       </section>
 
-      <fieldset className="rounded-xl border border-border bg-surface p-4">
+      <fieldset className="card p-4">
         <legend className="px-1 text-sm text-muted">{t("history.devices", { max: MAX_DEVICES })}</legend>
         <div className="flex flex-wrap gap-2">
           {(devices.data ?? []).map((d) => (

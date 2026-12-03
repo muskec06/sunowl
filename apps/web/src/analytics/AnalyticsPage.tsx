@@ -50,7 +50,7 @@ export function AnalyticsPage() {
   );
   return (
     <div className="space-y-4 p-4 text-sm">
-      <section aria-label={t("analytics.energy")} className="space-y-2 rounded-xl border border-border bg-surface p-2">
+      <section aria-label={t("analytics.energy")} className="space-y-2 card p-2">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <h2 className="font-semibold">{t("analytics.energy")}</h2>
           <label className="flex flex-col gap-1">
@@ -82,7 +82,7 @@ export function AnalyticsPage() {
           <p className="text-muted">{energy.isPending ? t("common.loading") : t("analytics.noData")}</p>
         )}
       </section>
-      <section aria-label={t("analytics.performance")} className="space-y-2 rounded-xl border border-border bg-surface p-2">
+      <section aria-label={t("analytics.performance")} className="space-y-2 card p-2">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <h2 className="font-semibold">{t("analytics.performance")}</h2>
           <div className="flex items-end gap-3">

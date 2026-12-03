@@ -60,7 +60,7 @@ export function LicenseSection() {
   const l = s.license;
   const lang = i18n.language;
   return (
-    <section className="space-y-3 rounded-2xl border border-border bg-surface p-4">
+    <section className="space-y-3 card p-4">
       <h2 className="font-semibold">{t("license.title")}</h2>
       <p className="text-sm">{t(`license.state.${s.state}`)}</p>
       <dl className="grid grid-cols-2 gap-2 text-sm md:grid-cols-3">

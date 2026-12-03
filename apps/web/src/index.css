@@ -15,19 +15,23 @@
   --color-fault: var(--fault);
   --color-offline: var(--offline);
   --color-info: var(--info);
-  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --color-accent-2: var(--accent-2);
+  --font-sans: "Inter Variable", "Inter", "Segoe UI Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --text-kpi: 2.5rem;
 }
 
 :root,
 [data-theme="dark"] {
-  --bg: #0b1120;
-  --surface: #111a2e;
-  --surface-2: #1a2540;
-  --border: #26324d;
-  --fg: #e8edf7;
-  --muted: #94a3b8;
-  --accent: #f0b429;
+  --bg: #070c18;
+  --surface: #0f1729;
+  --surface-2: #17223a;
+  --border: #223050;
+  --fg: #eaf0fa;
+  --muted: #93a2bd;
+  --accent: #f7a21b;
+  --accent-2: #ffd25c;
+  --glow: rgba(247, 162, 27, 0.14);
+  --card-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 8px 24px -12px rgba(0, 0, 0, 0.6);
   --ok: #009e73;
   --warn: #e69f00;
   --fault: #d55e00;
@@ -43,7 +47,10 @@
   --border: #d5dce8;
   --fg: #0f172a;
   --muted: #526077;
-  --accent: #b7791f;
+  --accent: #b45309;
+  --accent-2: #d97706;
+  --glow: rgba(247, 162, 27, 0.12);
+  --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 8px 24px -16px rgba(15, 23, 42, 0.25);
   --ok: #007a59;
   --warn: #a66f00;
   --fault: #b34700;
@@ -53,9 +60,47 @@
 }
 
 body {
-  background: var(--bg);
+  background:
+    radial-gradient(1200px 600px at 100% -10%, var(--glow), transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, rgba(86, 180, 233, 0.06), transparent 60%),
+    var(--bg);
+  background-attachment: fixed;
   color: var(--fg);
   font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Brand gradient text ("Owl" in the wordmark, hero headings). */
+.brand-text {
+  background: linear-gradient(135deg, var(--accent-2), var(--accent) 55%, #e8650f);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Cards: one elevation for every surface panel. */
+.card {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 92%, var(--fg) 8%) 0%, var(--surface) 38%);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  box-shadow: var(--card-shadow);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fade-in {
+    animation: fade-in 0.35s ease-out both;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
 }
 
 .tabular {

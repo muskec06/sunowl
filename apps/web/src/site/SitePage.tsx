@@ -19,7 +19,7 @@ const MAX_OUTLIERS = 8;
 
 function Panel({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-xl border border-border bg-surface p-4" aria-label={title}>
+    <section className="card p-4" aria-label={title}>
       <h2 className="mb-3 font-semibold">{title}</h2>
       {children}
     </section>

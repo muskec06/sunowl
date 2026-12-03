@@ -110,7 +110,7 @@ export function AuditPage() {
           {t("audit.csv")}
         </a>
       </form>
-      <section className="overflow-x-auto rounded-xl border border-border bg-surface p-4 text-sm">
+      <section className="overflow-x-auto card p-4 text-sm">
         {list.error ? (
           <p role="alert" className="text-fault">
             {list.error.message}

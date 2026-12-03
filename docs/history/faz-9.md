@@ -48,3 +48,10 @@
 | [05-edge-secenegi](../steps/faz-9/05-edge-secenegi.md) | tamam | 978e394 |
 | [06-faz9-kapisi](../steps/faz-9/06-faz9-kapisi.md) | tamam | f7c1159 |
 | [faz-6/01b-epias-ptf](../steps/faz-6/01b-epias-ptf.md) | ertelendi (EPİAŞ hesabı) | |
+
+### 04-lisans — tamam (f93921f)
+- Ne var: core/license.py (Ed25519 `sign`/`parse`/`evaluate`, `trusted_keys` ← license_keys.txt), db/license.py (`license_status`, `check_writable`, `is_release`, `install_license`), migration 0018 `license`; koruma: control/service (oluştur/onayla), runner `_claim`, scheduler (salt okumada yalnız kendi sınırlarını kaldırır), sync (güç artışı), api `writable` (kural/fiyat/oto-kısıtlama); api/licensing.py `/license/status`; web license/license.tsx (bant + ayarlar paneli); CLI `sunowl license keygen|issue|install|status`
+- Sonraki adımın kullanacağı: `license_status(session).writes_allowed`; edge için lisans aynı kurulumda geçerli
+- Çalıştır: uv run pytest -q tests/test_license.py
+- Karar: D-085 (MWp+süre, 14 gün ek süre → salt okuma, sınır kaldırma her zaman serbest)
+- Açık/sorun: license_keys.txt boş → denetim kapalı; satış öncesi satıcı `license keygen` çalıştırıp genel anahtarı commit etmeli (özel anahtar repo dışı). Lisans tüm org'ları kapsar (kurulum başına); /license/status kapasite kullanımını org yöneticisine gösterir

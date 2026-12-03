@@ -73,7 +73,7 @@ export function AlarmsPage({ initialSite }: { initialSite?: number }) {
           </select>
         </label>
       </div>
-      <section aria-label={t("alarms.title")} className="rounded-xl border border-border bg-surface p-2 text-sm">
+      <section aria-label={t("alarms.title")} className="card p-2 text-sm">
         {list.error ? (
           <p role="alert" className="p-2 text-fault">
             {list.error.message}
