@@ -48,7 +48,7 @@ henüz hiçbiri denenmedi. Gerçek cihaz ilk kez Faz 10'da kullanılacak.
 | | Scheduler (otomatik komut, kiralama) | ✅ 🔬 | faz-6 kapısı | D-062, D-065 |
 | | Plan ekranı + kuru çalıştırma (gelir etkisi) | ✅ | | D-063, D-064 |
 | | Elle fiyat girişi | ✅ | | D-013 |
-| | EPİAŞ PTF otomatik çekme | ⏳ | — | EPİAŞ hesabı bekleniyor (faz-6/01b) |
+| | EPİAŞ PTF otomatik çekme (Şeffaflık 2.0, TGT önbelleği, `prices` servisi) | ✅ 🔬 | test_epias | D-088; canlı deneme için ücretsiz Şeffaflık hesabı (.env) gerekli |
 | **Analitik** | Enerji, performans, PR, akran karşılaştırma | ✅ | faz-7 kapısı | D-066, D-071, D-078 |
 | | String ızgarası | ✅ | | D-068 |
 | | Raporlar (HTML/PDF/XLSX), e-posta ile gönderim | ✅ 🟡 | test_reports | Gönderim SMTP hesabına bağlı |
@@ -98,7 +98,7 @@ henüz hiçbiri denenmedi. Gerçek cihaz ilk kez Faz 10'da kullanılacak.
 | P1 | Faz 10/02–05: 10 sahayı izleme, ilk yazma, saha kısıtlaması, otomatik plan | Her adımda kullanıcı onayı |
 | P1 | Satıcı lisans anahtarı (`sunowl license keygen`) ve genel anahtarın commit edilmesi | Satıcı (kullanıcı) |
 | P1 | Gerçek SMTP / Telegram hesapları | Kullanıcı kararı (ertelendi) |
-| P1 | EPİAŞ PTF otomatik çekme | EPİAŞ hesabı (ertelendi) |
+| P1 | EPİAŞ hesabıyla canlı deneme (`sunowl prices fetch --provider epias --day …`), örnek yanıtı fixture yapmak | Kullanıcı: Şeffaflık hesabı + .env |
 | P2 | `/sites` saha listesi sayfası | — |
 | P2 | Telegram/e-posta bildirimlerinde kural bazında dil (TR/EN) | — |
 | P2 | Çok kiracılı edge için ingest API + cihaz token'ı | İlk edge müşterisi |

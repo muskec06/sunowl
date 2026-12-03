@@ -11,7 +11,7 @@ from typing import Any
 
 import typer
 
-from sunowl.core.logs import setup_logging
+from sunowl.core.logs import log_loop_error, setup_logging
 
 app = typer.Typer(help="SunOwl: PV fleet monitoring and control.", no_args_is_help=True)
 
@@ -504,37 +504,79 @@ app.add_typer(prices_app, name="prices")
 @prices_app.command("fetch")
 def prices_fetch(
     config: Path = typer.Option(Path("data/fleet.yaml"), help="Fleet config path (org id)"),
-    provider: str = typer.Option("sim", help="Price source: sim (EPİAŞ: Faz 6/01b)"),
+    provider: str = typer.Option("sim", help="Price source: sim (synthetic) | epias (needs SUNOWL_EPIAS_* in .env)"),
     day: str | None = typer.Option(None, help="Local day YYYY-MM-DD (default: today, and tomorrow after 13:30)"),
+    watch: bool = typer.Option(False, help="Keep today/tomorrow complete (service mode)"),
+    period: float = typer.Option(300.0, help="--watch check period (s); failures back off 5..60 min"),
     url: str | None = typer.Option(None, help="DB URL override"),
 ) -> None:
-    """Fetch hourly prices into the database once."""
+    """Fetch hourly prices (PTF) into the database once, or keep them complete with --watch."""
     import asyncio
-    from datetime import date
+    import signal
+    from datetime import UTC, date, datetime
 
     from sunowl.core.fleet import load_fleet
     from sunowl.db.engine import database_url, make_engine, session_factory
-    from sunowl.prices.provider import SimPriceProvider
+    from sunowl.prices.epias import EpiasProvider, EpiasSecrets
+    from sunowl.prices.provider import PriceProvider, PriceUnavailable, SimPriceProvider
     from sunowl.prices.store import PriceFetcher, upsert_prices
 
-    if provider != "sim":
-        raise typer.BadParameter("yalnız 'sim' (EPİAŞ istemcisi Faz 6/01b'de)")
+    if provider not in ("sim", "epias"):
+        raise typer.BadParameter("sim veya epias")
+    setup_logging(logging.INFO, "prices")
     org_id = load_fleet(config).org.id
-    src = SimPriceProvider()
+    secrets = EpiasSecrets()
+    if provider == "epias" and not secrets.configured:
+        msg = (
+            "EPİAŞ hesabı tanımlı değil (.env: SUNOWL_EPIAS_USERNAME / SUNOWL_EPIAS_PASSWORD); "
+            "elle fiyat girişi kullanılabilir"
+        )
+        if not watch:
+            typer.echo(msg, err=True)
+            raise typer.Exit(2)
+        logging.getLogger("sunowl.prices").warning(msg)
 
     async def run() -> str:
         eng = make_engine(database_url(url))
+        src: PriceProvider | None = (
+            SimPriceProvider() if provider == "sim" else EpiasProvider(secrets) if secrets.configured else None
+        )
+        stop = asyncio.Event()
         try:
             sf = session_factory(eng)
+            if src is None:  # service without credentials: stay up quietly instead of a restart loop
+                loop = asyncio.get_running_loop()
+                for sig in (signal.SIGINT, signal.SIGTERM):
+                    loop.add_signal_handler(sig, stop.set)
+                await stop.wait()
+                return "durdu"
             if day:
-                prices = await src.fetch_day(date.fromisoformat(day))
-                from datetime import UTC, datetime
-
+                try:
+                    prices = await src.fetch_day(date.fromisoformat(day))
+                except PriceUnavailable as e:
+                    typer.echo(str(e), err=True)
+                    raise typer.Exit(1) from None
                 async with sf() as s, s.begin():
                     await upsert_prices(s, org_id, prices, src.name, datetime.now(UTC))
-                return f"{day}: {len(prices)} saat"
-            return str(await PriceFetcher(org_id, src, sf).tick())
+                lo, hi = min(p.price for p in prices), max(p.price for p in prices)
+                return f"{day}: {len(prices)} saat, {lo:.2f}…{hi:.2f} TL/MWh ({src.name})"
+            fetcher = PriceFetcher(org_id, src, sf)
+            if not watch:
+                return str(await fetcher.tick())
+            loop = asyncio.get_running_loop()
+            for sig in (signal.SIGINT, signal.SIGTERM):
+                loop.add_signal_handler(sig, stop.set)
+            while not stop.is_set():
+                try:
+                    await fetcher.tick()
+                except Exception as e:  # DB away etc.: keep the service alive
+                    log_loop_error(logging.getLogger("sunowl.prices"), "price fetch", e)
+                with contextlib.suppress(TimeoutError):
+                    await asyncio.wait_for(stop.wait(), period)
+            return "durdu"
         finally:
+            if isinstance(src, EpiasProvider):
+                await src.aclose()
             await eng.dispose()
 
     typer.echo(asyncio.run(run()))

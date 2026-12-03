@@ -67,6 +67,10 @@ services:
     <<: *app
     command: ["rollup", "--watch", "--org", "${SUNOWL_ORG:-demo}"]
 
+  prices:  # EPİAŞ PTF (D-088); without SUNOWL_EPIAS_* it idles with one warning and prices are entered by hand
+    <<: *app
+    command: ["prices", "fetch", "--provider", "epias", "--watch", "--config", "/data/fleet.yaml"]
+
   notify:
     <<: *app
     command: ["notify", "--config", "/data/fleet.yaml"]

@@ -19,7 +19,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | 3 | Web arayüzü | 6 | tamam |
 | 4 | Güvenli kontrol | 7 | tamam |
 | 5 | Alarm ve bildirim | 4 | tamam |
-| 6 | Kısıtlama otomasyonu | 6 | tamam (01b ertelendi) |
+| 6 | Kısıtlama otomasyonu | 6 | tamam (01b Faz 10 içinde) |
 | 7 | Analitik ve rapor | 7 | tamam |
 | 8 | Çok marka | 8 | tamam |
 | 9 | Ürünleşme | 8 | tamam |
@@ -36,7 +36,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | [03-tek-inverter-kontrol](steps/faz-10/03-tek-inverter-kontrol.md) | bekliyor | |
 | [04-saha-kontrol](steps/faz-10/04-saha-kontrol.md) | bekliyor | |
 | [05-otomatik-plan](steps/faz-10/05-otomatik-plan.md) | bekliyor | |
-| [faz-6/01b-epias-ptf](steps/faz-6/01b-epias-ptf.md) | ertelendi (EPİAŞ hesabı) | |
+| [faz-6/01b-epias-ptf](steps/faz-6/01b-epias-ptf.md) | bekliyor | |
 | [ek/01-marka-arayuz](steps/ek/01-marka-arayuz.md) (kullanıcı isteği) | tamam | 8ba493f |
 
 Durum değerleri: bekliyor · yarım · tamam · atlandı · ertelendi
