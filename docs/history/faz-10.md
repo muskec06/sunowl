@@ -48,3 +48,10 @@
 - Çalıştır: uv run pytest -q tests/test_reactive.py
 - Karar: D-092 (yalnız ihracatsız dilimler; %80 uyarı, aşım kritik; < 50 kWh çekişte alarm yok)
 - Açık/sorun: sınırlar (%20/%15) müşteri tarifesiyle teyit edilmeli; ABB inverter Q'su 04a2'de
+
+### ek/04a2-reaktif-arayuz — tamam (cbadd93)
+- Ne var: web site/ReactiveCard.tsx (oran + sınır çubuğu, durum rozeti), PowerChart sayaç Q serisi (2. eksen), format var/varh; API summary `reactive_var`/`cos_phi`, power `reactive`; reports `SiteReport.reactive_pct`, render `reactive_rows`
+- Sonraki adımın kullanacağı: `GET /sites/{id}/power` → `reactive: [ts, var][]`; i18n `reactive.*`
+- Çalıştır: uv run pytest -q tests/test_reactive.py ; pnpm -C apps/web vitest run src/site
+- Karar: D-093 (ABB inverter Q eklenmedi, 🔬 faz-10'da doğrulanacak)
+- Açık/sorun: rapor oranı dönem toplamı (ay ortası rapor = kısmi ay)

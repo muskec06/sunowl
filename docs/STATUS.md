@@ -4,8 +4,8 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** ek/04b2-reaktif-kontrol-arayuz
-**Rapor sayacı:** 3/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Sıradaki adım:** faz-10/01b-salt-okuma-ges01
+**Rapor sayacı:** 0/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** [2026-12-02-faz-9-faz-sonu](reports/2026-12-02-faz-9-faz-sonu.md)
 **Tamamlanan fazlar:** Faz 0 (6b028fe), Faz 1 (8a5e60f), Faz 2 (6cc03c2), Faz 3 (c7a1ae9), Faz 4 (c6d9ae9), Faz 5 (03e7e73), Faz 6 (f1cab3d), Faz 7 (250a39e), Faz 8 (e829502), Faz 9 (f7c1159)
 
@@ -37,7 +37,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | [ek/04a2-reaktif-arayuz](steps/ek/04a2-reaktif-arayuz.md) | tamam | cbadd93 |
 | [01a-salt-okuma-hazirlik](steps/faz-10/01a-salt-okuma-hazirlik.md) | tamam | 558dbec |
 | [ek/04b1-reaktif-kontrol-sim](steps/ek/04b1-reaktif-kontrol-sim.md) | tamam | f7ce31c |
-| [ek/04b2-reaktif-kontrol-arayuz](steps/ek/04b2-reaktif-kontrol-arayuz.md) | bekliyor | |
+| [ek/04b2-reaktif-kontrol-arayuz](steps/ek/04b2-reaktif-kontrol-arayuz.md) | tamam | 5ecaaf4 |
 | [01b-salt-okuma-ges01](steps/faz-10/01b-salt-okuma-ges01.md) | bekliyor | |
 | [02-tum-sahalar-okuma](steps/faz-10/02-tum-sahalar-okuma.md) | bekliyor | |
 | [03-tek-inverter-kontrol](steps/faz-10/03-tek-inverter-kontrol.md) | bekliyor | |
@@ -56,6 +56,13 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı · ertelendi
 
 ## Son devir notları (en fazla 3; eskiler docs/history/<faz>.md'ye)
 
+### ek/04b2-reaktif-kontrol-arayuz — tamam (5ecaaf4)
+- Ne var: web control/api.ts (`CMD_TYPES` + reaktif tipler, `signed`, `paramText`), ControlPage reaktif alanları (Q % / cos φ + kapasitif/endüktif yön, açıklama), onay/izleme/geçmişte parametre metni; i18n `control.qPct/pf/exc/*`, `points.x_reactive_mode/x_permanent_*`
+- Sonraki adımın kullanacağı: Kontrol ekranı → "Güç faktörü (cos φ) ayarla" (onaylı, permanent)
+- Çalıştır: pnpm -C apps/web vitest run src/control
+- Karar: yok (D-095'e göre: kapasitif = negatif)
+- Açık/sorun: cihaz sayfası reaktif ayarı genel nokta listesinde gösteriyor (ayrı kart yok)
+
 ### ek/04b1-reaktif-kontrol-sim — tamam (f7ce31c)
 - Ne var: profile `WriteStep/Readback.type` (u16/i16/f32), codec `encode_step/decode_step/resolve_step_number`, CommandType `set_reactive/set_power_factor/reset_reactive` (q_pct, pf), executor planları; ABB profili 301 Q + 506–514 ayar okuma + 3 yetenek; sim Q/PF fiziği, sayaç Q'suna inverter katkısı
 - Sonraki adımın kullanacağı: `POST /commands {cmd_type: "set_power_factor", pf, target}` (mode=permanent, onay gerekli); i18n `control.cmd.*`
@@ -69,10 +76,3 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı · ertelendi
 - Çalıştır: uv run sunowl probe --site GES01 --out data/pilot/ges01-probe.md
 - Karar: D-094 (iki katmanlı salt okuma; faz-10/01 → 01a/01b)
 - Açık/sorun: 01b kullanıcı onayı + sunucu erişimi + gateway IP/inverter listesi ister; bu konteyner saha ağına erişemez
-
-### ek/04a2-reaktif-arayuz — tamam (cbadd93)
-- Ne var: web site/ReactiveCard.tsx (oran + sınır çubuğu, durum rozeti), PowerChart sayaç Q serisi (2. eksen), format var/varh; API summary `reactive_var`/`cos_phi`, power `reactive`; reports `SiteReport.reactive_pct`, render `reactive_rows`
-- Sonraki adımın kullanacağı: `GET /sites/{id}/power` → `reactive: [ts, var][]`; i18n `reactive.*`
-- Çalıştır: uv run pytest -q tests/test_reactive.py ; pnpm -C apps/web vitest run src/site
-- Karar: D-093 (ABB inverter Q eklenmedi, 🔬 faz-10'da doğrulanacak)
-- Açık/sorun: rapor oranı dönem toplamı (ay ortası rapor = kısmi ay)
