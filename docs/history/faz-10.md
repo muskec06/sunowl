@@ -41,3 +41,10 @@
 - Çalıştır: uv run pytest -q tests/test_maintenance.py
 - Karar: D-091
 - Açık/sorun: Bakım özeti ve Telegram metinleri yalnız Türkçe; gateway kapsamı UI'da gateway listesinden (health uç noktası)
+
+### ek/04a1-reaktif-izleme — tamam (4f89e65)
+- Ne var: analytics/reactive.py (`reactive_energy`, `MonthReactive`, `month_reactive`, `changes_for`), site_daily `reactive_ind_varh/cap_varh` (göç 0021), rollup `reactive_alarms`, sim sayaç gece çekiş + kapasitif Q
+- Sonraki adımın kullanacağı: `GET /sites/{id}/reactive?month=YYYY-MM` → {days, import_wh, ind|cap: {varh, pct, limit_pct, status}}
+- Çalıştır: uv run pytest -q tests/test_reactive.py
+- Karar: D-092 (yalnız ihracatsız dilimler; %80 uyarı, aşım kritik; < 50 kWh çekişte alarm yok)
+- Açık/sorun: sınırlar (%20/%15) müşteri tarifesiyle teyit edilmeli; ABB inverter Q'su 04a2'de

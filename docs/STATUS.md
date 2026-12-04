@@ -4,8 +4,8 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** ek/04b1-reaktif-kontrol-sim
-**Rapor sayacı:** 2/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Sıradaki adım:** ek/04b2-reaktif-kontrol-arayuz
+**Rapor sayacı:** 3/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** [2026-12-02-faz-9-faz-sonu](reports/2026-12-02-faz-9-faz-sonu.md)
 **Tamamlanan fazlar:** Faz 0 (6b028fe), Faz 1 (8a5e60f), Faz 2 (6cc03c2), Faz 3 (c7a1ae9), Faz 4 (c6d9ae9), Faz 5 (03e7e73), Faz 6 (f1cab3d), Faz 7 (250a39e), Faz 8 (e829502), Faz 9 (f7c1159)
 
@@ -36,7 +36,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | [ek/04a1-reaktif-izleme](steps/ek/04a1-reaktif-izleme.md) | tamam | 4f89e65 |
 | [ek/04a2-reaktif-arayuz](steps/ek/04a2-reaktif-arayuz.md) | tamam | cbadd93 |
 | [01a-salt-okuma-hazirlik](steps/faz-10/01a-salt-okuma-hazirlik.md) | tamam | 558dbec |
-| [ek/04b1-reaktif-kontrol-sim](steps/ek/04b1-reaktif-kontrol-sim.md) | bekliyor | |
+| [ek/04b1-reaktif-kontrol-sim](steps/ek/04b1-reaktif-kontrol-sim.md) | tamam | f7ce31c |
 | [ek/04b2-reaktif-kontrol-arayuz](steps/ek/04b2-reaktif-kontrol-arayuz.md) | bekliyor | |
 | [01b-salt-okuma-ges01](steps/faz-10/01b-salt-okuma-ges01.md) | bekliyor | |
 | [02-tum-sahalar-okuma](steps/faz-10/02-tum-sahalar-okuma.md) | bekliyor | |
@@ -56,6 +56,13 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı · ertelendi
 
 ## Son devir notları (en fazla 3; eskiler docs/history/<faz>.md'ye)
 
+### ek/04b1-reaktif-kontrol-sim — tamam (f7ce31c)
+- Ne var: profile `WriteStep/Readback.type` (u16/i16/f32), codec `encode_step/decode_step/resolve_step_number`, CommandType `set_reactive/set_power_factor/reset_reactive` (q_pct, pf), executor planları; ABB profili 301 Q + 506–514 ayar okuma + 3 yetenek; sim Q/PF fiziği, sayaç Q'suna inverter katkısı
+- Sonraki adımın kullanacağı: `POST /commands {cmd_type: "set_power_factor", pf, target}` (mode=permanent, onay gerekli); i18n `control.cmd.*`
+- Çalıştır: uv run pytest -q tests/test_reactive_control.py
+- Karar: D-095 (yalnız permanent; negatif = kapasitif; onay gerekli)
+- Açık/sorun: yavaş turda cihaz başına +1 istek (grid_q); okunan Q işareti sahada (04b3) doğrulanmalı
+
 ### faz-10/01a-salt-okuma-hazirlik — tamam (558dbec)
 - Ne var: collector/probe.py (`read_only`, `check_values`, `check_counters`, `probe_site`, `ProbeReport.to_markdown`), cli `probe`, `collect --read-only`
 - Sonraki adımın kullanacağı: docs/pilot/ges01-runbook.md, examples/fleet.pilot-ges01.example.yaml → data/fleet.yaml
@@ -69,10 +76,3 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı · ertelendi
 - Çalıştır: uv run pytest -q tests/test_reactive.py ; pnpm -C apps/web vitest run src/site
 - Karar: D-093 (ABB inverter Q eklenmedi, 🔬 faz-10'da doğrulanacak)
 - Açık/sorun: rapor oranı dönem toplamı (ay ortası rapor = kısmi ay)
-
-### ek/04a1-reaktif-izleme — tamam (4f89e65)
-- Ne var: analytics/reactive.py (`reactive_energy`, `MonthReactive`, `month_reactive`, `changes_for`), site_daily `reactive_ind_varh/cap_varh` (göç 0021), rollup `reactive_alarms`, sim sayaç gece çekiş + kapasitif Q
-- Sonraki adımın kullanacağı: `GET /sites/{id}/reactive?month=YYYY-MM` → {days, import_wh, ind|cap: {varh, pct, limit_pct, status}}
-- Çalıştır: uv run pytest -q tests/test_reactive.py
-- Karar: D-092 (yalnız ihracatsız dilimler; %80 uyarı, aşım kritik; < 50 kWh çekişte alarm yok)
-- Açık/sorun: sınırlar (%20/%15) müşteri tarifesiyle teyit edilmeli; ABB inverter Q'su 04a2'de
