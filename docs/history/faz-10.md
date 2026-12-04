@@ -55,3 +55,10 @@
 - Çalıştır: uv run pytest -q tests/test_reactive.py ; pnpm -C apps/web vitest run src/site
 - Karar: D-093 (ABB inverter Q eklenmedi, 🔬 faz-10'da doğrulanacak)
 - Açık/sorun: rapor oranı dönem toplamı (ay ortası rapor = kısmi ay)
+
+### faz-10/01a-salt-okuma-hazirlik — tamam (558dbec)
+- Ne var: collector/probe.py (`read_only`, `check_values`, `check_counters`, `probe_site`, `ProbeReport.to_markdown`), cli `probe`, `collect --read-only`
+- Sonraki adımın kullanacağı: docs/pilot/ges01-runbook.md, examples/fleet.pilot-ges01.example.yaml → data/fleet.yaml
+- Çalıştır: uv run sunowl probe --site GES01 --out data/pilot/ges01-probe.md
+- Karar: D-094 (iki katmanlı salt okuma; faz-10/01 → 01a/01b)
+- Açık/sorun: 01b kullanıcı onayı + sunucu erişimi + gateway IP/inverter listesi ister; bu konteyner saha ağına erişemez

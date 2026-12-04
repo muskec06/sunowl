@@ -4,8 +4,8 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** ek/05-alarm-eskalasyonu
-**Rapor sayacı:** 0/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Sıradaki adım:** faz-10/01b-salt-okuma-ges01
+**Rapor sayacı:** 1/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** [2026-12-02-faz-9-faz-sonu](reports/2026-12-02-faz-9-faz-sonu.md)
 **Tamamlanan fazlar:** Faz 0 (6b028fe), Faz 1 (8a5e60f), Faz 2 (6cc03c2), Faz 3 (c7a1ae9), Faz 4 (c6d9ae9), Faz 5 (03e7e73), Faz 6 (f1cab3d), Faz 7 (250a39e), Faz 8 (e829502), Faz 9 (f7c1159)
 
@@ -38,7 +38,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | [01a-salt-okuma-hazirlik](steps/faz-10/01a-salt-okuma-hazirlik.md) | tamam | 558dbec |
 | [ek/04b1-reaktif-kontrol-sim](steps/ek/04b1-reaktif-kontrol-sim.md) | tamam | f7ce31c |
 | [ek/04b2-reaktif-kontrol-arayuz](steps/ek/04b2-reaktif-kontrol-arayuz.md) | tamam | 5ecaaf4 |
-| [ek/05-alarm-eskalasyonu](steps/ek/05-alarm-eskalasyonu.md) | bekliyor | |
+| [ek/05-alarm-eskalasyonu](steps/ek/05-alarm-eskalasyonu.md) | tamam | e062fa3 |
 | [01b-salt-okuma-ges01](steps/faz-10/01b-salt-okuma-ges01.md) | bekliyor | |
 | [02-tum-sahalar-okuma](steps/faz-10/02-tum-sahalar-okuma.md) | bekliyor | |
 | [03-tek-inverter-kontrol](steps/faz-10/03-tek-inverter-kontrol.md) | bekliyor | |
@@ -57,6 +57,13 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı · ertelendi
 
 ## Son devir notları (en fazla 3; eskiler docs/history/<faz>.md'ye)
 
+### ek/05-alarm-eskalasyonu — tamam (e062fa3)
+- Ne var: NotifyRule `escalate_after_min`; alarms/notify.py `Notifier.queue_escalations`, `escalation_key/escalation_min`, `skip_reason` eskalasyon yönlendirmesi, `format_item` "⏫ Eskalasyon"
+- Sonraki adımın kullanacağı: fleet.yaml `notify.rules: [{name: sef, channel: telegram, to: [...], min_severity: critical, escalate_after_min: 30}]`
+- Çalıştır: uv run pytest -q tests/test_escalation.py
+- Karar: D-096 (eskalasyon = gecikmeli bildirim kuralı; onay/kapanış/bakım düşürür; sessiz saat yok)
+- Açık/sorun: kural düzenleme arayüzü yok (fleet.yaml); gerçek Telegram hesabı hâlâ ertelendi
+
 ### ek/04b2-reaktif-kontrol-arayuz — tamam (5ecaaf4)
 - Ne var: web control/api.ts (`CMD_TYPES` + reaktif tipler, `signed`, `paramText`), ControlPage reaktif alanları (Q % / cos φ + kapasitif/endüktif yön, açıklama), onay/izleme/geçmişte parametre metni; i18n `control.qPct/pf/exc/*`, `points.x_reactive_mode/x_permanent_*`
 - Sonraki adımın kullanacağı: Kontrol ekranı → "Güç faktörü (cos φ) ayarla" (onaylı, permanent)
@@ -70,10 +77,3 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı · ertelendi
 - Çalıştır: uv run pytest -q tests/test_reactive_control.py
 - Karar: D-095 (yalnız permanent; negatif = kapasitif; onay gerekli)
 - Açık/sorun: yavaş turda cihaz başına +1 istek (grid_q); okunan Q işareti sahada (04b3) doğrulanmalı
-
-### faz-10/01a-salt-okuma-hazirlik — tamam (558dbec)
-- Ne var: collector/probe.py (`read_only`, `check_values`, `check_counters`, `probe_site`, `ProbeReport.to_markdown`), cli `probe`, `collect --read-only`
-- Sonraki adımın kullanacağı: docs/pilot/ges01-runbook.md, examples/fleet.pilot-ges01.example.yaml → data/fleet.yaml
-- Çalıştır: uv run sunowl probe --site GES01 --out data/pilot/ges01-probe.md
-- Karar: D-094 (iki katmanlı salt okuma; faz-10/01 → 01a/01b)
-- Açık/sorun: 01b kullanıcı onayı + sunucu erişimi + gateway IP/inverter listesi ister; bu konteyner saha ağına erişemez
