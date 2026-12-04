@@ -13,3 +13,10 @@
 - Çalıştır: uv run python scripts/install_test.py --ca /root/.ccr/ca-bundle.crt
 - Karar: yok (rapor: docs/reports/2026-12-02-faz-9-faz-sonu.md)
 - Açık/sorun: license_keys.txt boş (satıcı anahtarı); Faz 10 gerçek cihaz → kullanıcı onayı gerekli
+
+### ek/01-marka-arayuz — tamam (8ba493f)
+- Ne var: apps/web/src/brand (`SunOwlMark`, `Logo`, `icons`, `LangSwitch`), public/ (favicon.svg, PWA ikonları, manifest.webmanifest); AppShell (gruplu menü, kullanıcı kartı, tema/çıkış ikonları), LoginPage (marka paneli + dil seçici), KpiCard `icon`, `.card` stili; i18n `LANG_NAMES` + anahtar eşitliği testi; docs/kontrol-ve-bildirim.md
+- Sonraki adımın kullanacağı: `icons`, `.card`, `KpiCard icon`; yeni dil = i18n/<dil>.json + LANGS
+- Çalıştır: uv run python scripts/gate_faz3.py (ekran görüntüleri docs/screens/)
+- Karar: D-087 (logo, token'lar, sistem yazı tipi)
+- Açık/sorun: Lighthouse mobil 87 (önce 93); Telegram mesajları yalnız Türkçe; /sites hâlâ yer tutucu
