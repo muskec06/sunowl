@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import type { GatewayHealth } from "../api/types";
 import { DataTable } from "../components/DataTable";
-import { formatNum, formatTime } from "../components/format";
+import { formatNum, formatTime, pctText } from "../components/format";
 import { StatusBadge } from "../components/StatusBadge";
 
 export function GatewayPanel({ gateways }: { gateways: GatewayHealth[] }) {
@@ -29,7 +29,7 @@ export function GatewayPanel({ gateways }: { gateways: GatewayHealth[] }) {
         {
           key: "err",
           header: t("site.errors"),
-          cell: (g) => (g.error_rate === null ? "—" : `%${formatNum(g.error_rate * 100, lang)}`),
+          cell: (g) => (g.error_rate === null ? "—" : pctText(formatNum(g.error_rate * 100, lang), lang)),
           sortValue: (g) => g.error_rate,
           align: "right",
         },

@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "../api/client";
 import type { Setpoint } from "../api/types";
-import { formatNum, formatSi, formatTime } from "../components/format";
+import { formatNum, formatSi, formatTime, pctText } from "../components/format";
 import { KpiCard } from "../components/KpiCard";
 import { StatusBadge } from "../components/StatusBadge";
 import { useSites } from "../fleet/hooks";
@@ -49,7 +49,7 @@ function SetpointView({ sp }: { sp: Setpoint | undefined }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
   if (!sp) return <p className="text-muted">{t("common.loading")}</p>;
-  const pct = (v: number | null) => (v === null ? "—" : `%${formatNum(v, lang, 0)}`);
+  const pct = (v: number | null) => (v === null ? "—" : pctText(formatNum(v, lang, 0), lang));
   const mismatch = sp.target_pct !== null && sp.actual_pct !== null && Math.abs(sp.target_pct - sp.actual_pct) > 1;
   return (
     <div className="space-y-2">

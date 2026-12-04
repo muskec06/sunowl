@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { formatNum } from "../components/format";
+import { formatNum, pctText } from "../components/format";
 import type { MpptRow, StringLevel } from "./strings";
 
 const CELL: Record<StringLevel, string> = {
@@ -24,7 +24,7 @@ export function StringGrid({ rows }: { rows: MpptRow[] }) {
             <span
               role="cell"
               key={c.name}
-              title={c.pct === null ? undefined : `%${n(c.pct, 0)}`}
+              title={c.pct === null ? undefined : pctText(n(c.pct, 0), i18n.language)}
               aria-label={`${c.name} ${t(`device.string.${c.level}`)}`}
               className={`w-16 rounded-md border px-1 py-0.5 text-center ${CELL[c.level]}`}
             >

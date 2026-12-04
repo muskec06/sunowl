@@ -53,3 +53,8 @@ export function formatNum(value: number | null | undefined, lang: string, digits
   if (value === null || value === undefined || !Number.isFinite(value)) return "—";
   return new Intl.NumberFormat(locale(lang), { maximumFractionDigits: digits, minimumFractionDigits: digits }).format(value);
 }
+
+/** Percent sign placement by language: "%60" in Turkish, "60%" otherwise. */
+export function pctText(value: string | number, lang: string): string {
+  return lang.startsWith("tr") ? `%${value}` : `${value}%`;
+}

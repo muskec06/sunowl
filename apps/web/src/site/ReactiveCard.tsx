@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { ReactiveKind, SiteReactive } from "../api/types";
-import { formatSi } from "../components/format";
+import { formatSi, pctText } from "../components/format";
 
 const TONE = {
   ok: "text-ok bg-ok/12 border-ok/30",
@@ -26,7 +26,7 @@ function Ratio({ label, k, lang }: { label: string; k: ReactiveKind; lang: strin
         </span>
       </div>
       <div className="mt-1 flex items-baseline gap-2">
-        <span className="text-lg font-semibold tabular-nums">{k.pct == null ? "—" : `%${fmt.format(k.pct)}`}</span>
+        <span className="text-lg font-semibold tabular-nums">{k.pct == null ? "—" : pctText(fmt.format(k.pct), lang)}</span>
         <span className="text-xs text-muted">
           {t("reactive.limit", { limit: k.limit_pct })} · {formatSi(k.varh, "varh", lang, 1)}
         </span>

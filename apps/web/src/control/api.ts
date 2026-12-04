@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
+import { pctText } from "../components/format";
 
 export type CmdType =
   | "set_power"
@@ -156,7 +157,7 @@ export function paramText(
   lang: string,
 ): string {
   const n = (v: number, d: number) => new Intl.NumberFormat(lang, { maximumFractionDigits: d }).format(v);
-  if (p.pct !== undefined) return `%${p.pct}`;
+  if (p.pct !== undefined) return pctText(p.pct, lang);
   const exc = (v: number) => (v === 0 || Math.abs(v) === 1 ? "" : ` (${t(`control.exc.${v < 0 ? "capacitive" : "inductive"}`)})`);
   if (p.q_pct !== undefined) return `Q ${n(Math.abs(p.q_pct), 1)} %${exc(p.q_pct)}`;
   if (p.pf !== undefined) return `cos φ ${n(Math.abs(p.pf), 3)}${exc(p.pf)}`;

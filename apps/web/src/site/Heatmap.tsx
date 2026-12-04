@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { normalizeStatus } from "../components/StatusBadge";
+import { pctText } from "../components/format";
 import { type Cell, type HeatRow, RAMP_COLORS, pctColor } from "./heatmap";
 
 type Mode = "power" | "status";
@@ -16,9 +17,9 @@ const STATUS_CLS: Record<string, string> = {
 const STATUS_GLYPH: Record<string, string> = { online: "", warning: "▲", fault: "■", offline: "○", unknown: "?" };
 
 function CellView({ cell, mode }: { cell: Cell; mode: Mode }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const status = normalizeStatus(cell.status);
-  const value = cell.pct !== null ? `%${Math.round(cell.pct * 100)}` : t(`status.${status}`);
+  const value = cell.pct !== null ? pctText(Math.round(cell.pct * 100), i18n.language) : t(`status.${status}`);
   const usePower = mode === "power" && cell.pct !== null;
   const style = usePower ? { background: pctColor(cell.pct!), color: cell.pct! >= 0.67 ? "#111" : "#fff" } : undefined;
   return (
