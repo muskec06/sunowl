@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { API_PREFIX } from "../api/client";
-import { formatNum } from "../components/format";
+import { formatNum, pctText } from "../components/format";
 import { useSites } from "../fleet/hooks";
 import { TIME_ZONE } from "../i18n";
 import { type EnergyRow, monthRange, useEnergy, usePerformance } from "./api";
@@ -118,7 +118,7 @@ export function AnalyticsPage() {
                   <td className="p-1 font-medium">
                     {d.device} <span className="text-muted">{d.site}</span>
                   </td>
-                  <td className="p-1 text-right">{d.index === null ? "–" : `%${n(d.index * 100, 1)}`}</td>
+                  <td className="p-1 text-right">{d.index === null ? "–" : pctText(n(d.index * 100, 1), i18n.language)}</td>
                   <td className="p-1 text-right">
                     {d.days_below}/{d.days}
                   </td>
