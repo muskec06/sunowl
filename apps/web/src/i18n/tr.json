@@ -168,7 +168,10 @@
     "current": "Akım",
     "status": "Durum",
     "dc1_power_w": "DC1 gücü",
-    "dc2_power_w": "DC2 gücü"
+    "dc2_power_w": "DC2 gücü",
+    "x_reactive_mode": "Reaktif kontrol modu",
+    "x_permanent_q_pct": "Kalıcı Q ayarı",
+    "x_permanent_pf": "Kalıcı cos φ ayarı"
   },
   "history": {
     "title": "Grafikler",
@@ -259,7 +262,15 @@
     "noActive": "Aktif kısıtlama yok",
     "device": "İnverter",
     "refreshed": "Son yenileme",
-    "history": "Komut geçmişi"
+    "history": "Komut geçmişi",
+    "qPct": "Reaktif güç Q (% anma gücü, 0–80)",
+    "pf": "Güç faktörü cos φ (0,80–1)",
+    "excitation": "Yön",
+    "exc": {
+      "capacitive": "kapasitif",
+      "inductive": "endüktif"
+    },
+    "reactiveNote": "Kapasitif = aşırı uyarmalı, şebekeye reaktif güç verir; endüktif = şebekeden reaktif çeker. Ayar kalıcıdır (permanent) ve inverter yeniden başlasa da korunur; geri almak için “Reaktif sıfırla”."
   },
   "audit": {
     "title": "Denetim kaydı",

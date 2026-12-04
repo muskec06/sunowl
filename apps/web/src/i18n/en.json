@@ -168,7 +168,10 @@
     "current": "Current",
     "status": "Status",
     "dc1_power_w": "DC1 power",
-    "dc2_power_w": "DC2 power"
+    "dc2_power_w": "DC2 power",
+    "x_reactive_mode": "Reactive control mode",
+    "x_permanent_q_pct": "Permanent Q setting",
+    "x_permanent_pf": "Permanent cos φ setting"
   },
   "history": {
     "title": "Charts",
@@ -259,7 +262,15 @@
     "noActive": "No active curtailment",
     "device": "Inverter",
     "refreshed": "Last refresh",
-    "history": "Command history"
+    "history": "Command history",
+    "qPct": "Reactive power Q (% of nominal, 0–80)",
+    "pf": "Power factor cos φ (0.80–1)",
+    "excitation": "Direction",
+    "exc": {
+      "capacitive": "capacitive",
+      "inductive": "inductive"
+    },
+    "reactiveNote": "Capacitive = over-excited, injects reactive power; inductive = absorbs it. The setting is permanent and survives inverter restarts; undo with “Reset reactive”."
   },
   "audit": {
     "title": "Audit log",

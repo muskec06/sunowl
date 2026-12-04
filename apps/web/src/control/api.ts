@@ -9,8 +9,20 @@ export type CmdType =
   | "reset_alarms"
   | "set_reactive"
   | "set_power_factor"
-  | "reset_reactive"; // reactive types: listed and labelled; the form comes in ek/04b2
-export const CMD_TYPES: CmdType[] = ["set_power", "reset_power", "remote_on", "remote_off", "reset_alarms"];
+  | "reset_reactive";
+export const CMD_TYPES: CmdType[] = [
+  "set_power",
+  "reset_power",
+  "remote_on",
+  "remote_off",
+  "reset_alarms",
+  "set_reactive",
+  "set_power_factor",
+  "reset_reactive",
+];
+/** Reactive sign (D-095): negative = over-excited (capacitive injection), positive = under-excited (inductive). */
+export type Excitation = "capacitive" | "inductive";
+export const signed = (v: number, e: Excitation) => (e === "capacitive" ? -Math.abs(v) : Math.abs(v));
 export type Mode = "dynamic" | "permanent";
 export const FINAL = new Set(["verified", "partial", "failed", "expired", "rejected", "cancelled"]);
 /** Preset limits (D-052): high / medium / low. */
@@ -27,6 +39,8 @@ export interface CommandBody {
   target: Target;
   pct?: number;
   mode?: Mode;
+  q_pct?: number;
+  pf?: number;
   reason?: string;
 }
 
@@ -50,7 +64,7 @@ export interface Command {
   cmd_type: CmdType;
   target: Target;
   mode: Mode | null;
-  params: { pct?: number; reason?: string; until?: string };
+  params: { pct?: number; q_pct?: number; pf?: number; reason?: string; until?: string };
   status: string;
   approval_required: boolean;
   approved_by: string | null;
@@ -133,4 +147,18 @@ export function useCommandAction() {
       void qc.invalidateQueries({ queryKey: [...KEY, "list"] });
     },
   });
+}
+
+/** Short parameter text of a command: "%60", "Q −20 % (kapasitif)", "cos φ 0,95 (endüktif)". */
+export function paramText(
+  p: { pct?: number; q_pct?: number; pf?: number },
+  t: (k: string) => string,
+  lang: string,
+): string {
+  const n = (v: number, d: number) => new Intl.NumberFormat(lang, { maximumFractionDigits: d }).format(v);
+  if (p.pct !== undefined) return `%${p.pct}`;
+  const exc = (v: number) => (v === 0 || Math.abs(v) === 1 ? "" : ` (${t(`control.exc.${v < 0 ? "capacitive" : "inductive"}`)})`);
+  if (p.q_pct !== undefined) return `Q ${n(Math.abs(p.q_pct), 1)} %${exc(p.q_pct)}`;
+  if (p.pf !== undefined) return `cos φ ${n(Math.abs(p.pf), 3)}${exc(p.pf)}`;
+  return "";
 }

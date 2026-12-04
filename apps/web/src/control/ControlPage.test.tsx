@@ -181,4 +181,33 @@ describe("ControlPage", () => {
     renderPage();
     expect(await screen.findByText(/Yazma kilitli: GES01-GW1/)).toBeInTheDocument();
   });
+
+  it("sends a power factor / reactive setting with the documented sign", async () => {
+    role = "operator";
+    tracked = [cmd({ cmd_type: "set_power_factor", mode: "permanent", params: { pf: -0.95 } })];
+    renderPage();
+    const form = await screen.findByRole("region", { name: "Yeni komut" });
+    fireEvent.change(within(form).getByRole("combobox", { name: "Komut" }), { target: { value: "set_power_factor" } });
+    fireEvent.change(within(form).getByRole("spinbutton", { name: "Güç faktörü cos φ (0,80–1)" }), { target: { value: "0.95" } });
+    expect(within(form).getByRole("radio", { name: "kapasitif" })).toBeChecked();
+    fireEvent.click(within(form).getByRole("button", { name: "Gözden geçir" }));
+    const dialog = await within(form).findByRole("dialog", { name: "Komutu onayla" });
+    expect(dialog).toHaveTextContent("Güç faktörü (cos φ) ayarla · cos φ 0,95 (kapasitif)");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Gönder" }));
+    await within(screen.getByRole("region", { name: "İlerleme" })).findByText(/cos φ 0,95 \(kapasitif\)/);
+    const posts = calls.filter((c) => c.method === "POST" && c.url === "/api/commands/preview");
+    expect(posts[0]?.body).toEqual({ cmd_type: "set_power_factor", target: { site_id: 1 }, pf: -0.95 });
+
+    fireEvent.change(within(form).getByRole("combobox", { name: "Komut" }), { target: { value: "set_reactive" } });
+    fireEvent.change(within(form).getByRole("spinbutton", { name: "Reaktif güç Q (% anma gücü, 0–80)" }), { target: { value: "20" } });
+    fireEvent.click(within(form).getByRole("radio", { name: "endüktif" }));
+    fireEvent.click(within(form).getByRole("button", { name: "Gözden geçir" }));
+    await within(form).findByRole("dialog", { name: "Komutu onayla" });
+    const last = calls.filter((c) => c.url === "/api/commands/preview").at(-1);
+    expect(last?.body).toEqual({ cmd_type: "set_reactive", target: { site_id: 1 }, q_pct: 20 });
+
+    fireEvent.change(within(form).getByRole("spinbutton", { name: "Reaktif güç Q (% anma gücü, 0–80)" }), { target: { value: "90" } });
+    expect(within(form).getByRole("button", { name: "Gözden geçir" })).toBeDisabled();
+  });
 });
+

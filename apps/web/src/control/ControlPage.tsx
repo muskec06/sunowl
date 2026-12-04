@@ -14,8 +14,11 @@ import {
   type CmdType,
   type Command,
   type CommandBody,
+  type Excitation,
   type Mode,
   type Preview,
+  paramText,
+  signed,
   useCommand,
   useCommandAction,
   useCommands,
@@ -102,6 +105,9 @@ function NewCommand({
   const [cmdType, setCmdType] = useState<CmdType>("set_power");
   const [pct, setPct] = useState<number>(PRESETS.medium);
   const [mode, setMode] = useState<Mode>(defaultMode);
+  const [q, setQ] = useState(10); // % of nominal, magnitude
+  const [pf, setPf] = useState(0.95); // magnitude
+  const [exc, setExc] = useState<Excitation>("capacitive");
   const [reason, setReason] = useState("");
   const [pending, setPending] = useState<{ body: CommandBody; preview: Preview } | null>(null);
   const preview = usePreview();
@@ -114,10 +120,18 @@ function NewCommand({
       cmd_type: cmdType,
       target,
       ...(cmdType === "set_power" ? { pct, mode } : {}),
+      ...(cmdType === "set_reactive" ? { q_pct: signed(q, exc) } : {}),
+      ...(cmdType === "set_power_factor" ? { pf: pf === 1 ? 1 : signed(pf, exc) } : {}),
       ...(reason ? { reason } : {}),
     };
   };
-  const valid = (kind !== "tag" || tag) && (kind !== "devices" || picked.length > 0) && pct >= 0 && pct <= 100;
+  const paramsOk =
+    cmdType === "set_reactive"
+      ? q >= 0 && q <= 80
+      : cmdType === "set_power_factor"
+        ? pf >= 0.8 && pf <= 1
+        : pct >= 0 && pct <= 100;
+  const valid = (kind !== "tag" || tag) && (kind !== "devices" || picked.length > 0) && paramsOk;
   const ask = () => {
     const b = body();
     preview.mutate(b, { onSuccess: (p) => setPending({ body: b, preview: p }) });
@@ -221,6 +235,49 @@ function NewCommand({
           </fieldset>
         </>
       ) : null}
+      {cmdType === "set_reactive" || cmdType === "set_power_factor" ? (
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-end gap-3">
+            {cmdType === "set_reactive" ? (
+              <label className="flex flex-col gap-1">
+                <span className="text-muted">{t("control.qPct")}</span>
+                <input
+                  type="number"
+                  min={0}
+                  max={80}
+                  step={1}
+                  className={`${field} w-24`}
+                  value={q}
+                  onChange={(e) => setQ(Number(e.target.value))}
+                />
+              </label>
+            ) : (
+              <label className="flex flex-col gap-1">
+                <span className="text-muted">{t("control.pf")}</span>
+                <input
+                  type="number"
+                  min={0.8}
+                  max={1}
+                  step={0.01}
+                  className={`${field} w-24`}
+                  value={pf}
+                  onChange={(e) => setPf(Number(e.target.value))}
+                />
+              </label>
+            )}
+            <fieldset className="flex flex-wrap gap-3">
+              <legend className="mb-1 text-muted">{t("control.excitation")}</legend>
+              {(["capacitive", "inductive"] as const).map((x) => (
+                <label key={x} className="flex items-center gap-1">
+                  <input type="radio" name="exc" checked={exc === x} onChange={() => setExc(x)} />
+                  {t(`control.exc.${x}`)}
+                </label>
+              ))}
+            </fieldset>
+          </div>
+          <p className="text-xs text-muted">{t("control.reactiveNote")}</p>
+        </div>
+      ) : null}
       <label className="flex flex-col gap-1">
         <span className="text-muted">{t("control.reason")}</span>
         <input className={field} value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} />
@@ -238,7 +295,9 @@ function NewCommand({
           <h3 className="font-semibold">{t("control.confirm")}</h3>
           <p>
             {t(`control.cmd.${pending.body.cmd_type}`)}
-            {pending.body.pct !== undefined ? ` · %${pending.body.pct} · ${t(`control.modes.${pending.preview.mode ?? "dynamic"}`)}` : ""}
+            {pending.body.pct !== undefined || pending.body.q_pct !== undefined || pending.body.pf !== undefined
+              ? ` · ${paramText(pending.body, t, lang)} · ${t(`control.modes.${pending.preview.mode ?? "dynamic"}`)}`
+              : ""}
           </p>
           <p>
             {t("control.affects", {
@@ -273,7 +332,7 @@ function statusClass(s: string): string {
 }
 
 function Tracker({ id, names }: { id: number | null; names: Map<number, string> }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const cmd = useCommand(id);
   const c = cmd.data;
   return (
@@ -285,7 +344,7 @@ function Tracker({ id, names }: { id: number | null; names: Map<number, string> 
         <>
           <p>
             #{c.id} · {t(`control.cmd.${c.cmd_type}`)}
-            {c.params.pct !== undefined ? ` %${c.params.pct}` : ""} ·{" "}
+            {paramText(c.params, t, i18n.language) ? ` ${paramText(c.params, t, i18n.language)}` : ""} ·{" "}
             <span className={statusClass(c.status)} data-status={c.status}>
               {t(`control.status.${c.status}`)}
             </span>
@@ -326,7 +385,7 @@ function Pending({ role, email, onTrack }: { role: string; email: string; onTrac
               #{c.id}
             </button>
             <span>
-              {describe(c, t)} · {c.requested_by} · {formatTime(c.created_at, i18n.language)}
+              {describe(c, t, i18n.language)} · {c.requested_by} · {formatTime(c.created_at, i18n.language)}
             </span>
             {role === "admin" && c.requested_by !== email ? (
               <>
@@ -355,13 +414,14 @@ function Pending({ role, email, onTrack }: { role: string; email: string; onTrac
   );
 }
 
-function describe(c: Command, t: TFunction): string {
+function describe(c: Command, t: TFunction, lang: string): string {
   const tgt = c.target.site_id !== undefined
     ? t("control.targetKind.site")
     : c.target.tag !== undefined
       ? `${t("control.targetKind.tag")}: ${c.target.tag}`
       : t("control.nDevices", { n: c.target.devices?.length ?? 0 });
-  return `${t(`control.cmd.${c.cmd_type}`)}${c.params.pct !== undefined ? ` %${c.params.pct}` : ""} → ${tgt}`;
+  const p = paramText(c.params, t, lang);
+  return `${t(`control.cmd.${c.cmd_type}`)}${p ? ` ${p}` : ""} → ${tgt}`;
 }
 
 function Curtailments({ siteId }: { siteId: number | undefined }) {
@@ -415,7 +475,7 @@ function History({ siteId, onTrack }: { siteId: number | undefined; onTrack: (id
                 #{c.id}
               </button>
               <span>{formatTime(c.created_at, i18n.language)}</span>
-              <span>{describe(c, t)}</span>
+              <span>{describe(c, t, i18n.language)}</span>
               <span className={statusClass(c.status)}>{t(`control.status.${c.status}`)}</span>
               <span className="text-muted">{c.requested_by}</span>
             </li>
