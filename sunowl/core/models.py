@@ -92,6 +92,9 @@ class Site(_Model):
     dc_kwp: float | None = Field(default=None, gt=0, description="PV peak power at STC (PR); default installed_kw")
     curtail_mode: CurtailMode = CurtailMode.DYNAMIC
     writes: bool = False  # write lock default (D-090): a real site is read-only until enabled explicitly
+    # reactive penalty limits (ek/04a1, D-092): reactive / imported active energy per billing month, percent
+    reactive_ind_limit_pct: float = Field(default=20, gt=0, le=100)
+    reactive_cap_limit_pct: float = Field(default=15, gt=0, le=100)
     lat: float | None = Field(default=None, ge=-90, le=90)  # for sun position (night suppression)
     lon: float | None = Field(default=None, ge=-180, le=180)
     gateways: tuple[Gateway, ...] = ()

@@ -4,7 +4,7 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-10/01-salt-okuma-ges01
+**Sıradaki adım:** ek/04a1-reaktif-izleme
 **Rapor sayacı:** 3/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** [2026-12-02-faz-9-faz-sonu](reports/2026-12-02-faz-9-faz-sonu.md)
 **Tamamlanan fazlar:** Faz 0 (6b028fe), Faz 1 (8a5e60f), Faz 2 (6cc03c2), Faz 3 (c7a1ae9), Faz 4 (c6d9ae9), Faz 5 (03e7e73), Faz 6 (f1cab3d), Faz 7 (250a39e), Faz 8 (e829502), Faz 9 (f7c1159)
@@ -23,7 +23,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | 7 | Analitik ve rapor | 7 | tamam |
 | 8 | Çok marka | 8 | tamam |
 | 9 | Ürünleşme | 8 | tamam |
-| 10 | Pilot (gerçek sahalar) | 5 (+4 ek) | aktif |
+| 10 | Pilot (gerçek sahalar) | 5 (+5 ek) | aktif |
 
 ## Faz 10 — Pilot (gerçek sahalar)
 
@@ -33,10 +33,11 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | --- | --- | --- |
 | [ek/02-yazma-kilidi](steps/ek/02-yazma-kilidi.md) | tamam | 4da8ae7 |
 | [ek/03-bakim-modu](steps/ek/03-bakim-modu.md) | tamam | fb11b48 |
+| [ek/04a1-reaktif-izleme](steps/ek/04a1-reaktif-izleme.md) | bekliyor | |
+| [ek/04a2-reaktif-arayuz](steps/ek/04a2-reaktif-arayuz.md) | bekliyor | |
 | [01-salt-okuma-ges01](steps/faz-10/01-salt-okuma-ges01.md) | bekliyor | |
 | [02-tum-sahalar-okuma](steps/faz-10/02-tum-sahalar-okuma.md) | bekliyor | |
 | [03-tek-inverter-kontrol](steps/faz-10/03-tek-inverter-kontrol.md) | bekliyor | |
-| [ek/04a-reaktif-izleme](steps/ek/04a-reaktif-izleme.md) | bekliyor | |
 | [ek/04b-reaktif-kontrol](steps/ek/04b-reaktif-kontrol.md) | bekliyor | |
 | [04-saha-kontrol](steps/faz-10/04-saha-kontrol.md) | bekliyor | |
 | [05-otomatik-plan](steps/faz-10/05-otomatik-plan.md) | bekliyor | |

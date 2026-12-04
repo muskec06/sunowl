@@ -17,8 +17,11 @@ from sqlalchemy import func, or_, select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from sunowl.alarms.engine import Change
 from sunowl.alarms.maintenance import windows
+from sunowl.alarms.store import AlarmStore
 from sunowl.analytics.energy import SLOT, DeviceInfo, Interval, counter_energy, site_day_stats
+from sunowl.analytics.reactive import changes_for, month_reactive
 from sunowl.analytics.site import site_day, store_site_day
 from sunowl.curtail.dryrun import measured_profile
 from sunowl.curtail.fleet_db import fleet_from_db
@@ -126,6 +129,16 @@ async def rollup_day(s: AsyncSession, org_id: str, day: date, now: datetime | No
     return n
 
 
+async def reactive_alarms(s: AsyncSession, org_id: str, now: datetime) -> int:
+    """Month-to-date reactive ratios per site -> open/clear the penalty alarms (ek/04a1). Returns alarms opened."""
+    store = AlarmStore(org_id)
+    changes: list[Change] = []
+    for site in await s.scalars(select(SiteRow).where(SiteRow.org_id == org_id, SiteRow.active.is_(True))):
+        m = await month_reactive(s, site, now.astimezone(ZoneInfo(site.tz)).date())
+        changes += changes_for(site.code, m, now)
+    return (await store.apply(s, changes))["opened"] if changes else 0
+
+
 def days_to_refresh(now: datetime, tzs: Iterable[str]) -> list[date]:
     """Today and yesterday in every site time zone."""
     days = {now.astimezone(ZoneInfo(tz)).date() - timedelta(days=k) for tz in tzs for k in (0, 1)}
@@ -150,6 +163,8 @@ class Rollup:
         for d in days_to_refresh(self.now(), tzs or ["Europe/Istanbul"]):
             async with self.sessions() as s, s.begin():
                 n += await rollup_day(s, self.org_id, d, self.now())
+        async with self.sessions() as s, s.begin():
+            await reactive_alarms(s, self.org_id, self.now())
         return n
 
     async def run(self, stop: asyncio.Event, period_s: float = 900) -> None:

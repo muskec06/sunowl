@@ -369,6 +369,9 @@ class SimInverter:
 
 
 METER_LOSS = 0.015  # cabling + transformer losses between the inverters and the grid meter
+AUX_LOAD = 0.002  # night auxiliary consumption, fraction of the site's nominal power
+CAP_NIGHT = 0.0002  # night capacitive Q (var per W nominal): ~0.2 kvar at 1 MW, ~10 % of the night import
+TRAFO_Q = 0.02  # daytime inductive reactive power absorbed by the transformer, fraction of the export
 
 
 class SimMeter(SimInverter):
@@ -386,8 +389,21 @@ class SimMeter(SimInverter):
     def extra_truth(self, now: datetime, truth: dict[str, Value]) -> None:
         ac = float(truth["ac_power_w"] or 0.0)  # type: ignore[arg-type]
         nominal = sum(s.nominal_w for s in self.siblings) or 1.0
+        # Night: auxiliary consumption is drawn from the grid (import counter grows) and the idle inverters' filters /
+        # AC cabling are capacitive. Day: the step-up transformer absorbs inductive reactive power (ek/04a1).
+        # Sign convention as the profiles: export-positive, so capacitive (delivered) Q > 0, inductive Q < 0.
+        importing = ac <= 0
+        p_import = AUX_LOAD * nominal if importing else 0.0
+        last = getattr(self, "_import_last", None)
+        if last is not None and now > last:
+            self.energy_import_wh += p_import * (now - last).total_seconds() / 3600
+        self._import_last = now
+        if importing:
+            truth["ac_power_w"] = -p_import
+        truth["ac_reactive_power_var"] = CAP_NIGHT * nominal if importing else -TRAFO_Q * ac
+        truth["cos_phi"] = 1.0 if not importing else 0.0
         truth["ac_voltage_v"] = 231.0 + 2.0 * ac / nominal
-        truth["ac_current_a"] = ac / (3 * float(truth["ac_voltage_v"]))  # type: ignore[arg-type]
+        truth["ac_current_a"] = abs(float(truth["ac_power_w"])) / (3 * float(truth["ac_voltage_v"]))  # type: ignore[arg-type]
         truth["energy_export_wh"] = self.energy_total_wh
         truth["energy_import_wh"] = self.energy_import_wh
 

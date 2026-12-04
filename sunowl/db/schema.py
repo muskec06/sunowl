@@ -66,6 +66,8 @@ class SiteRow(Base):
     curtail_mode: Mapped[str] = mapped_column(String(16), default="dynamic")
     active: Mapped[bool] = mapped_column(Boolean, default=True)
     auto_curtail: Mapped[bool] = mapped_column(Boolean, default=False)  # scheduler may write (Faz 6, admin)
+    reactive_ind_limit_pct: Mapped[float] = mapped_column(Float, default=20, server_default="20")  # D-092
+    reactive_cap_limit_pct: Mapped[float] = mapped_column(Float, default=15, server_default="15")
 
 
 class GatewayRow(Base):
@@ -369,6 +371,9 @@ class SiteDailyRow(Base):
     inverter_wh: Mapped[float] = mapped_column(Float)
     export_wh: Mapped[float | None] = mapped_column(Float, nullable=True)
     import_wh: Mapped[float | None] = mapped_column(Float, nullable=True)
+    # reactive energy drawn while not exporting (ek/04a1, D-092): inductive / capacitive, varh; None = no meter Q
+    reactive_ind_varh: Mapped[float | None] = mapped_column(Float, nullable=True)
+    reactive_cap_varh: Mapped[float | None] = mapped_column(Float, nullable=True)
     irradiation_wh_m2: Mapped[float | None] = mapped_column(Float, nullable=True)
     pr: Mapped[float | None] = mapped_column(Float, nullable=True)
     computed_at: Mapped[datetime] = mapped_column(TS)

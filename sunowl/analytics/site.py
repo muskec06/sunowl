@@ -16,6 +16,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from sunowl.analytics.energy import SLOT, counter_energy, power_energy
+from sunowl.analytics.reactive import reactive_energy
 from sunowl.db.schema import DeviceRow, GatewayRow, MeasurementRow, SiteDailyRow, SiteRow
 
 MARGIN = timedelta(hours=6)
@@ -33,6 +34,8 @@ class SiteDay:
     inverter_wh: float
     export_wh: float | None = None
     import_wh: float | None = None
+    reactive_ind_varh: float | None = None
+    reactive_cap_varh: float | None = None
     irradiation_wh_m2: float | None = None
     pr: float | None = None
 
@@ -86,6 +89,10 @@ async def site_day(s: AsyncSession, site: SiteRow, day: date, inverter_wh: float
             await _series(s, meters, _extra("energy_import_wh"), a - MARGIN, b + MARGIN, False), [], nominal, tz
         )
         out.export_wh, out.import_wh = exp.by_day.get(day, 0.0), imp.by_day.get(day, 0.0)
+        q = await _series(s, meters, _extra("ac_reactive_power_var"), a, b, slots=True)
+        reactive = reactive_energy(power, q, a, b)
+        if reactive is not None:
+            out.reactive_ind_varh, out.reactive_cap_varh = reactive
     sensors = kinds.get("weather", [])[:1]
     if sensors:
         irr = await _series(s, sensors, _extra("irradiance_w_m2"), a - SLOT, b + SLOT, slots=True)
@@ -101,6 +108,8 @@ async def store_site_day(s: AsyncSession, org_id: str, site: SiteRow, day: date,
         "inverter_wh": sd.inverter_wh,
         "export_wh": sd.export_wh,
         "import_wh": sd.import_wh,
+        "reactive_ind_varh": sd.reactive_ind_varh,
+        "reactive_cap_varh": sd.reactive_cap_varh,
         "irradiation_wh_m2": sd.irradiation_wh_m2,
         "pr": sd.pr,
         "computed_at": now,

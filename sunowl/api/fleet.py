@@ -2,15 +2,17 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from functools import lru_cache
 from typing import Any, Literal
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 from sqlalchemy import Float, and_, cast, func, or_, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from sunowl.analytics.reactive import month_reactive
 from sunowl.api.auth import CurrentUser, current_user
 from sunowl.api.deps import get_session
 from sunowl.db.schema import (
@@ -518,3 +520,46 @@ async def list_events(
     rows = list(await session.scalars(q.order_by(EventRow.id.desc()).limit(limit + 1)))
     items = [EventOut.model_validate(r, from_attributes=True) for r in rows[:limit]]
     return EventPage(items=items, next_before_id=items[-1].id if len(rows) > limit else None)
+
+
+class ReactiveKindOut(BaseModel):
+    varh: float
+    pct: float | None
+    limit_pct: float
+    status: str
+
+
+class ReactiveOut(BaseModel):
+    site_id: int
+    month: str  # YYYY-MM
+    days: int
+    import_wh: float
+    ind: ReactiveKindOut
+    cap: ReactiveKindOut
+
+
+@router.get("/sites/{site_id}/reactive")
+async def site_reactive(
+    site_id: int,
+    month: str | None = Query(default=None, pattern=r"^\d{4}-(0[1-9]|1[0-2])$"),
+    user: CurrentUser = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+) -> ReactiveOut:
+    """Month-to-date reactive ratios against the site's penalty limits (ek/04a1, D-092)."""
+    site = await _site(session, site_id, user.org_id)
+    if month is None:
+        d = datetime.now(UTC).astimezone(ZoneInfo(site.tz)).date()
+    else:
+        d = date(int(month[:4]), int(month[5:]), 1)
+    m = await month_reactive(session, site, d)
+
+    def kind(k: str) -> ReactiveKindOut:
+        pct = m.pct(k)
+        varh = m.ind_varh if k == "ind" else m.cap_varh
+        return ReactiveKindOut(
+            varh=varh, pct=None if pct is None else round(pct, 2), limit_pct=m.limit(k), status=m.status(k)
+        )
+
+    return ReactiveOut(
+        site_id=site.id, month=f"{m.month:%Y-%m}", days=m.days, import_wh=m.import_wh, ind=kind("ind"), cap=kind("cap")
+    )

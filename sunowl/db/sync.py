@@ -64,6 +64,8 @@ async def sync_fleet(session: AsyncSession, fleet: Fleet, actor: str = "config")
             "installed_kw": s.installed_kw,
             "dc_kwp": s.dc_kwp,
             "curtail_mode": str(s.curtail_mode),
+            "reactive_ind_limit_pct": s.reactive_ind_limit_pct,
+            "reactive_cap_limit_pct": s.reactive_cap_limit_pct,
             "active": True,
         }
         srow = sites.get(s.code)
