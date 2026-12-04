@@ -135,6 +135,7 @@ class DayStats:
     curtailed_slots: int = 0
     production_slots: int = 0
     available_slots: int = 0
+    planned_out_slots: int = 0  # production slots down inside a maintenance window (planned outage, ek/03)
     perf_yield: float = 0.0  # Wh/kW of the device in comparable slots (running, not curtailed, enough sun)
     perf_ref: float = 0.0  # Wh/kW of the peer median in the same slots
 
@@ -144,7 +145,8 @@ class DayStats:
 
     @property
     def availability(self) -> float | None:
-        return self.available_slots / self.production_slots if self.production_slots else None
+        base = self.production_slots - self.planned_out_slots  # planned outages do not count against availability
+        return self.available_slots / base if base > 0 else None
 
 
 def limit_in(intervals: Iterable[Interval], a: datetime, b: datetime) -> float | None:
@@ -170,8 +172,11 @@ def site_day_stats(
     profile: Mapping[time, float],
     day: date,
     tz: ZoneInfo,
+    maintenance: Mapping[int, Sequence[tuple[datetime, datetime]]] | None = None,
 ) -> dict[int, DayStats]:
     """Per device: curtailment loss (Wh), curtailed / production / available slot counts for one local day.
+
+    ``maintenance``: device -> maintenance windows; a down production slot overlapping one is a planned outage.
 
     ``power``: device -> slot start -> mean AC power (W) in that slot (missing = no data).
     ``profile``: typical W/kW per local slot time, used when no peer gives a reference.
@@ -204,6 +209,8 @@ def site_day_stats(
             down = p is None or (p < DOWN_FRACTION * d.nominal_w and (lim is None or lim >= 5))
             if not down:
                 st.available_slots += 1
+            elif maintenance and any(t < w_end and w_start < b for w_start, w_end in maintenance.get(d.id, ())):
+                st.planned_out_slots += 1
             if comparable and lim is None and not down and p is not None:
                 st.perf_yield += p / d.nominal_w * 1000 * hours
                 st.perf_ref += ref * hours

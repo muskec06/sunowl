@@ -302,7 +302,8 @@
     "notes": "Notes ({{n}})",
     "addNote": "Add note",
     "ack": "Acknowledge",
-    "critical": "{{n}} critical"
+    "critical": "{{n}} critical",
+    "tab": "Alarms"
   },
   "plan": {
     "title": "Curtailment plan",
@@ -481,5 +482,31 @@
     "f1": "Live production and alarms within seconds",
     "f2": "Safe power curtailment and price automation",
     "f3": "Approved commands, tamper-proof audit trail"
+  },
+  "maint": {
+    "tab": "Maintenance",
+    "list": "Maintenance and mutes",
+    "new": "New maintenance window",
+    "viewerOnly": "Operator role is required to start maintenance.",
+    "showEnded": "Show ended",
+    "none": "No active or planned maintenance",
+    "maintenance": "Maintenance",
+    "mute": "Mute",
+    "active": "Running",
+    "upcoming": "Planned",
+    "ended": "Ended",
+    "end": "End",
+    "scope": "Scope",
+    "wholeSite": "Whole site",
+    "hours": "Duration (hours)",
+    "reason": "Reason",
+    "muteOnly": "Mute this alarm code only",
+    "code": "Alarm code",
+    "help": "During maintenance alarms are recorded but not notified; when it ends, alarms still open arrive in one summary. Downtime in maintenance does not lower availability.",
+    "start": "Start",
+    "started": "Started",
+    "inMaintenance": "In maintenance",
+    "silencedHint": "Opened during maintenance/mute; no notification was sent",
+    "siteBadge": "In maintenance: {{reason}} (until {{until}})"
   }
 }

@@ -302,7 +302,8 @@
     "notes": "Notlar ({{n}})",
     "addNote": "Not ekle",
     "ack": "Onayla",
-    "critical": "{{n}} kritik"
+    "critical": "{{n}} kritik",
+    "tab": "Alarmlar"
   },
   "plan": {
     "title": "Kısıtlama planı",
@@ -481,5 +482,31 @@
     "f1": "Saniyeler içinde canlı üretim ve alarm",
     "f2": "Güvenli güç kısıtlama ve PTF otomasyonu",
     "f3": "Onaylı komutlar, değiştirilemez denetim kaydı"
+  },
+  "maint": {
+    "tab": "Bakım",
+    "list": "Bakım ve susturmalar",
+    "new": "Yeni bakım penceresi",
+    "viewerOnly": "Bakım başlatmak için operatör yetkisi gerekli.",
+    "showEnded": "Bitenleri de göster",
+    "none": "Etkin veya planlı bakım yok",
+    "maintenance": "Bakım",
+    "mute": "Susturma",
+    "active": "Sürüyor",
+    "upcoming": "Planlı",
+    "ended": "Bitti",
+    "end": "Bitir",
+    "scope": "Kapsam",
+    "wholeSite": "Tüm saha",
+    "hours": "Süre (saat)",
+    "reason": "Neden",
+    "muteOnly": "Yalnız bu alarm kodunu sustur",
+    "code": "Alarm kodu",
+    "help": "Bakımda alarmlar kaydedilir ama bildirim gönderilmez; bitince hâlâ açık alarmlar tek özetle gelir. Bakımdaki duruş kullanılabilirliği düşürmez.",
+    "start": "Başlat",
+    "started": "Başlatıldı",
+    "inMaintenance": "Bakımda",
+    "silencedHint": "Bakım/susturma sırasında açıldı; bildirim gönderilmedi",
+    "siteBadge": "Bakımda: {{reason}} (bitiş {{until}})"
   }
 }

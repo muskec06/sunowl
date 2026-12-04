@@ -137,6 +137,9 @@ denetim kaydıyla yapılır. Bu bilinçli bir güvenlik seçimi.
 - `sites`: yalnızca belirli sahalar (boş = hepsi). Ör. saha bekçisine yalnız kendi sahası.
 - `hours`: kuralın etkin olduğu saat aralığı (ör. vardiya).
 - **Sessiz saatler** (vars. 22:00–07:00): Bu saatlerde yalnızca kritik alarmlar gönderilir.
+- **Bakım / susturma** (Alarm merkezi → Bakım): Bakım penceresinde alarmlar kaydedilir ama gönderilmez; pencere
+  bitince hâlâ açık alarmlar tek mesajla gelir (`Bakım bitti (GES03): hâlâ açık 2 alarm — Kritik 1, Uyarı 1`).
+  Susturma yalnız tek alarm kodunu (ör. bilinen arızalı string) belirli süre bastırır.
 - Gönderim başarısız olursa en fazla 5 kez yeniden denenir (outbox). Bot token'ı yalnızca `.env` dosyasında durur
   (`SUNOWL_TELEGRAM_BOT_TOKEN`).
 

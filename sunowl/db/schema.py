@@ -352,6 +352,7 @@ class EnergyDailyRow(Base):
     curtailed_slots: Mapped[int] = mapped_column(Integer)  # 15-min slots with a limit below 100 %
     production_slots: Mapped[int] = mapped_column(Integer)
     available_slots: Mapped[int] = mapped_column(Integer)
+    planned_out_slots: Mapped[int] = mapped_column(Integer, default=0, server_default="0")  # down in maintenance
     counter_breaks: Mapped[int] = mapped_column(Integer, default=0)
     perf_yield: Mapped[float] = mapped_column(Float, default=0.0)  # Wh/kW in comparable slots (Faz 7/02)
     perf_ref: Mapped[float] = mapped_column(Float, default=0.0)  # peer median Wh/kW, same slots
@@ -420,6 +421,33 @@ class LicenseRow(Base):
     installed_by: Mapped[str | None] = mapped_column(String(254), nullable=True)
     first_seen: Mapped[datetime] = mapped_column(TS)
     over_since: Mapped[datetime | None] = mapped_column(TS, nullable=True)
+
+
+class MaintenanceRow(Base):
+    """Maintenance window or alarm mute (ek/03, D-091).
+
+    Scope: site, optionally narrowed to a gateway or one device. ``code`` NULL = maintenance window (all alarms in
+    scope are recorded but not notified; planned outage in availability); ``code`` set = mute of that alarm code only.
+    Effective end = ``ended_at`` (ended early) or ``ends_at``. ``summary_done``: the end-of-window summary was queued.
+    """
+
+    __tablename__ = "maintenance"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    org_id: Mapped[str] = mapped_column(String(32), index=True)
+    site_id: Mapped[int] = mapped_column(ForeignKey("sites.id", ondelete="CASCADE"))
+    gateway_id: Mapped[int | None] = mapped_column(ForeignKey("gateways.id", ondelete="CASCADE"))
+    device_id: Mapped[int | None] = mapped_column(ForeignKey("devices.id", ondelete="CASCADE"))
+    code: Mapped[str | None] = mapped_column(String(64))
+    starts_at: Mapped[datetime] = mapped_column(TS)
+    ends_at: Mapped[datetime] = mapped_column(TS)
+    ended_at: Mapped[datetime | None] = mapped_column(TS)
+    reason: Mapped[str] = mapped_column(Text)
+    created_by: Mapped[str] = mapped_column(String(254))
+    created_at: Mapped[datetime] = mapped_column(TS)
+    summary_done: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+
+
+Index("ix_maintenance_org_ends", MaintenanceRow.org_id, MaintenanceRow.ends_at)
 
 
 class AuditRow(Base):

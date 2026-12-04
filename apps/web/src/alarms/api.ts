@@ -21,6 +21,7 @@ export interface Alarm {
   ack_by: string | null;
   repeats: number;
   notes: { ts: string; by: string; text: string }[];
+  maintenance?: boolean; // opened during maintenance / mute: not notified
 }
 
 export interface SiteAlarmCount {

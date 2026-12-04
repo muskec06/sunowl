@@ -92,6 +92,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         fleet,
         licensing,
         live,
+        maintenance,
         mfa,
         org,
         prices,
@@ -108,6 +109,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(commands.router)
     app.include_router(audit.router)
     app.include_router(alarms.router)
+    app.include_router(maintenance.router)
     app.include_router(prices.router)
     app.include_router(curtail.router)
     app.include_router(live.router)

@@ -47,6 +47,7 @@ class _Acc:
     curtailed: int = 0
     production: int = 0
     available: int = 0
+    planned_out: int = 0  # maintenance (ek/03): not counted against availability
 
     def add(self, r: EnergyDailyRow) -> None:
         self.energy += r.energy_wh
@@ -54,6 +55,7 @@ class _Acc:
         self.curtailed += r.curtailed_slots
         self.production += r.production_slots
         self.available += r.available_slots
+        self.planned_out += r.planned_out_slots
 
     def out(self, period: str, site: str, device: str | None = None) -> EnergyOut:
         return EnergyOut(
@@ -63,7 +65,9 @@ class _Acc:
             energy_kwh=round(self.energy / 1000, 3),
             curtail_loss_kwh=round(self.loss / 1000, 3),
             curtailed_h=self.curtailed * SLOT_H,
-            availability_pct=round(100 * self.available / self.production, 2) if self.production else None,
+            availability_pct=round(100 * self.available / base, 2)
+            if (base := self.production - self.planned_out) > 0
+            else None,
         )
 
 

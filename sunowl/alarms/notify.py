@@ -21,6 +21,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from sunowl.alarms.channels import Channel, ChannelError
+from sunowl.alarms.maintenance import queue_end_summaries
 from sunowl.core.models import NotifyPolicy, NotifyRule
 from sunowl.db.schema import DeviceRow, EventRow, NotificationRow, SiteRow
 
@@ -104,6 +105,8 @@ class Notifier:
 
     async def tick(self) -> dict[str, int]:
         await self.queue_summary()
+        async with self.sessions() as s, s.begin():  # ended maintenance windows -> one summary each (ek/03)
+            await queue_end_summaries(s, self.org_id, self.now())
         return await self.process()
 
     async def queue_summary(self) -> bool:

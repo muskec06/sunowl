@@ -17,6 +17,7 @@ from sqlalchemy import func, or_, select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from sunowl.alarms.maintenance import windows
 from sunowl.analytics.energy import SLOT, DeviceInfo, Interval, counter_energy, site_day_stats
 from sunowl.analytics.site import site_day, store_site_day
 from sunowl.curtail.dryrun import measured_profile
@@ -38,17 +39,22 @@ async def rollup_day(s: AsyncSession, org_id: str, day: date, now: datetime | No
         tz = ZoneInfo(site.tz)
         a = datetime.combine(day, time(0), tz).astimezone(UTC)
         b = datetime.combine(day + timedelta(days=1), time(0), tz).astimezone(UTC)
-        devs = [
-            DeviceInfo(i, kw * 1000)
-            for i, kw in (
-                await s.execute(
-                    select(DeviceRow.id, DeviceRow.nominal_kw)
-                    .join(GatewayRow, GatewayRow.id == DeviceRow.gateway_id)
-                    .where(GatewayRow.site_id == site.id, DeviceRow.enabled.is_(True), DeviceRow.kind == "inverter")
-                    .order_by(DeviceRow.id)
-                )
-            ).all()
-        ]
+        dev_rows = (
+            await s.execute(
+                select(DeviceRow.id, DeviceRow.nominal_kw, DeviceRow.gateway_id)
+                .join(GatewayRow, GatewayRow.id == DeviceRow.gateway_id)
+                .where(GatewayRow.site_id == site.id, DeviceRow.enabled.is_(True), DeviceRow.kind == "inverter")
+                .order_by(DeviceRow.id)
+            )
+        ).all()
+        devs = [DeviceInfo(i, kw * 1000) for i, kw, _ in dev_rows]
+        maint: dict[int, list[tuple[datetime, datetime]]] = {}
+        for w in await windows(s, org_id, a, b, maintenance_only=True):
+            if w.site_id != site.id:
+                continue
+            for i, _, gw_id in dev_rows:
+                if w.covers(site.id, gw_id, i, None):
+                    maint.setdefault(i, []).append((w.start, w.end))
         if not devs:
             await store_site_day(s, org_id, site, day, await site_day(s, site, day, 0.0), now)
             continue
@@ -92,7 +98,7 @@ async def rollup_day(s: AsyncSession, org_id: str, day: date, now: datetime | No
             )
         ):
             intervals.setdefault(r.device_id, []).append(Interval(r.start, r.end, r.pct))
-        stats = site_day_stats(devs, power, intervals, profiles.get(site.code, {}), day, tz)
+        stats = site_day_stats(devs, power, intervals, profiles.get(site.code, {}), day, tz, maint)
         inverter_wh = 0.0
         for d in devs:
             mid = {t + SLOT / 2: p for t, p in power[d.id].items()}
@@ -106,6 +112,7 @@ async def rollup_day(s: AsyncSession, org_id: str, day: date, now: datetime | No
                 "curtailed_slots": st.curtailed_slots,
                 "production_slots": st.production_slots,
                 "available_slots": st.available_slots,
+                "planned_out_slots": st.planned_out_slots,
                 "counter_breaks": ce.breaks,
                 "perf_yield": st.perf_yield,
                 "perf_ref": st.perf_ref,

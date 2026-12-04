@@ -1,8 +1,9 @@
 import { Link } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import { siteInMaintenance, useMaintenance } from "../alarms/maintenance";
 import { ApiError } from "../api/client";
-import { formatSi } from "../components/format";
+import { formatSi, formatTime } from "../components/format";
 import { KpiCard } from "../components/KpiCard";
 import { StatusBadge } from "../components/StatusBadge";
 import { startOfDay } from "../components/time";
@@ -31,6 +32,7 @@ export function SitePage({ siteId, socket }: { siteId: number; socket?: (url: st
   const lang = i18n.language;
   const sites = useSites();
   const summary = useSiteSummary(siteId);
+  const maint = siteInMaintenance(useMaintenance("current", siteId).data, siteId);
   const devices = useSiteDevices(siteId);
   const gateways = useGateways(siteId);
   const power = useTodayPower(siteId);
@@ -57,6 +59,11 @@ export function SitePage({ siteId, socket }: { siteId: number; socket?: (url: st
             {site?.code ?? "…"} <span className="font-normal text-muted">{site?.name}</span>
           </h1>
           <StatusBadge status={siteHealth(merged)} />
+          {maint ? (
+            <span role="status" className="rounded-full border border-warn/40 bg-warn/10 px-2 py-0.5 text-xs font-medium text-warn">
+              🛠 {t("maint.siteBadge", { reason: maint.reason, until: formatTime(maint.ended_at ?? maint.ends_at, lang) })}
+            </span>
+          ) : null}
         </div>
       </header>
 

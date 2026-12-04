@@ -37,6 +37,7 @@ from sunowl.db.schema import (
     EventRow,
     GatewayHealthRow,
     GatewayRow,
+    MaintenanceRow,
     MeasurementRow,
     PriceRow,
     SiteDailyRow,
@@ -70,6 +71,7 @@ class World:
     b_alarm: int
     b_rule: int
     a_site: int
+    b_maint: int = 0
 
 
 async def seed(url: str) -> World:
@@ -169,9 +171,20 @@ async def seed(url: str) -> World:
             )
         )
         s.add(SiteDailyRow(site_id=b_site, day=DAY, org_id="b", inverter_wh=4242.0, computed_at=T0))
+        maint = MaintenanceRow(
+            org_id="b",
+            site_id=b_site,
+            starts_at=T0,
+            ends_at=datetime.now(UTC) + timedelta(days=1),
+            reason=f"{MARK} bakım",
+            created_by=f"{MARK}@b.io",
+            created_at=T0,
+        )
+        s.add(maint)
+        await s.flush()
         ids = (cmd.id, alarm.id, rule.id)
     await eng.dispose()
-    return World(url, a_admin, a_viewer, b_user, b_site, b_dev, *ids, a_site=a_site)
+    return World(url, a_admin, a_viewer, b_user, b_site, b_dev, *ids, a_site=a_site, b_maint=maint.id)
 
 
 @pytest.fixture
@@ -202,7 +215,8 @@ EXEMPT = {
 }
 # Operations that legitimately act on org A's own data when given org B's ids in the body (B is unaffected).
 OWN_ORG_WRITES = {"POST /users", "PUT /prices/manual", "POST /curtail/rules", "PUT /org/security"}
-STRICT_404 = {"user_id", "site_id", "device_id", "cmd_id", "alarm_id", "rule_id"}  # B's id in the path -> 404
+# B's id in the path -> 404
+STRICT_404 = {"user_id", "site_id", "device_id", "cmd_id", "alarm_id", "rule_id", "window_id"}
 
 
 def path_values(w: World) -> dict[str, Any]:
@@ -213,6 +227,7 @@ def path_values(w: World) -> dict[str, Any]:
         "cmd_id": w.b_cmd,
         "alarm_id": w.b_alarm,
         "rule_id": w.b_rule,
+        "window_id": w.b_maint,
         "name": "abb_trio_gt05",
     }
 
@@ -247,6 +262,10 @@ def bodies(w: World) -> dict[str, list[Any]]:
         "PUT /curtail/rules/{rule_id}": [rule],
         "PUT /sites/{site_id}/auto-curtail": [{"enabled": True}],
         "PUT /org/security": [{"require_2fa": False}],
+        "POST /maintenance": [
+            {"site_id": w.b_site, "hours": 1, "reason": "x"},
+            {"site_id": w.a_site, "device_id": w.b_dev, "hours": 1, "reason": "x"},
+        ],
     }
 
 
@@ -309,6 +328,8 @@ async def test_every_operation_isolated(world: tuple[httpx.AsyncClient, World]) 
         rule = await s.get(CurtailRuleRow, w.b_rule)
         assert rule is not None and rule.name == f"{MARK} rule"
         assert not (await s.get(SiteRow, w.b_site)).auto_curtail  # type: ignore[union-attr]
+        assert (await s.get(MaintenanceRow, w.b_maint)).ended_at is None  # type: ignore[union-attr]
+        assert (await s.scalar(select(MaintenanceRow.id).where(MaintenanceRow.org_id == "a"))) is None
         bu = await s.get(UserRow, w.b_user)
         assert bu is not None and bu.active and bu.role == "admin"
         assert [p.price for p in await s.scalars(select(PriceRow).where(PriceRow.org_id == "b"))] == [4242.0]

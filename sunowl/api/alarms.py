@@ -44,6 +44,7 @@ class AlarmOut(BaseModel):
     ack_by: str | None
     repeats: int
     notes: list[Note]
+    maintenance: bool = False  # opened inside a maintenance window / mute: not notified (ek/03)
 
 
 class AlarmPage(BaseModel):
@@ -80,6 +81,7 @@ def _out(e: EventRow, site: str | None, device: str | None) -> AlarmOut:
         ack_by=e.ack_by,
         repeats=int(data.get("repeats", 0)),
         notes=[Note.model_validate(n) for n in data.get("notes", [])],
+        maintenance=bool(data.get("maintenance")),
     )
 
 

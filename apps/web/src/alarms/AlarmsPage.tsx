@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useMe } from "../auth/useAuth";
 import { formatTime } from "../components/format";
 import { useSites } from "../fleet/hooks";
+import { MaintenancePanel } from "./MaintenancePanel";
 import { type Alarm, type AlarmFilter, type AlarmState, SEVERITIES, STATES, type Severity, useAlarmAction, useAlarms } from "./api";
 
 const field = "rounded-lg border border-border bg-surface-2 px-2 py-1.5";
@@ -27,6 +28,26 @@ export function SeverityBadge({ severity }: { severity: Severity }) {
 
 export function AlarmsPage({ initialSite }: { initialSite?: number }) {
   const { t } = useTranslation();
+  const [tab, setTab] = useState<"alarms" | "maintenance">("alarms");
+  const tabCls = (on: boolean) => `rounded-lg px-3 py-1.5 text-sm ${on ? "bg-accent font-medium text-bg" : "border border-border"}`;
+  return (
+    <div className="space-y-4">
+      <h1 className="text-xl font-semibold">{t("alarms.title")}</h1>
+      <div role="tablist" className="flex gap-2">
+        <button type="button" role="tab" aria-selected={tab === "alarms"} className={tabCls(tab === "alarms")} onClick={() => setTab("alarms")}>
+          {t("alarms.tab")}
+        </button>
+        <button type="button" role="tab" aria-selected={tab === "maintenance"} className={tabCls(tab === "maintenance")} onClick={() => setTab("maintenance")}>
+          {t("maint.tab")}
+        </button>
+      </div>
+      {tab === "alarms" ? <AlarmList initialSite={initialSite} /> : <MaintenancePanel initialSite={initialSite} />}
+    </div>
+  );
+}
+
+function AlarmList({ initialSite }: { initialSite?: number }) {
+  const { t } = useTranslation();
   const sites = useSites();
   const [f, setF] = useState<AlarmFilter>({ site: initialSite, severity: [...SEVERITIES], state: "active" });
   const list = useAlarms(f);
@@ -36,7 +57,6 @@ export function AlarmsPage({ initialSite }: { initialSite?: number }) {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-semibold">{t("alarms.title")}</h1>
       <div className="flex flex-wrap items-end gap-3 text-sm">
         <label className="flex flex-col gap-1">
           <span className="text-muted">{t("history.site")}</span>
@@ -112,6 +132,11 @@ function AlarmRow({ alarm: a }: { alarm: Alarm }) {
         <SeverityBadge severity={a.severity} />
         <span className={state === "open" ? "font-semibold" : ""}>{a.message}</span>
         {a.repeats > 0 ? <span className="text-xs text-muted">{t("alarms.repeats", { n: a.repeats })}</span> : null}
+        {a.maintenance ? (
+          <span className="rounded-full border border-warn/40 bg-warn/10 px-2 py-0.5 text-xs text-warn" title={t("maint.silencedHint")}>
+            🛠 {t("maint.inMaintenance")}
+          </span>
+        ) : null}
       </div>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
         <span>{formatTime(a.ts, lang)}</span>
