@@ -4,8 +4,8 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-10/01a-salt-okuma-hazirlik
-**Rapor sayacı:** 1/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Sıradaki adım:** faz-10/01b-salt-okuma-ges01
+**Rapor sayacı:** 2/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** [2026-12-02-faz-9-faz-sonu](reports/2026-12-02-faz-9-faz-sonu.md)
 **Tamamlanan fazlar:** Faz 0 (6b028fe), Faz 1 (8a5e60f), Faz 2 (6cc03c2), Faz 3 (c7a1ae9), Faz 4 (c6d9ae9), Faz 5 (03e7e73), Faz 6 (f1cab3d), Faz 7 (250a39e), Faz 8 (e829502), Faz 9 (f7c1159)
 
@@ -54,6 +54,13 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı · ertelendi
 
 ## Son devir notları (en fazla 3; eskiler docs/history/<faz>.md'ye)
 
+### faz-10/01a-salt-okuma-hazirlik — tamam (558dbec)
+- Ne var: collector/probe.py (`read_only`, `check_values`, `check_counters`, `probe_site`, `ProbeReport.to_markdown`), cli `probe`, `collect --read-only`
+- Sonraki adımın kullanacağı: docs/pilot/ges01-runbook.md, examples/fleet.pilot-ges01.example.yaml → data/fleet.yaml
+- Çalıştır: uv run sunowl probe --site GES01 --out data/pilot/ges01-probe.md
+- Karar: D-094 (iki katmanlı salt okuma; faz-10/01 → 01a/01b)
+- Açık/sorun: 01b kullanıcı onayı + sunucu erişimi + gateway IP/inverter listesi ister; bu konteyner saha ağına erişemez
+
 ### ek/04a2-reaktif-arayuz — tamam (cbadd93)
 - Ne var: web site/ReactiveCard.tsx (oran + sınır çubuğu, durum rozeti), PowerChart sayaç Q serisi (2. eksen), format var/varh; API summary `reactive_var`/`cos_phi`, power `reactive`; reports `SiteReport.reactive_pct`, render `reactive_rows`
 - Sonraki adımın kullanacağı: `GET /sites/{id}/power` → `reactive: [ts, var][]`; i18n `reactive.*`
@@ -67,10 +74,3 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı · ertelendi
 - Çalıştır: uv run pytest -q tests/test_reactive.py
 - Karar: D-092 (yalnız ihracatsız dilimler; %80 uyarı, aşım kritik; < 50 kWh çekişte alarm yok)
 - Açık/sorun: sınırlar (%20/%15) müşteri tarifesiyle teyit edilmeli; ABB inverter Q'su 04a2'de
-
-### ek/03-bakim-modu — tamam (fb11b48)
-- Ne var: alarms/maintenance.py (`Window`, `windows`, `matching`, `create_window`, `end_window`, `queue_end_summaries`), alarms/store.py (bakımda bildirim yok, `silenced`), notify.py (bitiş özeti tick'te), analytics (`planned_out_slots`, göç 0020), api/maintenance.py (GET/POST /maintenance, POST /maintenance/{id}/end), AlarmOut.maintenance; web: Alarm merkezi Bakım sekmesi (MaintenancePanel), alarm satırı ve saha sayfası rozeti; tests/test_maintenance.py
-- Sonraki adımın kullanacağı: devreye almada `POST /maintenance {site_id, hours, reason}`; analitikte availability planlı duruşu dışlar
-- Çalıştır: uv run pytest -q tests/test_maintenance.py
-- Karar: D-091
-- Açık/sorun: Bakım özeti ve Telegram metinleri yalnız Türkçe; gateway kapsamı UI'da gateway listesinden (health uç noktası)

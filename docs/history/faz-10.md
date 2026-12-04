@@ -34,3 +34,10 @@
 - Çalıştır: uv run pytest -q tests/test_write_lock.py
 - Karar: D-090
 - Açık/sorun: test_sunspec_sim::test_poll_decodes_scaled_values yük altında ara sıra düşüyor (eskiden var, tek başına 5/5 geçiyor); kilitlenen hatta kalıcı sınır kalır (dinamik %100'e döner); yeni gateway eklenirken kilit açıksa ayrıca audit yok (yalnız değişiklik)
+
+### ek/03-bakim-modu — tamam (fb11b48)
+- Ne var: alarms/maintenance.py (`Window`, `windows`, `matching`, `create_window`, `end_window`, `queue_end_summaries`), alarms/store.py (bakımda bildirim yok, `silenced`), notify.py (bitiş özeti tick'te), analytics (`planned_out_slots`, göç 0020), api/maintenance.py (GET/POST /maintenance, POST /maintenance/{id}/end), AlarmOut.maintenance; web: Alarm merkezi Bakım sekmesi (MaintenancePanel), alarm satırı ve saha sayfası rozeti; tests/test_maintenance.py
+- Sonraki adımın kullanacağı: devreye almada `POST /maintenance {site_id, hours, reason}`; analitikte availability planlı duruşu dışlar
+- Çalıştır: uv run pytest -q tests/test_maintenance.py
+- Karar: D-091
+- Açık/sorun: Bakım özeti ve Telegram metinleri yalnız Türkçe; gateway kapsamı UI'da gateway listesinden (health uç noktası)
