@@ -8,6 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from sunowl.core.models import Fleet
+from sunowl.db.audit import audit
 from sunowl.db.license import license_status, usage_mwp
 from sunowl.db.orgs import OrgLimitError, check_limits
 from sunowl.db.schema import DeviceRow, GatewayRow, OrgRow, SiteRow
@@ -32,7 +33,7 @@ def _apply(row: object, values: dict[str, object]) -> bool:
     return changed
 
 
-async def sync_fleet(session: AsyncSession, fleet: Fleet) -> SyncReport:
+async def sync_fleet(session: AsyncSession, fleet: Fleet, actor: str = "config") -> SyncReport:
     rep = SyncReport()
     org_id = fleet.org.id
     mwp_before = await usage_mwp(session)
@@ -83,8 +84,11 @@ async def sync_fleet(session: AsyncSession, fleet: Fleet) -> SyncReport:
                 "timeout_s": g.timeout_s,
                 "inter_request_delay_ms": g.inter_request_delay_ms,
                 "active": True,
+                "writes": g.writes is True,
             }
             grow = gws.get(g.code)
+            if grow is not None and grow.writes != (g.writes is True):
+                audit(session, org_id, actor, "gateway.writes", g.code, writes=g.writes is True)
             if grow is None:
                 grow = GatewayRow(org_id=org_id, code=g.code, **gvals)
                 session.add(grow)

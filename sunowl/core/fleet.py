@@ -102,6 +102,7 @@ def sim_fleet(
                 installed_kw=round(nominal_kw * inverters, 1),
                 lat=round(38.4 + 0.05 * (n - 1), 4),  # same spot the simulator puts the site
                 lon=round(27.1 + 0.1 * (n - 1), 4),
+                writes=True,  # simulator only: control is allowed
                 gateways=(gw,),
             )
         )

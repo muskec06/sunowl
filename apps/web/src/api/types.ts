@@ -33,6 +33,7 @@ export interface Site {
   tz: string;
   installed_kw: number;
   curtail_mode: string;
+  locked_gateways?: string[]; // write-locked lines (D-090): commands are refused
 }
 
 export interface SiteSummary {

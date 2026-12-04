@@ -43,6 +43,7 @@ export function ControlPage() {
   });
   const [tracked, setTracked] = useState<number | null>(null);
   const names = new Map((devices.data ?? []).map((d) => [d.id, d.name]));
+  const locked = sites.data?.find((s) => s.id === site)?.locked_gateways ?? [];
 
   return (
     <div className="space-y-4">
@@ -57,6 +58,11 @@ export function ControlPage() {
           ))}
         </select>
       </label>
+      {locked.length > 0 && (
+        <p role="status" className="card border-warn/40 bg-warn/10 p-3 text-sm text-warn">
+          {t("control.locked", { gws: locked.join(", ") })}
+        </p>
+      )}
       <div className="grid gap-4 lg:grid-cols-2">
         {role === "viewer" ? (
           <p className="card p-4 text-sm text-muted">{t("control.viewerOnly")}</p>

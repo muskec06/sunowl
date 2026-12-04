@@ -42,6 +42,10 @@ class GatewayUnavailable(Exception):
     """Gateway not reachable (connection refused/lost); request was not sent."""
 
 
+class WritesLocked(Exception):
+    """The gateway is write-locked in fleet.yaml (D-090); nothing was sent."""
+
+
 class DeviceOffline(Exception):
     """Device is offline and not due for a probe; request was not sent."""
 
@@ -147,7 +151,11 @@ class GatewayWorker:
         return await self._submit(_Request(priority, next(self._seq), slave, fc, address, count, None, self._future()))
 
     async def write(self, slave: int, address: int, values: list[int]) -> None:
-        """Write holding registers (always COMMAND priority). Callers must go through the command table (D-012)."""
+        """Write holding registers (always COMMAND priority). Callers must go through the command table (D-012).
+
+        Refused before queueing when the gateway is write-locked (D-090): the hard stop for real plants."""
+        if self.gateway.writes is not True:
+            raise WritesLocked(f"{self.gateway.code}: yazma kilitli")
         req = _Request(Priority.COMMAND, next(self._seq), slave, 6, address, len(values), values, self._future())
         await self._submit(req)
 

@@ -194,6 +194,7 @@
     "error": "Veri alınamadı: {{message}}"
   },
   "control": {
+    "locked": "🔒 Yazma kilitli: {{gws}}. Bu hatlara komut gönderilemez; kilit fleet.yaml içindeki \"writes\" ayarıyla açılır.",
     "title": "Kontrol",
     "viewerOnly": "Komut göndermek için operatör yetkisi gerekli; bu ekranı yalnız izleyebilirsiniz.",
     "new": "Yeni komut",

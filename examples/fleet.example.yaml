@@ -11,6 +11,8 @@ sites:
 - code: GES01
   name: GES 01 (sim)
   installed_kw: 966.0
+  # simulator: control allowed. Real sites default to writes: false (D-090); a gateway may override it
+  writes: true
   lat: 38.4
   lon: 27.1
   gateways:
@@ -56,6 +58,7 @@ sites:
 - code: GES02
   name: GES 02 (sim)
   installed_kw: 966.0
+  writes: true
   lat: 38.45
   lon: 27.2
   gateways:
@@ -101,6 +104,7 @@ sites:
 - code: GES03
   name: GES 03 (sim)
   installed_kw: 966.0
+  writes: true
   lat: 38.5
   lon: 27.3
   gateways:
@@ -146,6 +150,7 @@ sites:
 - code: GES04
   name: GES 04 (sim)
   installed_kw: 966.0
+  writes: true
   lat: 38.55
   lon: 27.4
   gateways:
@@ -191,6 +196,7 @@ sites:
 - code: GES05
   name: GES 05 (sim)
   installed_kw: 966.0
+  writes: true
   lat: 38.6
   lon: 27.5
   gateways:
@@ -236,6 +242,7 @@ sites:
 - code: GES06
   name: GES 06 (sim)
   installed_kw: 966.0
+  writes: true
   lat: 38.65
   lon: 27.6
   gateways:
@@ -281,6 +288,7 @@ sites:
 - code: GES07
   name: GES 07 (sim)
   installed_kw: 966.0
+  writes: true
   lat: 38.7
   lon: 27.7
   gateways:
@@ -326,6 +334,7 @@ sites:
 - code: GES08
   name: GES 08 (sim)
   installed_kw: 966.0
+  writes: true
   lat: 38.75
   lon: 27.8
   gateways:
@@ -371,6 +380,7 @@ sites:
 - code: GES09
   name: GES 09 (sim)
   installed_kw: 966.0
+  writes: true
   lat: 38.8
   lon: 27.9
   gateways:
@@ -416,6 +426,7 @@ sites:
 - code: GES10
   name: GES 10 (sim)
   installed_kw: 966.0
+  writes: true
   lat: 38.85
   lon: 28.0
   gateways:

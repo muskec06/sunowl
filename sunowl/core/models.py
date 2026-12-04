@@ -68,6 +68,8 @@ class Gateway(_Model):
     timeout_s: float = Field(default=1.0, gt=0, le=30)
     inter_request_delay_ms: int = Field(default=20, ge=0, le=5000)
     polling: Polling | None = None  # overrides Fleet.polling
+    # write lock (D-090): None = inherit the site's value; False = the driver refuses every write to this line
+    writes: bool | None = None
     devices: tuple[Device, ...] = ()
 
     @model_validator(mode="after")
@@ -89,6 +91,7 @@ class Site(_Model):
     installed_kw: float = Field(gt=0)
     dc_kwp: float | None = Field(default=None, gt=0, description="PV peak power at STC (PR); default installed_kw")
     curtail_mode: CurtailMode = CurtailMode.DYNAMIC
+    writes: bool = False  # write lock default (D-090): a real site is read-only until enabled explicitly
     lat: float | None = Field(default=None, ge=-90, le=90)  # for sun position (night suppression)
     lon: float | None = Field(default=None, ge=-180, le=180)
     gateways: tuple[Gateway, ...] = ()
@@ -108,6 +111,11 @@ class Site(_Model):
         dup = {c for c in codes if codes.count(c) > 1}
         if dup:
             raise ValueError(f"site {self.code}: tekrar eden gateway kodu {sorted(dup)}")
+        if any(g.writes is None for g in self.gateways):  # resolve inheritance once: gateway.writes is always a bool
+            gws = tuple(
+                g if g.writes is not None else g.model_copy(update={"writes": self.writes}) for g in self.gateways
+            )
+            object.__setattr__(self, "gateways", gws)  # frozen model, still inside validation
         return self
 
     def devices(self) -> list[tuple[Gateway, Device]]:

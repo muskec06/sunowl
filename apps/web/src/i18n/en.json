@@ -194,6 +194,7 @@
     "error": "Could not load data: {{message}}"
   },
   "control": {
+    "locked": "🔒 Write-locked: {{gws}}. Commands to these lines are refused; unlock with the \"writes\" setting in fleet.yaml.",
     "title": "Control",
     "viewerOnly": "Sending commands requires the operator role; you can only watch this screen.",
     "new": "New command",

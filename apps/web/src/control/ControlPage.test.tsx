@@ -42,6 +42,7 @@ function cmd(over: Record<string, unknown>) {
 }
 
 let role = "operator";
+let locked: string[] = [];
 let calls: { method: string; url: string; body: unknown }[] = [];
 let tracked: Record<string, unknown>[] = [];
 let pending: Record<string, unknown>[] = [];
@@ -49,7 +50,7 @@ let pending: Record<string, unknown>[] = [];
 function respond(method: string, url: string): [number, unknown] {
   if (url === "/api/auth/me") return [200, { id: 1, org_id: "demo", email: `${role}@demo.io`, name: "", role }];
   if (url === "/api/sites")
-    return [200, [{ id: 1, code: "GES01", name: "Saha 1", tz: "Europe/Istanbul", installed_kw: 82.8, curtail_mode: "dynamic" }]];
+    return [200, [{ id: 1, code: "GES01", name: "Saha 1", tz: "Europe/Istanbul", installed_kw: 82.8, curtail_mode: "dynamic", locked_gateways: locked }]];
   if (url === "/api/sites/1/devices") return [200, DEVICES];
   if (url.startsWith("/api/curtailments"))
     return [200, [{ device_id: 11, device: "GES01-INV11", site_id: 1, command_id: 3, mode: "dynamic", pct: 40,
@@ -78,6 +79,7 @@ describe("ControlPage", () => {
     await i18n.changeLanguage("tr");
     calls = [];
     pending = [];
+    locked = [];
     tracked = [];
     vi.stubGlobal(
       "fetch",
@@ -173,5 +175,10 @@ describe("ControlPage", () => {
     expect(box).toHaveTextContent("Güç limiti %30 → Tüm saha · op@demo.io");
     fireEvent.click(within(box).getByRole("button", { name: "Onayla" }));
     await vi.waitFor(() => expect(calls.some((c) => c.method === "POST" && c.url === "/api/commands/5/approve")).toBe(true));
+  });
+  it("shows the write-lock notice for locked gateways", async () => {
+    locked = ["GES01-GW1"];
+    renderPage();
+    expect(await screen.findByText(/Yazma kilitli: GES01-GW1/)).toBeInTheDocument();
   });
 });

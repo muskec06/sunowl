@@ -40,6 +40,7 @@ henüz hiçbiri denenmedi. Gerçek cihaz ilk kez Faz 10'da kullanılacak.
 | | Dinamik kısıtlama + keepalive (yazılım durursa %100) | ✅ 🔬 | test_keepalive | D-007, D-050 |
 | | Broadcast yazma (tek marka hatlarda) | ✅ 🔬 | test_executor | D-079 |
 | | Audit log (yalnız ekleme, DB tetikleyicisi) | ✅ | test_audit | D-053 |
+| | Yazma kilidi (saha/gateway `writes`, varsayılan kapalı, sürücü katmanında red) | ✅ | test_write_lock | D-090 |
 | **Alarm** | Alarm motoru (profil kodu, arıza durumu, düşük performans, string) | ✅ | faz-5, faz-7 kapıları | D-055, D-058, D-068 |
 | | Alarm merkezi (onay, filtre) | ✅ | | |
 | | Bildirim outbox (e-posta, Telegram) | 🟡 ⏳ | test_notify | Kod hazır; gerçek SMTP/Telegram hesabı ertelendi |
@@ -99,7 +100,7 @@ henüz hiçbiri denenmedi. Gerçek cihaz ilk kez Faz 10'da kullanılacak.
 | P1 | Satıcı lisans anahtarı (`sunowl license keygen`) ve genel anahtarın commit edilmesi | Satıcı (kullanıcı) |
 | P1 | Gerçek SMTP / Telegram hesapları | Kullanıcı kararı (ertelendi) |
 | P1 | EPİAŞ hesabıyla canlı deneme (`sunowl prices fetch --provider epias --day …`), örnek yanıtı fixture yapmak | Kullanıcı: Şeffaflık hesabı + .env |
-| P0 | Yazma kilidi (ek/02) + bakım modu/alarm susturma (ek/03), bkz. §5 | STATUS'a eklendi, Faz 10/01 öncesi |
+| P0 | Bakım modu/alarm susturma (ek/03), bkz. §5 (yazma kilidi ek/02 tamam) | Faz 10/01 öncesi |
 | P1 | Reaktif izleme + ceza takibi (ek/04a), reaktif/cos φ kontrolü (ek/04b) | STATUS'a eklendi; 04b sahada onaylı doğrulama ister |
 | P2 | `/sites` saha listesi sayfası | — |
 | P2 | Telegram/e-posta bildirimlerinde kural bazında dil (TR/EN) | — |
@@ -116,7 +117,7 @@ için ise aşağıdaki boşluklar var. En önemlileri reaktif güç ve bakım mo
 
 | Öncelik | Eksik | Neden önemli | Tahmini iş | Karar |
 | --- | --- | --- | --- | --- |
-| Pilot öncesi | Gateway/saha **yazma kilidi** (`writes: false`, sürücü katmanında red) | Faz 10/01–02 boyunca gerçek cihaza yanlışlıkla yazmayı kodla imkânsız kılar; `--read-only` bayrağından güçlü | Küçük | — |
+| ✅ ek/02 | Gateway/saha **yazma kilidi** (`writes: false`, sürücü katmanında red) | Faz 10/01–02 boyunca gerçek cihaza yanlışlıkla yazmayı kodla imkânsız kılar; `--read-only` bayrağından güçlü | Küçük | — |
 | Pilot öncesi | **Bakım modu / alarm susturma** (saha, gateway, cihaz; süreli; audit'li) | Devreye alma ve bakımda Telegram/e-posta yağmuru olmaz; PR/kullanılabilirlik hesabı bozulmaz | Küçük–orta | — |
 | Pilot 02 | Gerçek **Telegram/SMTP** hesabı | Alarm gelmeyen izleme sistemi pilotta işe yaramaz | Yapılandırma | Kullanıcı (ertelendi) |
 | Ürün P1 | **Reaktif güç**: cos φ / Q izleme + **reaktif ceza takibi** (sayaçtan endüktif/kapasitif oran, EDAŞ sınırları) | Türkiye'de lisanssız GES'lerin sık yaşadığı maliyet; satışta güçlü argüman | Orta | Sınır değerleri müşteriyle doğrulanmalı |

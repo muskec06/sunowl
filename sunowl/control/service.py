@@ -100,6 +100,25 @@ async def _resolve_target(session: AsyncSession, org_id: str, req: CommandReques
     return (sites.pop() if len(sites) == 1 else None), (t.devices[0] if len(t.devices) == 1 else None)
 
 
+async def _unlocked(session: AsyncSession, org_id: str, req: CommandRequest) -> None:
+    """Refuse a command touching any write-locked gateway (D-090); the driver refuses too, this gives a clear 403."""
+    t = req.target
+    q = (
+        select(GatewayRow.code)
+        .join(DeviceRow, DeviceRow.gateway_id == GatewayRow.id)
+        .where(GatewayRow.org_id == org_id, GatewayRow.active, ~GatewayRow.writes, DeviceRow.kind == "inverter")
+    )
+    if t.site_id is not None:
+        q = q.where(GatewayRow.site_id == t.site_id)
+    elif t.tag is not None:
+        q = q.where(DeviceRow.tags.contains([t.tag]))
+    else:
+        q = q.where(DeviceRow.id.in_(t.devices or ()))
+    locked = sorted(set(await session.scalars(q)))
+    if locked:
+        raise PermissionDenied(f"yazma kilitli gateway: {', '.join(locked)} (fleet.yaml 'writes')")
+
+
 async def _licensed(session: AsyncSession, cmd_type: str, params: dict[str, Any] | None) -> None:
     if not is_release(cmd_type, params):
         try:
@@ -117,6 +136,7 @@ async def create_command(
     t = _now(now)
     policy = await load_policy(session, org_id)
     site_id, device_id = await _resolve_target(session, org_id, req)
+    await _unlocked(session, org_id, req)
     mode: str | None = None
     if req.cmd_type is CommandType.SET_POWER:
         site = await session.get(SiteRow, site_id) if site_id is not None else None

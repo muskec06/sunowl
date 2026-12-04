@@ -19,6 +19,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    false,
     func,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
@@ -80,6 +81,7 @@ class GatewayRow(Base):
     timeout_s: Mapped[float] = mapped_column(Float, default=1.0)
     inter_request_delay_ms: Mapped[int] = mapped_column(Integer, default=20)
     active: Mapped[bool] = mapped_column(Boolean, default=True)
+    writes: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())  # write lock (D-090)
 
 
 class DeviceRow(Base):

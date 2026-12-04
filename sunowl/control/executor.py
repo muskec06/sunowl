@@ -12,7 +12,7 @@ from collections.abc import Awaitable, Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
-from sunowl.collector.worker import Priority
+from sunowl.collector.worker import Priority, WritesLocked
 from sunowl.control.commands import CommandType
 from sunowl.drivers.codec import apply_sf, decode_point, resolve_step_value
 from sunowl.drivers.profile import CapabilityName, Profile, Variant
@@ -239,6 +239,10 @@ class Executor:
                     await self._write_steps(worker, d.slave, profile, plan)
                     await self._sleep(self.cfg.settle_s)
                 ok, res.readback = await self._readback(worker, d, profile, plan)
+            except WritesLocked as e:  # D-090: never retried, never ok
+                res.error = str(e)
+                res.duration_s = self._now() - t0
+                return res
             except Exception as e:  # transport/modbus errors -> retry
                 res.error = f"{type(e).__name__}: {e}"
                 continue

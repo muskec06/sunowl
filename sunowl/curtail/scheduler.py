@@ -70,6 +70,7 @@ class TickResult:
     devices_reset: int = 0
     extended: int = 0
     manual_skipped: int = 0
+    locked_skipped: int = 0  # auto devices behind a write-locked gateway (D-090)
     license_readonly: bool = False
     desired: dict[int, float | None] = field(default_factory=lambda: {})
 
@@ -147,15 +148,19 @@ class Scheduler:
                 )
             ):
                 busy.update(int(i) for i in (cmd.target or {}).get("devices", []))
-            sites = dict(
-                (
-                    await s.execute(
-                        select(DeviceRow.id, GatewayRow.site_id)
-                        .join(GatewayRow, GatewayRow.id == DeviceRow.gateway_id)
-                        .where(DeviceRow.org_id == self.org_id)
-                    )
-                ).all()
-            )
+            sites: dict[int, int] = {}
+            for dev_id, site_id, writes in (
+                await s.execute(
+                    select(DeviceRow.id, GatewayRow.site_id, GatewayRow.writes)
+                    .join(GatewayRow, GatewayRow.id == DeviceRow.gateway_id)
+                    .where(DeviceRow.org_id == self.org_id)
+                )
+            ).all():
+                if writes:
+                    sites[dev_id] = site_id
+                else:  # write-locked gateway (D-090): the plan never touches it
+                    busy.add(dev_id)
+                    out.locked_skipped += dev_id in auto
             to_set: dict[tuple[int, float], list[int]] = {}
             to_reset: dict[int, list[int]] = {}
             owned_ids = {d for d, (_, by) in current.items() if by == ACTOR}

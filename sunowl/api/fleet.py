@@ -43,6 +43,7 @@ class SiteOut(BaseModel):
     tz: str
     installed_kw: float
     curtail_mode: str
+    locked_gateways: list[str] = []  # write-locked (D-090): no commands to these lines
 
 
 class SiteSummary(BaseModel):
@@ -155,10 +156,22 @@ async def _device(session: AsyncSession, device_id: int, org_id: str) -> tuple[D
 async def list_sites(
     user: CurrentUser = Depends(current_user), session: AsyncSession = Depends(get_session)
 ) -> list[SiteOut]:
-    rows = await session.scalars(
-        select(SiteRow).where(SiteRow.org_id == user.org_id, SiteRow.active).order_by(SiteRow.code)
+    rows = list(
+        await session.scalars(
+            select(SiteRow).where(SiteRow.org_id == user.org_id, SiteRow.active).order_by(SiteRow.code)
+        )
     )
-    return [SiteOut.model_validate(r, from_attributes=True) for r in rows]
+    locked: dict[int, list[str]] = {}
+    for site_id, code in await session.execute(
+        select(GatewayRow.site_id, GatewayRow.code)
+        .where(GatewayRow.org_id == user.org_id, GatewayRow.active, ~GatewayRow.writes)
+        .order_by(GatewayRow.code)
+    ):
+        locked.setdefault(site_id, []).append(code)
+    return [
+        SiteOut.model_validate(r, from_attributes=True).model_copy(update={"locked_gateways": locked.get(r.id, [])})
+        for r in rows
+    ]
 
 
 @router.get("/sites/{site_id}/summary")
