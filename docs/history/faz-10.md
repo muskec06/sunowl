@@ -6,3 +6,10 @@
 - Çalıştır: uv run pytest -q tests/test_edge.py -m "slow or not slow"
 - Karar: D-086 (mevcut collector + WireGuard; ingest API ertelendi)
 - Açık/sorun: çok kiracılı barındırmada edge için ingest API + token gerekir; kesintide alarm geri yükleme yok
+
+### 06-faz9-kapisi — tamam (f7c1159)
+- Ne var: db/backup.py `restore_backup` (geçici DB'ye aç, manifestle doğrula, yeniden adlandırarak takas; eski DB `<ad>_before_<zaman>`), CLI `sunowl backup restore --yes`, scripts/restore.sh; install_test.py felaket kurtarma adımı; evals/install_test.json (pass)
+- Sonraki adımın kullanacağı: kurulum paketi + yedek/geri yükleme pilot sunucusunda
+- Çalıştır: uv run python scripts/install_test.py --ca /root/.ccr/ca-bundle.crt
+- Karar: yok (rapor: docs/reports/2026-12-02-faz-9-faz-sonu.md)
+- Açık/sorun: license_keys.txt boş (satıcı anahtarı); Faz 10 gerçek cihaz → kullanıcı onayı gerekli
