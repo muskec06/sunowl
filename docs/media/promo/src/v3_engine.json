@@ -1,0 +1,11 @@
+{"pace": 1.0, "chord": [87.31, 130.81, 174.61, 220.0, 261.63], "scenes": [
+ {"id":"s_hook","lead":0.8,"vo":"Monitoring a solar plant is easy. Controlling one safely is not. Here is how SunOwl is built.","tail":0.8},
+ {"id":"s_arch","vo":"Each plant has a Modbus gateway on its RS-485 line. SunOwl keeps exactly one connection and one request queue per line, so devices are never flooded, while all plants are polled in parallel.","tail":0.8},
+ {"id":"s_profiles","vo":"Device knowledge lives in profiles, not in code. Registers, scaling, word order and control commands are described in one YAML file. A new brand is a new profile.","tail":0.8},
+ {"id":"s_safety","vo":"Every write passes five safety layers. Writes are locked by default. A second person approves. The command goes into an append-only audit log. The new value is read back from the inverter. And dynamic limits need a heartbeat.","tail":0.6},
+ {"id":"s_keepalive","vo":"If SunOwl ever stops, the heartbeat stops too. The inverter's own timer runs out, and the plant returns to full power by itself. No limit is left stuck.","tail":0.8},
+ {"id":"s_probe","vo":"Before going live on a real plant, a read-only probe checks every value for plausibility and word order, measures line latency, and suggests polling periods. It cannot write.","tail":0.8},
+ {"id":"s_sim","vo":"Everything is developed against a physics-based simulator of the whole fleet, with clouds, faults and grid meters. More than three hundred and eighty automated tests run on every change.","tail":0.8},
+ {"id":"s_deploy","vo":"It installs on a single server in under a minute, with TLS, two-factor sign-in, verified nightly backups, and strict isolation between customers.","tail":0.9},
+ {"id":"s_end","lead":0.5,"vo":"SunOwl. Safe by design.","tail":3.2}
+]}

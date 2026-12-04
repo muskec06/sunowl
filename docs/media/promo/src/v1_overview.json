@@ -1,0 +1,13 @@
+{"pace": 1.0, "chord": [98.0, 146.83, 196.0, 246.94, 293.66], "scenes": [
+ {"id":"s_hook","lead":0.9,"vo":"Turkey's solar fleet has grown past twenty gigawatts. Much of it sits in thousands of small and mid-size plants, often run without a real control room.","tail":0.7},
+ {"id":"s_problem","vo":"Every inverter brand has its own cloud portal. Faults are noticed hours late. Grid curtailment orders are applied by hand. And reactive-power penalties only show up on next month's bill.","tail":0.8},
+ {"id":"s_logo","lead":0.6,"vo":"SunOwl is one control room for the whole fleet. Any brand, every site, day and night.","tail":1.3},
+ {"id":"s_fleet","vo":"We built it with our first customer: ten plants, three hundred and fifty inverters, almost ten megawatts. All of it live, on one screen.","tail":0.8},
+ {"id":"s_detect","vo":"SunOwl compares every inverter with its neighbours, spots the one that falls behind, raises an alarm, and escalates it until someone responds.","tail":0.8},
+ {"id":"s_control","vo":"Curtailment and power-factor commands reach a whole plant in seconds. A second person approves. Every write is logged, and read back from the inverter.","tail":0.8},
+ {"id":"s_price","vo":"When market prices fall to zero, SunOwl limits output automatically, using live prices from the Turkish power exchange, and releases the limit when prices recover.","tail":0.8},
+ {"id":"s_reactive","vo":"Reactive energy is checked every day against the regulatory limits, so a penalty is caught weeks before the bill arrives.","tail":0.8},
+ {"id":"s_numbers","vo":"Six inverter brands, and any SunSpec device, are supported through simple profiles. One server runs the whole fleet, and it is multi-tenant from day one.","tail":0.9},
+ {"id":"s_why","vo":"Brand independent. Built for the Turkish market. And safe enough to control a plant, not just watch it.","tail":1.0},
+ {"id":"s_end","lead":0.5,"vo":"SunOwl. Eyes on every watt.","tail":3.2}
+]}

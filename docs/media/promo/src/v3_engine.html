@@ -1,0 +1,130 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="engine.css">
+<script src="../out/v3_engine/timing.js"></script><script src="engine.js"></script>
+<script>window.CAP_FIX=s=>s.replace('RS-485','RS-485');</script>
+<style>
+.hdr{position:absolute;left:120px;top:120px}
+.node{position:absolute;padding:22px 26px;border-radius:16px;background:rgba(14,22,40,.92);border:1px solid var(--rule);box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.node .n{font-family:"JetBrains Mono";font-size:17px;letter-spacing:.14em;text-transform:uppercase;color:var(--cu)}
+.node .t{font-size:30px;font-weight:700;margin-top:6px;white-space:nowrap}.node .s{font-size:21px;color:var(--muted);margin-top:4px;white-space:nowrap}
+.inv{display:inline-block;width:26px;height:34px;margin:3px;border-radius:5px;background:linear-gradient(#2a4a8f,#13254d);border:1px solid #3b5fae}
+#archsvg{position:absolute;inset:0}
+.code{position:absolute;left:120px;top:300px;width:1040px;height:620px;padding:36px 42px;font-family:"JetBrains Mono";font-size:22px;line-height:1.62}
+.code div{white-space:pre}.code .k{color:var(--cu)}.code .v{color:#9fd3ff}.code .c{color:#5f6f92}
+.brands{position:absolute;left:1210px;top:300px;width:600px;display:flex;flex-wrap:wrap;gap:16px}
+.layer5{position:absolute;left:120px;width:1680px;height:118px;display:flex;align-items:center;gap:32px;padding:0 36px}
+.layer5 .num{font-family:"Inter Display";font-size:64px;font-weight:800;color:var(--cu);width:70px}
+.layer5 .t{font-size:38px;font-weight:750}.layer5 .s{font-size:24px;color:var(--muted);margin-top:4px}
+.layer5 .ok{margin-left:auto;font-family:"JetBrains Mono";font-size:20px;color:var(--ok);letter-spacing:.1em}
+#kasvg{position:absolute;left:120px;top:300px;width:1680px;height:600px}
+.term{position:absolute;left:120px;top:290px;width:1680px;height:660px;padding:30px 38px;font-family:"JetBrains Mono";font-size:23px;line-height:1.55;background:#050912}
+.term .bar{position:absolute;left:0;right:0;top:0;height:46px;background:#0e1628;border-radius:18px 18px 0 0;display:flex;align-items:center;gap:10px;padding-left:20px}
+.term .bar i{width:14px;height:14px;border-radius:50%;background:#33415f;display:inline-block}
+.term pre{margin-top:34px;white-space:pre;font-family:inherit}
+.g{color:var(--ok)}.y{color:var(--cu)}.m{color:var(--muted)}
+#dots{position:absolute;left:120px;top:300px;width:1000px;height:600px}
+.dot{position:absolute;width:20px;height:20px;border-radius:5px}
+.stat{position:absolute;padding:30px 36px;width:600px}
+.stat b{font-family:"Inter Display";font-size:84px;font-weight:800;color:var(--cu);letter-spacing:-.03em;line-height:1}
+.stat span{display:block;font-size:26px;color:var(--muted);margin-top:8px}
+.dep{position:absolute;width:540px;height:180px;padding:30px 34px;display:flex;flex-direction:column;justify-content:center;gap:8px}
+.dep .t{font-size:34px;font-weight:750}.dep .s{font-size:23px;color:var(--muted)}
+#logo-end{width:170px;height:170px}#logo-end img{width:100%;height:100%}
+</style></head><body><div id="stage"><div class="bggrid"></div>
+<div class="glow" style="width:900px;height:900px;left:-250px;top:-350px;background:#f07a16"></div><div class="glow" style="width:900px;height:900px;right:-300px;bottom:-400px;background:#1d3a7a"></div>
+
+<section class="scene" id="s_hook"><div class="center"><div class="kicker" id="h0">Under the hood</div>
+ <div class="h1" id="h1">Monitoring is easy.</div><div class="h1 cu" id="h2">Control must be safe.</div></div></section>
+
+<section class="scene" id="s_arch"><div class="hdr" id="a0"><div class="kicker">Architecture</div><div class="h2" style="margin-top:12px">One line, <span class="cu">one queue.</span></div></div>
+ <svg id="archsvg" viewBox="0 0 1920 1080"></svg><div id="archnodes"></div></section>
+
+<section class="scene" id="s_profiles"><div class="hdr" id="p0"><div class="kicker">Multi-brand</div><div class="h2" style="margin-top:12px">Profiles, <span class="cu">not code.</span></div></div>
+ <div class="panel code" id="code"></div><div class="brands" id="brands"></div></section>
+
+<section class="scene" id="s_safety"><div class="hdr" id="s0"><div class="kicker">Every write</div><div class="h2" style="margin-top:12px">Five layers of <span class="cu">safety.</span></div></div><div id="layers"></div></section>
+
+<section class="scene" id="s_keepalive"><div class="hdr" id="k0"><div class="kicker">Fail-safe by design</div><div class="h2" style="margin-top:12px">If SunOwl stops, <span class="cu">the plant recovers.</span></div></div>
+ <svg id="kasvg" viewBox="0 0 1680 600"></svg></section>
+
+<section class="scene" id="s_probe"><div class="hdr" id="r0"><div class="kicker">Before go-live</div><div class="h2" style="margin-top:12px">Read-only <span class="cu">field probe.</span></div></div>
+ <div class="panel term" id="term"><div class="bar"><i></i><i></i><i></i></div><pre id="tpre"></pre></div></section>
+
+<section class="scene" id="s_sim"><div class="hdr" id="m0"><div class="kicker">Built on a digital twin</div><div class="h2" style="margin-top:12px">The whole fleet, <span class="cu">simulated.</span></div></div>
+ <div id="dots"></div>
+ <div class="panel stat" style="left:1200px;top:300px" id="st0"><b id="sn0">0</b><span>virtual devices · 10 plants</span></div>
+ <div class="panel stat" style="left:1200px;top:520px" id="st1"><b>☁ ⚡ ⚠</b><span>clouds · grid meter · injected faults</span></div>
+ <div class="panel stat" style="left:1200px;top:740px" id="st2"><b id="sn2">0</b><span>automated tests on every change</span></div></section>
+
+<section class="scene" id="s_deploy"><div class="hdr" id="d0"><div class="kicker">Ready to deploy</div><div class="h2" style="margin-top:12px">One server. <span class="cu">Under a minute.</span></div></div><div id="deps"></div></section>
+
+<section class="scene" id="s_end"><div class="center"><div id="logo-end"><img src="../assets/logo.svg"></div><div class="h1" id="e1">Sun<span class="cu">Owl</span></div>
+ <div class="h3" id="e2" style="color:var(--muted);font-weight:500">Safe by design.</div><div class="chip" id="e3" style="margin-top:30px"><i></i>Python · PostgreSQL · React · Modbus TCP/RTU</div></div></section>
+
+<div id="brand"><img src="../assets/logo.svg"><span>Sun<b>Owl</b></span></div><div id="cap"></div><div id="prog"></div><div class="vignette"></div></div>
+<script>
+scene('s_hook',lt=>{show($('#h0'),lt,.3);show($('#h1'),lt,.6,.7,{y:40});show($('#h2'),lt,2.4,.7,{y:40})});
+// ---- architecture
+{const N=[
+ ['plants','Plants','Inverters · meter · sensor','RS-485 · 19200 bps',120,330],
+ ['gw','Gateways','Modbus TCP → RTU','one per plant',560,330],
+ ['col','Collector','1 connection + 1 queue per line','plants in parallel',990,330],
+ ['db','PostgreSQL','time series · audit log','',1460,250],
+ ['alarm','Alarms & notify','Telegram · e-mail · escalation','',1460,470],
+ ['api','API + Web app','live over WebSocket','',1460,690],
+ ['sched','Scheduler','EPİAŞ prices · plans','',990,690]];
+ $('#archnodes').innerHTML=N.map(([id,t,s,n,x,y])=>`<div class="node" id="an_${id}" style="left:${x}px;top:${y}px"><div class="n">${n||'&nbsp;'}</div><div class="t">${t}</div><div class="s">${s}</div></div>`).join('')
+ +`<div style="position:absolute;left:130px;top:560px;width:330px" id="invs">${'<i class="inv"></i>'.repeat(30)}</div>`;
+ const P=[['M462 400 L560 400','a'],['M890 400 L990 400','b'],['M1410 380 L1460 320','c'],['M1410 420 L1460 540','d'],['M1410 440 L1460 760','e'],['M1190 690 L1190 520','f']];
+ $('#archsvg').innerHTML=P.map(([d,id])=>`<path id="ap_${id}" d="${d}" stroke="#f7a21b" stroke-width="4" fill="none" stroke-linecap="round"/><circle id="ad_${id}" r="8" fill="#ffd866"/>`).join('');}
+scene('s_arch',lt=>{show($('#a0'),lt,0);const order=['plants','gw','col','db','alarm','api','sched'];const t0=[.8,2.4,4.2,7.2,7.8,8.4,9.6];
+ order.forEach((id,i)=>show($('#an_'+id),lt,t0[i],.6,{y:24}));show($('#invs'),lt,1.2,.6);
+ const pt=[2.2,4.0,7.0,7.6,8.2,9.4];['a','b','c','d','e','f'].forEach((id,i)=>{const p=$('#ap_'+id);const L=p.getTotalLength();p.style.strokeDasharray=L;p.style.strokeDashoffset=L*(1-E.inout(prog(lt,pt[i],.6)));
+  const d=$('#ad_'+id);const on=lt>pt[i]+.6;d.style.opacity=on?1:0;if(on){const q=((lt-pt[i])*.7)%1;const P2=p.getPointAtLength(L*q);d.setAttribute('cx',P2.x);d.setAttribute('cy',P2.y)}});
+ const pulse=lt>5?.5+.5*Math.sin(lt*4):0;$('#an_col').style.boxShadow=`0 24px 60px rgba(0,0,0,.45),0 0 ${40*pulse}px rgba(247,162,27,${.6*pulse})`;});
+// ---- profiles
+const YAML=[['c','# drivers/profiles/abb_trio_gt05.yaml (excerpt)'],['k','meta: <v>{vendor: ABB/FIMER, models: [TRIO-20.0, TRIO-27.6]}</v>'],['k','transport: <v>{default_fc: 4, default_word_order: CDAB}</v>'],['k','blocks:'],['','  - <v>{name: ac, start: 132, count: 20, group: fast}</v>'],['k','points:'],['','  - <v>{name: energy_total_wh, address: 134, type: f32, scale: 1000}</v>'],['','  - <v>{name: ac_power_w, address: 148, type: f32, unit: W}</v>'],['k','capabilities:'],['','  set_active_power:  <span class="c"># dynamic + keepalive</span>'],['','    steps: <v>[{address: 502, value: 0}, {address: 508, value: $percent}]</v>'],['','    readback: <v>[{address: 508, expect: $percent}]</v>']];
+$('#code').innerHTML=YAML.map(([c,s])=>`<div class="${c}">${s.replace(/<v>/g,'<span class="v">').replace(/<\/v>/g,'</span>')}</div>`).join('');
+$('#brands').innerHTML=['ABB / FIMER TRIO','Huawei SUN2000','Sungrow SG-CX','Solis 3P','Growatt MAX','GoodWe DT','Any SunSpec inverter','Janitza · Entes meters','Irradiance sensors'].map(b=>`<div class="chip"><i></i>${b}</div>`).join('');
+scene('s_profiles',lt=>{show($('#p0'),lt,0);$$('#code div').forEach((d,i)=>show(d,lt,.8+i*.28,.4,{x:-20,y:0}));show($('#code'),lt,.4,.5);$$('#brands .chip').forEach((c,i)=>show(c,lt,6+i*.35,.4,{x:30,y:0}))});
+// ---- safety layers
+const L5=[['Write lock','Off by default for every plant and gateway; refused in the driver layer'],['Second-person approval','The requester can never approve their own command'],['Append-only audit log','Who, what, when, why: enforced by a database trigger'],['Read-back verification','Every register is read again and compared'],['Keepalive fallback','Dynamic limits expire unless SunOwl keeps them alive']];
+$('#layers').innerHTML=L5.map(([t,s],i)=>`<div class="panel layer5" style="top:${290+i*136}px"><div class="num">${i+1}</div><div><div class="t">${t}</div><div class="s">${s}</div></div><div class="ok">✓ TESTED</div></div>`).join('');
+scene('s_safety',lt=>{show($('#s0'),lt,0);[3.0,4.9,6.8,9.2,11.6].forEach((t0,i)=>show($$('#layers .layer5')[i],lt,t0,.6,{x:-60,y:0}))});
+// ---- keepalive chart
+{let h='';for(let i=0;i<=4;i++){const y=60+i*110;h+=`<line x1="80" x2="1660" y1="${y}" y2="${y}" stroke="#1e2a44"/><text x="60" y="${y+8}" fill="#93a0bb" font-size="22" text-anchor="end" font-family="Inter">${100-i*25}%</text>`}
+ h+=`<path id="kp" fill="none" stroke="#f7a21b" stroke-width="6" stroke-linejoin="round"/><g id="hb"></g><line id="kx" x1="0" x2="0" y1="40" y2="520" stroke="#ff6b5b" stroke-width="3" stroke-dasharray="10 8"/><text id="kxt" y="34" fill="#ff6b5b" font-size="26" font-weight="700" font-family="Inter">SunOwl stops</text><text id="kt" y="34" fill="#2bd18f" font-size="26" font-weight="700" font-family="Inter">timer expires → 100%</text>`;
+ h+=`<text x="90" y="590" fill="#93a0bb" font-size="22" font-family="Inter">limit 30% held by heartbeats</text>`;$('#kasvg').innerHTML=h;}
+const KX=a=>80+a*1580, KY=p=>60+(100-p)*4.4;
+scene('s_keepalive',lt=>{show($('#k0'),lt,0);const a=Math.min(1,prog(lt,.6,7.5));const stop=.55, rec=.78;
+ let d='';const N=200;for(let i=0;i<=N*a;i++){const x=i/N;let p=x<.08?100-70*E.inout(x/.08):(x<rec?30:30+70*E.out(Math.min(1,(x-rec)/.05)));d+=(i?'L':'M')+KX(x).toFixed(1)+' '+KY(p).toFixed(1)}
+ $('#kp').setAttribute('d',d);let hb='';for(let x=.1;x<Math.min(a,stop);x+=.05)hb+=`<circle cx="${KX(x)}" cy="${KY(30)+40}" r="7" fill="#2bd18f"/>`;$('#hb').innerHTML=hb;
+ const so=a>stop?1:0;$('#kx').setAttribute('x1',KX(stop));$('#kx').setAttribute('x2',KX(stop));$('#kx').style.opacity=so;$('#kxt').setAttribute('x',KX(stop)-90);$('#kxt').style.opacity=so;
+ $('#kt').setAttribute('x',KX(rec)-40);$('#kt').style.opacity=a>rec+.03?1:0});
+// ---- probe terminal
+const TERM=`<span class="m">$</span> sunowl probe --site GES01 --rounds 2
+<span class="m">writes: locked (writes=false) · this probe wrote no register</span>
+
+| Gateway   | Devices | Requests | Errors | Latency p50 / p95 | Suggested fast / slow |
+| GES01-GW1 | 37/37   | 458      | 0      | 31 / 34 ms        | 5 s / 7 s             |
+
+<span class="g">PASS</span> 35 inverters    values plausible · word order CDAB · counters monotonic
+<span class="g">PASS</span> GES01-METER     grid meter answering
+<span class="g">PASS</span> GES01-IRR       irradiance sensor answering
+
+Result: <span class="g">PASSED</span> (0 errors, 0 warnings) · report saved to data/pilot/`;
+scene('s_probe',lt=>{show($('#r0'),lt,0);show($('#term'),lt,.4,.6);const vis=TERM.replace(/<[^>]+>/g,'');const n=Math.floor(Math.max(0,lt-1)*95);
+ let out='',c=0,i=0;while(i<TERM.length&&c<n){if(TERM[i]==='<'){const j=TERM.indexOf('>',i);out+=TERM.slice(i,j+1);i=j+1;continue}out+=TERM[i];i++;c++}
+ const opens=(out.match(/<span/g)||[]).length-(out.match(/<\/span>/g)||[]).length;$('#tpre').innerHTML=out+'</span>'.repeat(Math.max(0,opens))+(c<vis.length&&Math.floor(lt*2)%2?'▌':'')});
+// ---- sim dots
+{let h='';for(let s=0;s<10;s++)for(let i=0;i<37;i++){const x=(i%19)*50+ (s%2)*0, y=Math.floor(s)*58+Math.floor(i/19)*26;h+=`<div class="dot" data-s="${s}" data-i="${i}" style="left:${(i%19)*51}px;top:${s*58+Math.floor(i/19)*26}px"></div>`}$('#dots').innerHTML=h;}
+scene('s_sim',lt=>{show($('#m0'),lt,0);$$('#dots .dot').forEach(d=>{const s=+d.dataset.s,i=+d.dataset.i;const k=E.out(prog(lt,.5+s*.12+i*.01,.4));
+ const cloud=.55+.45*Math.sin(lt*1.3+s*.9+i*.15);const fault=(s===2&&i===6)||(s===6&&i===13);d.style.opacity=k;
+ d.style.background=fault&&lt>5?'#ff6b5b':`rgba(247,${120+Math.round(80*cloud)},27,${.35+.65*cloud})`});
+ [1.5,3.4,5.6].forEach((t0,i)=>show($('#st'+i),lt,t0,.6,{x:40,y:0}));count($('#sn0'),370,lt,1.6);$('#sn2').textContent=Math.round(380*E.out(prog(lt,5.8,1.2)))+'+'});
+// ---- deploy
+const DP=[['Docker Compose','single server · install wizard'],['TLS by default','Caddy reverse proxy'],['Two-factor sign-in','roles: viewer · operator · admin'],['Verified backups','nightly, with restore test'],['Multi-tenant','strict per-customer isolation'],['Observability','health page · Prometheus metrics']];
+$('#deps').innerHTML=DP.map(([t,s],i)=>`<div class="panel dep" style="left:${120+(i%3)*570}px;top:${310+Math.floor(i/3)*220}px"><div class="t">${t}</div><div class="s">${s}</div></div>`).join('');
+scene('s_deploy',lt=>{show($('#d0'),lt,0);$$('#deps .dep').forEach((d,i)=>show(d,lt,.8+i*.9,.6))});
+scene('s_end',lt=>{const k=E.back(prog(lt,.1,.9));$('#logo-end').style.transform=`scale(${k})`;show($('#e1'),lt,.4);show($('#e2'),lt,1);show($('#e3'),lt,1.8)});
+window.READY=true;
+</script></body></html>

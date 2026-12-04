@@ -1,0 +1,98 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="engine.css">
+<script src="../out/v1_overview/timing.js"></script><script src="engine.js"></script><script src="shots.js"></script>
+<script>window.CAP_FIX=s=>s.replace('power-factor','power-factor');</script>
+<style>
+#hooksvg{position:absolute;inset:0}
+.pcard{position:absolute;width:780px;height:170px;padding:30px 36px;display:flex;gap:28px;align-items:center}
+.pcard .ic{width:96px;height:96px;flex:none;border-radius:22px;display:flex;align-items:center;justify-content:center;background:rgba(247,162,27,.12);border:1px solid rgba(247,162,27,.35)}
+.pcard .ic svg{width:54px;height:54px}
+.pcard .t{font-size:38px;font-weight:700;letter-spacing:-.01em}.pcard .s{font-size:24px;color:var(--muted);margin-top:6px}
+#logo-big{width:230px;height:230px}#logo-big img,#logo-end img{width:100%;height:100%}
+.stat{display:flex;flex-direction:column;gap:10px;padding:40px 40px;width:400px;height:320px;justify-content:flex-end}
+.stat b{font-family:"Inter Display";font-size:120px;font-weight:800;letter-spacing:-.04em;line-height:1;color:var(--cu)}
+.stat b small{font-size:52px;letter-spacing:-.02em}
+.stat span{font-size:28px;color:var(--muted);line-height:1.3}
+.why{position:absolute;top:400px;width:500px;height:400px;padding:44px 40px;display:flex;flex-direction:column;gap:22px}
+.why .n{font-family:"JetBrains Mono";color:var(--cu);font-size:22px;letter-spacing:.14em}
+.why .t{font-size:46px;font-weight:750;letter-spacing:-.02em;line-height:1.1}
+.why .s{font-size:26px;color:var(--muted);line-height:1.4}
+</style></head><body><div id="stage">
+<div class="bggrid"></div><div class="glow" style="width:900px;height:900px;left:-250px;top:-350px;background:#f07a16"></div><div class="glow" style="width:900px;height:900px;right:-300px;bottom:-400px;background:#1d3a7a"></div>
+
+<section class="scene" id="s_hook"><svg id="hooksvg" viewBox="0 0 1920 1080"><defs>
+ <radialGradient id="sung" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffe08a"/><stop offset=".55" stop-color="#f7a21b"/><stop offset="1" stop-color="#f07a16"/></radialGradient>
+ <radialGradient id="halo" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="rgba(247,162,27,.55)"/><stop offset="1" stop-color="rgba(247,162,27,0)"/></radialGradient>
+ <linearGradient id="pan" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a4a8f"/><stop offset="1" stop-color="#0e1a38"/></linearGradient></defs>
+ <circle id="halo1" cx="960" cy="700" r="520" fill="url(#halo)"/><circle id="sun1" cx="960" cy="700" r="150" fill="url(#sung)"/>
+ <rect x="0" y="700" width="1920" height="380" fill="#070c18"/><g id="rows"></g></svg>
+ <div style="position:absolute;left:0;right:0;top:130px;text-align:center"><div class="kicker" id="hk1">Solar is booming</div>
+ <div class="h1" id="hk2" style="margin-top:22px">20+ GW of solar.<br><span class="cu">Very few control rooms.</span></div></div></section>
+
+<section class="scene" id="s_problem"><div style="position:absolute;left:120px;top:120px" id="pr0"><div class="kicker">The problem today</div><div class="h2" style="margin-top:14px">Fragmented, manual, <span class="cu">and late.</span></div></div>
+ <div id="pcards"></div></section>
+
+<section class="scene" id="s_logo"><div class="center"><div id="logo-big"><img src="../assets/logo.svg"></div>
+ <div class="h1" id="lg1">Sun<span class="cu">Owl</span></div><div class="lead" id="lg2" style="font-size:40px;color:var(--ink)">One control room for every plant. <span class="cu">Any brand.</span></div></div></section>
+
+<div id="dyn"></div>
+
+<section class="scene" id="s_numbers"><div style="position:absolute;left:120px;top:130px"><div class="kicker">Built and measured</div><div class="h2" style="margin-top:14px">Ready for <span class="cu">real fleets.</span></div></div>
+ <div id="stats" style="position:absolute;left:120px;top:420px;display:flex;gap:28px">
+ <div class="panel stat"><b id="n0">0</b><span>inverter brands<br>+ any SunSpec device</span></div>
+ <div class="panel stat"><b id="n1">0</b><span>inverters in the<br>pilot fleet</span></div>
+ <div class="panel stat"><b id="n2">0<small> s</small></b><span>live polling cycle<br>per plant</span></div>
+ <div class="panel stat"><b id="n3">0</b><span>automated tests<br>on every change</span></div></div></section>
+
+<section class="scene" id="s_why"><div style="position:absolute;left:120px;top:130px"><div class="kicker">Why SunOwl</div><div class="h2" style="margin-top:14px">Three things <span class="cu">no portal does.</span></div></div>
+ <div class="panel why" style="left:120px" id="w0"><div class="n">01</div><div class="t">Brand<br>independent</div><div class="s">ABB, Huawei, Sungrow, Solis, Growatt, GoodWe and SunSpec, one screen.</div></div>
+ <div class="panel why" style="left:710px" id="w1"><div class="n">02</div><div class="t">Built for<br>Türkiye</div><div class="s">EPİAŞ market prices, reactive-energy limits, Turkish and English.</div></div>
+ <div class="panel why" style="left:1300px" id="w2"><div class="n">03</div><div class="t">Safe to<br>control</div><div class="s">Approval, audit log, read-back, automatic fallback to full power.</div></div></section>
+
+<section class="scene" id="s_end"><div class="center"><div id="logo-end" style="width:170px;height:170px"><img src="../assets/logo.svg"></div><div class="h1" id="e1">Sun<span class="cu">Owl</span></div>
+ <div class="h3" id="e2" style="color:var(--muted);font-weight:500">Eyes on every watt.</div><div class="chip" id="e3" style="margin-top:30px"><i></i>Piloting now · Let's talk</div></div></section>
+
+<div id="brand"><img src="../assets/logo.svg"><span>Sun<b>Owl</b></span></div><div class="demo" id="demo">Demo data · simulated fleet</div><div id="cap"></div><div id="prog"></div><div class="vignette"></div></div>
+<script>
+// ---- hook: sunrise over panel rows
+{let h='';for(let r=0;r<6;r++){const y=740+r*r*9+r*40, hgt=18+r*9, w=150+r*44, gap=26+r*8;const n=Math.ceil(2200/(w+gap));const off=(r%2)*(w/2);
+ for(let i=0;i<n;i++){const x=-140+off+i*(w+gap);const sk=(x+w/2-960)*.08;h+=`<polygon class="pn" data-r="${r}" data-i="${i}" points="${x},${y+hgt} ${x+w},${y+hgt} ${x+w-sk*.3+8},${y} ${x-sk*.3+8},${y}" fill="url(#pan)" stroke="#3b5fae" stroke-width="1.5"/>`}}
+ document.getElementById('rows').innerHTML=h}
+scene('s_hook',(lt)=>{const k=E.out(prog(lt,0,4.5));$('#sun1').setAttribute('cy',860-200*k);$('#halo1').setAttribute('cy',860-200*k);$('#halo1').setAttribute('r',380+180*k);
+ $$('.pn').forEach(p=>{const d=+p.dataset.r*.25+Math.abs(+p.dataset.i-8)*.05;const q=E.out(prog(lt,.4+d,.7));p.style.opacity=q;p.style.transform=`translateY(${(1-q)*30}px)`});
+ show($('#hk1'),lt,1.2);show($('#hk2'),lt,1.8,.8,{y:40})});
+// ---- problem cards
+const ICON={portal:'<svg viewBox="0 0 24 24" fill="none" stroke="#f7a21b" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="8" height="7" rx="1.5"/><rect x="13" y="4" width="8" height="7" rx="1.5"/><rect x="3" y="13" width="8" height="7" rx="1.5"/><rect x="13" y="13" width="8" height="7" rx="1.5"/></svg>',
+ late:'<svg viewBox="0 0 24 24" fill="none" stroke="#f7a21b" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>',
+ hand:'<svg viewBox="0 0 24 24" fill="none" stroke="#f7a21b" stroke-width="1.8" stroke-linecap="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>',
+ bill:'<svg viewBox="0 0 24 24" fill="none" stroke="#f7a21b" stroke-width="1.8" stroke-linecap="round"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h3"/></svg>'};
+const PC=[['portal','A separate portal for every brand','FusionSolar, iSolarCloud, Aurora Vision…'],['late','Faults noticed hours late','No one is watching at night'],['hand','Curtailment applied by hand','Grid orders, site by site, inverter by inverter'],['bill','Reactive penalties on the bill','Found a month after they happen']];
+$('#pcards').innerHTML=PC.map(([i,t,s],k)=>`<div class="panel pcard" style="left:${120+(k%2)*860}px;top:${400+Math.floor(k/2)*230}px"><div class="ic">${ICON[i]}</div><div><div class="t">${t}</div><div class="s">${s}</div></div></div>`).join('');
+scene('s_problem',(lt)=>{show($('#pr0'),lt,0);[1.0,3.4,5.3,7.5].forEach((t0,i)=>show($$('#pcards .pcard')[i],lt,t0,.6))});
+scene('s_logo',(lt)=>{const k=E.back(prog(lt,.1,.9));$('#logo-big').style.transform=`scale(${.4+.6*k}) rotate(${(1-k)*-20}deg)`;$('#logo-big').style.opacity=prog(lt,.1,.4);show($('#lg1'),lt,.5,.7);show($('#lg2'),lt,1.3,.7)});
+// ---- product shots
+const SHOTS=[
+ {id:'s_fleet',imgs:[{src:'ov.png'}],title:{k:'Fleet overview',h:'10 plants · 350 inverters',t0:.4,t1:3.2},
+  cam:[[0,0,0,1920],[1.0,0,0,1920],[3.4,280,90,1640],[6.2,280,90,1640],[7.4,280,250,1640]],
+  hl:[{t0:3.6,t1:6.3,r:[320,117,1536,160],label:'9.66 MW installed · live every few seconds'},{t0:7.0,r:[320,293,1536,434],label:'Every plant, every brand, one screen'}]},
+ {id:'s_detect',imgs:[{src:'site3st.png'},{src:'alarms.png',t0:5.0}],title:{k:'Fault detection',h:'Peer comparison & alarms',t0:.3,t1:2.4},
+  cam:[[0,0,0,1920],[1.0,0,0,1920],[2.4,290,360,1300],[4.8,290,360,1300],[5.4,290,140,1300],[9.4,290,140,1300]],
+  hl:[{t0:2.6,t1:4.8,r:[700,530,72,70],label:'INV17 at 0% · site median 51%',pos:'right'},{t0:5.9,r:[320,272,1536,64],label:'Critical: insulation fault · escalates if not acknowledged'}]},
+ {id:'s_control',imgs:[{src:'control_review.png'},{src:'control.png',t0:4.8}],title:{k:'Safe control',h:'Curtailment & cos φ',t0:.3,t1:2.4},
+  cam:[[0,0,0,1920],[1.0,0,0,1920],[2.2,280,300,1300],[4.6,280,300,1300],[5.2,280,830,1300],[9.9,280,830,1300]],
+  hl:[{t0:2.4,t1:4.6,r:[340,560,730,200],label:'35 inverters · 579.6 kW ceiling · second-person approval'},{t0:5.6,t1:7.6,r:[330,870,1500,300],label:'All 35 inverters at 30% within seconds',pos:'above'},{t0:7.6,r:[330,1418,780,36],label:'Verified by read-back',pos:'above'}]},
+ {id:'s_price',imgs:[{src:'plan.png'}],title:{k:'Price-based automation',h:'EPİAŞ market prices',t0:.3,t1:2.8},
+  cam:[[0,0,0,1920],[1.2,0,0,1920],[2.8,280,110,1500],[10.5,280,140,1500]],
+  hl:[{t0:3.0,t1:6.6,r:[1376,190,176,238],label:'Price hits zero → output limited to 0%',pos:'left'},{t0:6.8,r:[640,733,600,56],label:'Planned automatically for tomorrow',pos:'above'}]},
+ {id:'s_reactive',imgs:[{src:'site4.png'}],title:{k:'Reactive energy',h:'Penalties caught early',t0:.3,t1:2.4},
+  cam:[[0,0,0,1920],[1.0,0,0,1920],[2.4,250,940,1100],[8.2,250,960,1100]],
+  hl:[{t0:2.8,r:[320,1234,756,300],label:'Capacitive 10% · limit 15%',pos:'right'}]}
+];
+buildShots(SHOTS,$('#dyn'));
+// ---- numbers & why
+scene('s_numbers',(lt)=>{$$('#stats .stat').forEach((s,i)=>show(s,lt,.4+i*.5,.6));count($('#n0'),6,lt,.6,1);count($('#n1'),350,lt,1.1);
+ $('#n2').innerHTML=Math.round(10*E.out(prog(lt,1.6,1)))+'<small> s</small>';$('#n3').textContent=Math.round(380*E.out(prog(lt,2.1,1.2)))+'+'});
+scene('s_why',(lt)=>{[.3,1.8,3.4].forEach((t0,i)=>show($('#w'+i),lt,t0,.6))});
+scene('s_end',(lt)=>{const k=E.back(prog(lt,.1,.9));$('#logo-end').style.transform=`scale(${k})`;show($('#e1'),lt,.4);show($('#e2'),lt,1);show($('#e3'),lt,1.8)});
+window.onSeek=t=>{const T=window.TIMING;const d=$('#demo');const sc=T.scenes.find(s=>s.id==='s_fleet'),se=T.scenes.find(s=>s.id==='s_reactive');const on=(t>sc.start-.3&&t<se.start+se.dur);d.style.opacity=on?1:0;$('#brand').style.opacity=on?0:1;};
+(async()=>{await imgsReady();window.READY=true})();
+</script></body></html>

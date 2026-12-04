@@ -1,0 +1,16 @@
+{"pace": 1.0, "chord": [110.0, 164.81, 220.0, 261.63, 329.63], "scenes": [
+ {"id":"s_title","lead":0.8,"vo":"This is SunOwl, running on a full ten-plant fleet.","tail":0.8},
+ {"id":"s_login","vo":"Operators, viewers and administrators each have their own role, with optional two-factor sign-in.","tail":0.5},
+ {"id":"s_ov","vo":"The fleet overview shows live power, today's energy, running inverters and open alarms for every plant, updated as the data arrives.","tail":0.6},
+ {"id":"s_site","vo":"Open a plant. The heatmap shows every inverter, string by string. This plant is curtailed to thirty percent, and the power curve shows exactly when it happened.","tail":0.6},
+ {"id":"s_status","vo":"Switch the heatmap to status, and the outlier stands out. Inverter seventeen produces nothing, while its neighbours run at half power.","tail":0.6},
+ {"id":"s_device","vo":"Every inverter has its own page: AC and DC values, temperature, insulation resistance, settings and energy counters, all decoded from Modbus registers.","tail":0.6},
+ {"id":"s_alarms","vo":"Alarms are prioritised and acknowledged here. Notifications go out by Telegram or email, and escalate to a manager if nobody responds in time.","tail":0.6},
+ {"id":"s_cmd","vo":"To curtail, pick a plant, a limit and a mode. SunOwl shows the affected inverters and the power ceiling before anything is sent.","tail":0.5},
+ {"id":"s_cmd2","vo":"After a second person approves, the command goes out, and every inverter is read back and confirmed.","tail":0.6},
+ {"id":"s_plan","vo":"Price rules run on their own. Tomorrow's market price drops to zero at midday, and the plan already shows the limit for each plant.","tail":0.6},
+ {"id":"s_analytics","vo":"Analytics shows monthly energy, curtailment losses and availability, flags underperforming inverters, and exports PDF and Excel reports.","tail":0.6},
+ {"id":"s_system","vo":"System health watches the platform itself: services, gateways, latency and error rates.","tail":0.6},
+ {"id":"s_mobile","min":7.5,"vo":"And all of it works on a phone, as an installable app.","tail":1.2},
+ {"id":"s_end","lead":0.5,"vo":"SunOwl. Eyes on every watt.","tail":3.0}
+]}
