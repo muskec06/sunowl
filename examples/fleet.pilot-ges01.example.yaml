@@ -1,0 +1,21 @@
+# Pilot template for the first real site (faz-10/01b). Copy to data/fleet.yaml (data/ is not committed) and fill in.
+# 192.0.2.10 is a documentation address (RFC 5737): replace it with the real gateway IP only in data/.
+org:
+  id: demo
+  name: Pilot
+sites:
+- code: GES01
+  name: GES 01
+  installed_kw: 966.0
+  writes: false  # D-090: nothing is written; collect --read-only locks it again at runtime
+  lat: 38.4
+  lon: 27.1
+  gateways:
+  - code: GES01-GW1
+    host: 192.0.2.10
+    port: 502
+    timeout_s: 1.0  # RTU behind TCP: start generous, tighten from the probe's p95
+    inter_request_delay_ms: 50  # RS-485 turnaround; the probe report shows whether it can go lower
+    devices:  # one line per inverter; slave_id must match the inverter's own address (the probe checks it)
+    - {name: GES01-INV11, slave_id: 11, profile: abb_trio_gt05, nominal_kw: 27.6}
+    - {name: GES01-INV12, slave_id: 12, profile: abb_trio_gt05, nominal_kw: 27.6}

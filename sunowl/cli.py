@@ -138,6 +138,9 @@ def collect(
     spool_dir: Path = typer.Option(Path("data/spool"), help="Disk buffer while the DB is down"),
     health_every: float = typer.Option(5.0, help="Comm health check period (s)"),
     commands: bool = typer.Option(True, help="Execute approved commands from the command table"),
+    read_only: bool = typer.Option(
+        False, "--read-only", help="Field pilot: no command executor / keepalive, every gateway write-locked"
+    ),
 ) -> None:
     """Run the collector (reads gateways, writes measurements and comm health)."""
     if ctx.invoked_subcommand is not None:
@@ -153,6 +156,11 @@ def collect(
 
     setup_logging(logging.WARNING, "collector")
     fleet = load_fleet(config)
+    if read_only:
+        from sunowl.collector.probe import read_only as lock_all
+
+        fleet, commands = lock_all(fleet), False
+        typer.echo("read-only: komut yürütücü kapalı, tüm gateway'ler yazmaya kilitli")
     _heartbeat(url, "collector", fleet.org.id, db)
 
     async def run() -> None:
@@ -250,6 +258,32 @@ def collect(
 
     with contextlib.suppress(KeyboardInterrupt, asyncio.CancelledError):
         asyncio.run(run())
+
+
+@app.command()
+def probe(
+    site: str = typer.Option(..., help="Site code, e.g. GES01"),
+    config: Path = typer.Option(Path("data/fleet.yaml"), help="Fleet config path"),
+    rounds: int = typer.Option(3, min=1, max=20, help="Rounds per register group"),
+    pause: float = typer.Option(2.0, help="Pause between rounds (s)"),
+    out: Path | None = typer.Option(None, help="Write the Markdown report here (e.g. data/pilot/ges01-probe.md)"),
+) -> None:
+    """Read-only field check: plausibility, word order, latency, suggested polling (faz-10/01a). Never writes."""
+    import asyncio
+    import logging
+
+    from sunowl.collector.probe import probe_site
+    from sunowl.core.fleet import load_fleet
+    from sunowl.drivers.profile import load_profiles
+
+    setup_logging(logging.WARNING, "probe")
+    rep = asyncio.run(probe_site(load_fleet(config), site, load_profiles(), rounds=rounds, pause_s=pause))
+    md = rep.to_markdown()
+    if out is not None:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(md, encoding="utf-8")
+    typer.echo(md)
+    raise typer.Exit(0 if rep.ok else 1)
 
 
 @collect_app.command("status")
