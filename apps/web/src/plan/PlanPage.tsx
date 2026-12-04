@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useMe } from "../auth/useAuth";
 import { EChart, token } from "../charts/EChart";
-import { formatNum, formatTime } from "../components/format";
+import { formatNum, formatTime, pctText } from "../components/format";
 import { TIME_ZONE, locale } from "../i18n";
 import { DryRunPanel } from "./DryRunPanel";
 import {
@@ -158,7 +158,7 @@ function SiteRow({ site: s, admin, onAuto }: { site: SitePlan; admin: boolean; o
           ? t("plan.noLimit")
           : s.bands.map((b) => (
               <div key={b.start}>
-                {formatTime(b.start, i18n.language)} – {formatTime(b.end, i18n.language)}: %{formatNum(b.min_pct, i18n.language, 0)}
+                {formatTime(b.start, i18n.language)} – {formatTime(b.end, i18n.language)}: {pctText(formatNum(b.min_pct, i18n.language, 0), i18n.language)}
                 {b.max_pct !== b.min_pct ? `–${formatNum(b.max_pct, i18n.language, 0)}` : ""} · {b.devices}/{s.devices} · {b.rules.join(", ")}
               </div>
             ))}

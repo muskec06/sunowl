@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { api } from "../api/client";
 import type { Device } from "../api/types";
 import { useMe } from "../auth/useAuth";
-import { formatNum, formatTime } from "../components/format";
+import { formatNum, formatTime, pctText } from "../components/format";
 import { useSites } from "../fleet/hooks";
 import {
   CMD_TYPES,
@@ -209,7 +209,7 @@ function NewCommand({
                 className={`${btn} ${pct === PRESETS[k] ? "border-accent text-accent" : ""}`}
                 onClick={() => setPct(PRESETS[k])}
               >
-                {t(`control.preset.${k}`)} %{PRESETS[k]}
+                {t(`control.preset.${k}`)} {pctText(PRESETS[k], i18n.language)}
               </button>
             ))}
             <label className="flex flex-col gap-1">
