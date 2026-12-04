@@ -57,14 +57,18 @@ IEEE754 float32, 2 register. Eski sahada çalışan script: düşük adres = DÜ
 | 215 | Permanent reset → %100 | 1 (toggle) | |
 | 299 | Transient ayarlanabilir mi | 0/1 | Salt okunur |
 | 300 | Heartbeat | +1/sn | Canlılık testi |
-| 301–307 | Q, V, P, I (f32) | | Salt okunur |
+| 301 | Şebeke Q (f32 var; 0xFFFFFFFF = desteklenmiyor) | | Salt okunur; profilde `ac_reactive_power_var` (slow, ölçek −1) |
+| 303–307 | V, P, I (f32) | | Salt okunur |
 | 501 | 507/508/511/512 birimi | 0=‰, 1=% | |
 | 502 | Aktif mod | 0=dynamic, 1=permanent | |
 | 508 | Dynamic aktif güç | 0–100 % / 0–1000 ‰ | Yeni API |
 | 512 | Permanent aktif güç | 0–100 % / 0–1000 ‰ | Yeni API |
 | 515 | Aktif güç reset → %100 | 1 (toggle) | |
-| 516 | Reaktif güç reset | 1 (toggle) | |
-| 200–227, 506–513 | Reaktif güç / PF | | 🔬 Yerleşim doğrulanmadı; sahada (faz-10) okunup profile eklenecek (D-093) |
+| 506 | Reaktif kontrol modu | 0 = PF sabit, 1 = Q sabit | |
+| 507 / 511 | Dynamic / permanent Q (% PNOM, i16) | −80…80 (501=0 ise ‰) | Negatif = aşırı uyarmalı (kapasitif) |
+| 509 / 513 | Dynamic / permanent PF (f32) | −1…−0,8 veya 0,8…1 | Negatif = kapasitif |
+| 516 | Reaktif güç reset | 1 (toggle) | PF → 1 veya Q → 0 |
+| 200–227 | Eski API reaktif (200/202 PF, 220/222 Q-PF, 225/227 Q %) | | Kullanılmıyor; yeni API 506–516 (D-095). Okunan Q işareti 🔬 ek/04b3 |
 
 Karar (D-009): yeni API (501/502/508/512/515) birincil; eski (210/212/215) profil seçeneği.
 Eski script ikisini birden yazıyordu; ürün bunu yapmaz.

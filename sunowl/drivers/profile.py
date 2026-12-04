@@ -56,6 +56,9 @@ class CapabilityName(StrEnum):
     REMOTE_ON_OFF = "remote_on_off"
     RESET_ALARMS = "reset_alarms"
     HEARTBEAT = "heartbeat"
+    SET_REACTIVE_POWER = "set_reactive_power"  # fixed Q, % of nominal (ek/04b)
+    SET_POWER_FACTOR = "set_power_factor"  # fixed cos phi
+    RESET_REACTIVE_POWER = "reset_reactive_power"  # back to cos phi = 1 / Q = 0
 
 
 ReadFc = Literal[3, 4]
@@ -155,10 +158,15 @@ class Param(_M):
 StepValue = int | Annotated[str, Field(pattern=r"^\$[a-z_]+(\*\d+(\.\d+)?)?$")]
 
 
+# Register encoding of a step value: u16 (default), i16 (two's complement) or f32 (two registers, profile word order).
+StepType = Literal["u16", "i16", "f32"]
+
+
 class WriteStep(_M):
     address: Addr
     value: StepValue
     fc: WriteFc = 6
+    type: StepType = "u16"
 
 
 class Readback(_M):
@@ -166,6 +174,7 @@ class Readback(_M):
     fc: ReadFc = 3
     expect: StepValue
     tolerance: float = Field(default=0, ge=0)
+    type: StepType = "u16"
 
 
 class Variant(_M):
@@ -209,6 +218,11 @@ class SimControl(_M):
     legacy_dynamic_power: int | None = None
     legacy_permanent_power: int | None = None
     legacy_reset_power: int | None = None
+    # reactive (ek/04b): mode 0 = PF fixed, 1 = Q fixed; Q % is i16, PF is f32 (signs: negative = capacitive)
+    reactive_mode: int | None = None
+    permanent_q_pct: int | None = None
+    permanent_pf: int | None = None
+    reset_reactive: int | None = None
     # SunSpec model 123 style: limit register (scaled by limit_sf), enable flag, revert timeout (s), connect
     limit_pct: int | None = None
     limit_sf: int | None = None

@@ -222,7 +222,10 @@
       "reset_power": "Limiti kaldır",
       "remote_on": "Uzaktan aç",
       "remote_off": "Uzaktan kapat",
-      "reset_alarms": "Alarm sıfırla"
+      "reset_alarms": "Alarm sıfırla",
+      "set_reactive": "Reaktif güç (Q) ayarla",
+      "set_power_factor": "Güç faktörü (cos φ) ayarla",
+      "reset_reactive": "Reaktif sıfırla (cos φ = 1)"
     },
     "reason": "Gerekçe (isteğe bağlı)",
     "review": "Gözden geçir",

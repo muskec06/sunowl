@@ -140,6 +140,8 @@ async def preview(
         site_mode = site_rows[0][2] if len(site_rows) == 1 else "dynamic"
         mode = (req.mode.value if req.mode else site_mode) or "dynamic"
         limit_kw = nominal_kw * float(req.pct or 0) / 100
+    elif req.cmd_type in (CommandType.SET_REACTIVE, CommandType.SET_POWER_FACTOR, CommandType.RESET_REACTIVE):
+        mode = "permanent"  # D-095: reactive settings are permanent (no keepalive)
     return PreviewOut(
         devices=len(refs),
         nominal_kw=round(nominal_kw, 1),

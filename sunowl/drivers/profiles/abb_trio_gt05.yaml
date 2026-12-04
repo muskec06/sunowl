@@ -20,6 +20,9 @@ blocks:
   - {name: status, start: 124, count: 8, group: fast}
   - {name: ac, start: 132, count: 20, group: fast}
   - {name: dc, start: 152, count: 22, group: slow}
+  # holding (FC03): grid Q (301, 0xFFFFFFFF = not supported) and the reactive settings (506-513), ek/04b
+  - {name: grid_q, fc: 3, start: 301, count: 2, group: slow}
+  - {name: reactive_settings, fc: 3, start: 506, count: 9, group: static}
   # optional boards (FC04 308-369), read only when the board reports present (129-131 in the status block)
   - {name: comm_board, start: 308, count: 2, group: optional, requires: {x_comm_board_present: 1}}
   - {name: fuse_status, start: 310, count: 5, group: slow, requires: {x_fuse_board_present: 1}}
@@ -113,7 +116,18 @@ points:
   - {name: x_permanent_power_pct, address: 512, fc: 3, unit: "%"}
   - {name: x_legacy_dynamic_power_pct, address: 210, fc: 3, unit: "%"}
   - {name: x_legacy_permanent_power_pct, address: 212, fc: 3, unit: "%"}
+  # Reactive (doc rev1.6 p.6-8). The inverter signs Q like its setpoints: negative = over-excited (capacitive);
+  # scale -1 turns it into SunOwl's export-positive convention (capacitive Q > 0, D-092). Sign 🔬 in ek/04b3.
+  - {name: ac_reactive_power_var, address: 301, fc: 3, type: f32, unit: "var", scale: -1}
+  - {name: x_reactive_mode, address: 506, fc: 3, enum: reactive_mode}
+  - {name: x_dynamic_q_pct, address: 507, fc: 3, type: i16, unit: "%"}
+  - {name: x_dynamic_pf, address: 509, fc: 3, type: f32}
+  - {name: x_permanent_q_pct, address: 511, fc: 3, type: i16, unit: "%"}
+  - {name: x_permanent_pf, address: 513, fc: 3, type: f32}
 enums:
+  reactive_mode:
+    0: "PF fixed"
+    1: "Q fixed"
   model:
     89: "TRIO-27.6-400"
     121: "TRIO-20-400"
@@ -343,6 +357,26 @@ capabilities:
     # 181 returns to 0 by itself; success is judged from the alarm state afterwards.
     variants:
       - steps: [{address: 181, value: 1}]
+  # Reactive (ek/04b, D-095): permanent mode only (a lasting grid-operator setting, no keepalive). Signs as
+  # documented: negative = over-excited (capacitive injection). 501=1 makes 511 a percentage.
+  set_reactive_power:
+    params: {q_pct: {min: -80, max: 80}}
+    variants:
+      - mode: permanent
+        steps: [{address: 501, value: 1}, {address: 502, value: 1}, {address: 506, value: 1},
+                {address: 511, value: $q_pct, type: i16}]
+        readback: [{address: 506, expect: 1}, {address: 511, expect: $q_pct, type: i16}]
+  set_power_factor:
+    params: {pf: {min: -1, max: 1}}
+    variants:
+      - mode: permanent
+        steps: [{address: 502, value: 1}, {address: 506, value: 0}, {address: 513, value: $pf, type: f32, fc: 16}]
+        readback: [{address: 506, expect: 0}, {address: 513, expect: $pf, type: f32, tolerance: 0.001}]
+  reset_reactive_power:
+    # 516 resets the active setting (PF -> 1 or Q -> 0); then PF mode at 1.0 so both end in cos phi = 1.
+    variants:
+      - steps: [{address: 516, value: 1}, {address: 506, value: 0}, {address: 513, value: 1, type: f32, fc: 16}]
+        readback: [{address: 506, expect: 0}, {address: 513, expect: 1, type: f32, tolerance: 0.001}]
   heartbeat:
     # Increments every second; liveness check.
     variants:
@@ -354,7 +388,8 @@ sim:
     idle: {state: 30, inverter_state: 44, dc1_state: 0, dc2_state: 0, alarm: 1}
     remote_off: {state: 25, inverter_state: 0, dc1_state: 0, dc2_state: 0, alarm: 50}
     fault: {state: 9, inverter_state: 0, dc1_state: 14, dc2_state: 14, alarm: 23}
-  holding_defaults: {180: 0, 181: 0, 210: 100, 212: 100, 299: 0, 501: 1, 502: 0, 503: 15, 504: 2, 508: 100, 512: 100}
+  holding_defaults: {180: 0, 181: 0, 210: 100, 212: 100, 299: 0, 501: 1, 502: 0, 503: 15, 504: 2, 508: 100, 512: 100,
+                     506: 0, 507: 0, 511: 0, 516: 0}
   control:
     unit: 501
     mode: 502
@@ -369,3 +404,7 @@ sim:
     legacy_dynamic_power: 210
     legacy_permanent_power: 212
     legacy_reset_power: 215
+    reactive_mode: 506
+    permanent_q_pct: 511
+    permanent_pf: 513
+    reset_reactive: 516

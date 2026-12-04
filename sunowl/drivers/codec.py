@@ -142,6 +142,41 @@ def resolve_step_value(value: int | str, params: dict[str, float | int]) -> int:
     return round(params[name] * (float(factor) if factor else 1.0))
 
 
+def resolve_step_number(value: int | str, params: dict[str, float | int]) -> float:
+    """Like resolve_step_value without rounding (f32 steps such as a power factor)."""
+    if isinstance(value, int):
+        return float(value)
+    name, _, factor = value[1:].partition("*")
+    if name not in params:
+        raise KeyError(f"parametre eksik: {name}")
+    return float(params[name]) * (float(factor) if factor else 1.0)
+
+
+def step_size(kind: str) -> int:
+    return 2 if kind == "f32" else 1
+
+
+def encode_step(value: float, kind: str, order: WordOrder) -> list[int]:
+    """Registers for a capability step value of type u16 / i16 / f32."""
+    if kind == "f32":
+        return _bytes_to_regs(struct.pack(">f", value), order)
+    n = round(value)
+    if kind == "i16":
+        if not -0x8000 <= n <= 0x7FFF:
+            raise ValueError(f"i16 aralık dışı {n}")
+        return [n & 0xFFFF]
+    if not 0 <= n <= 0xFFFF:
+        raise ValueError(f"u16 aralık dışı {n}")
+    return [n]
+
+
+def decode_step(regs: Sequence[int], kind: str, order: WordOrder) -> float:
+    if kind == "f32":
+        return float(struct.unpack(">f", _regs_to_bytes(regs, order))[0])
+    v = regs[0]
+    return float(v - 0x10000 if kind == "i16" and v >= 0x8000 else v)
+
+
 def identity_mismatches(profile: Profile, values: dict[tuple[int, int], int]) -> list[str]:
     """Compare identity registers; ``values`` maps (fc, profile address) -> raw register.
 

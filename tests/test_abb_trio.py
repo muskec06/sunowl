@@ -29,6 +29,8 @@ def test_blocks(profile: Profile) -> None:
         (124, 8, Group.FAST),
         (132, 20, Group.FAST),
         (152, 22, Group.SLOW),
+        (301, 2, Group.SLOW),
+        (506, 9, Group.STATIC),
         (308, 2, Group.OPTIONAL),
         (310, 5, Group.SLOW),
         (315, 10, Group.OPTIONAL),

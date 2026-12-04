@@ -1,7 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 
-export type CmdType = "set_power" | "reset_power" | "remote_on" | "remote_off" | "reset_alarms";
+export type CmdType =
+  | "set_power"
+  | "reset_power"
+  | "remote_on"
+  | "remote_off"
+  | "reset_alarms"
+  | "set_reactive"
+  | "set_power_factor"
+  | "reset_reactive"; // reactive types: listed and labelled; the form comes in ek/04b2
 export const CMD_TYPES: CmdType[] = ["set_power", "reset_power", "remote_on", "remote_off", "reset_alarms"];
 export type Mode = "dynamic" | "permanent";
 export const FINAL = new Set(["verified", "partial", "failed", "expired", "rejected", "cancelled"]);

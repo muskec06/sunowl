@@ -22,6 +22,11 @@ class CommandType(StrEnum):
     REMOTE_ON = "remote_on"
     REMOTE_OFF = "remote_off"
     RESET_ALARMS = "reset_alarms"
+    # Reactive (ek/04b, D-095): permanent mode only; sign as the inverter documents it:
+    # negative = over-excited (capacitive injection), positive = under-excited (inductive).
+    SET_REACTIVE = "set_reactive"
+    SET_POWER_FACTOR = "set_power_factor"
+    RESET_REACTIVE = "reset_reactive"
 
 
 class Status(StrEnum):
@@ -92,6 +97,8 @@ class CommandRequest(BaseModel):
     pct: float | None = Field(default=None, ge=0, le=100)  # set_power only
     mode: CurtailMode | None = None  # set_power only; default from site config (D-007)
     until: datetime | None = None  # set_power only: planned end (permanent limits are flagged after it)
+    q_pct: float | None = Field(default=None, ge=-80, le=80)  # set_reactive: Q as % of nominal
+    pf: float | None = Field(default=None, ge=-1, le=1)  # set_power_factor: -1..-0.8 or 0.8..1
     reason: str = Field(default="", max_length=500)
 
     @model_validator(mode="after")
@@ -101,6 +108,12 @@ class CommandRequest(BaseModel):
                 raise ValueError("set_power için pct (0–100) gerekli")
         elif self.pct is not None or self.mode is not None or self.until is not None:
             raise ValueError(f"{self.cmd_type} pct/mode/until almaz")
+        if (self.cmd_type is CommandType.SET_REACTIVE) != (self.q_pct is not None):
+            raise ValueError("q_pct (−80…80) yalnız ve mutlaka set_reactive ile")
+        if (self.cmd_type is CommandType.SET_POWER_FACTOR) != (self.pf is not None):
+            raise ValueError("pf yalnız ve mutlaka set_power_factor ile")
+        if self.pf is not None and abs(self.pf) < 0.8:
+            raise ValueError("pf −1…−0,8 veya 0,8…1 olmalı")
         if self.until is not None and self.until.tzinfo is None:
             raise ValueError("until saat dilimi içermeli")
         return self
@@ -109,6 +122,10 @@ class CommandRequest(BaseModel):
         out: dict[str, Any] = {}
         if self.pct is not None:
             out["pct"] = self.pct
+        if self.q_pct is not None:
+            out["q_pct"] = self.q_pct
+        if self.pf is not None:
+            out["pf"] = self.pf
         if self.until is not None:
             out["until"] = self.until.astimezone(UTC).isoformat()
         if self.reason:

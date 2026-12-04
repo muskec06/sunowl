@@ -14,7 +14,14 @@ from typing import Any, Protocol
 
 from sunowl.collector.worker import Priority, WritesLocked
 from sunowl.control.commands import CommandType
-from sunowl.drivers.codec import apply_sf, decode_point, resolve_step_value
+from sunowl.drivers.codec import (
+    apply_sf,
+    decode_point,
+    decode_step,
+    encode_step,
+    resolve_step_number,
+    step_size,
+)
 from sunowl.drivers.profile import CapabilityName, Profile, Variant
 from sunowl.drivers.transport import BROADCAST
 
@@ -41,7 +48,7 @@ class DeviceResult:
     error: str | None = None
     attempts: int = 0
     broadcast: bool = False
-    readback: dict[str, int] = field(default_factory=dict[str, int])
+    readback: dict[str, float] = field(default_factory=dict[str, float])
     power_w: float | None = None
     ceiling_w: float | None = None
     duration_s: float = 0.0
@@ -91,6 +98,14 @@ def plan_for(profile: Profile, cmd_type: CommandType, params: Mapping[str, Any],
             key = "on" if cmd_type is CommandType.REMOTE_ON else "off"
             values = cap.params["state"].values or {}
             return Plan(cap.select(), {"state": values[key]}, 0.0 if key == "off" else None)
+        if cmd_type is CommandType.SET_REACTIVE:
+            return Plan(
+                caps[CapabilityName.SET_REACTIVE_POWER].select("permanent"), {"q_pct": float(params["q_pct"])}, None
+            )
+        if cmd_type is CommandType.SET_POWER_FACTOR:
+            return Plan(caps[CapabilityName.SET_POWER_FACTOR].select("permanent"), {"pf": float(params["pf"])}, None)
+        if cmd_type is CommandType.RESET_REACTIVE:
+            return Plan(caps[CapabilityName.RESET_REACTIVE_POWER].select(), {}, None)
         return Plan(caps[CapabilityName.RESET_ALARMS].select(), {}, None)
     except KeyError as e:
         raise PlanError(f"{profile.meta.id}: {cmd_type.value} desteklenmiyor ({e})") from None
@@ -198,19 +213,26 @@ class Executor:
         return {d.slave for d in devs} == all_slaves
 
     async def _write_steps(self, worker: Worker, slave: int, profile: Profile, plan: Plan) -> None:
+        order = profile.transport.default_word_order
         for step in plan.variant.steps:
-            value = resolve_step_value(step.value, plan.params)
-            await worker.write(slave, profile.protocol_address(step.address), [value])
+            value = resolve_step_number(step.value, plan.params)
+            await worker.write(slave, profile.protocol_address(step.address), encode_step(value, step.type, order))
 
     async def _readback(
         self, worker: Worker, d: DeviceRef, profile: Profile, plan: Plan
-    ) -> tuple[bool, dict[str, int]]:
-        seen: dict[str, int] = {}
+    ) -> tuple[bool, dict[str, float]]:
+        seen: dict[str, float] = {}
         ok = True
+        order = profile.transport.default_word_order
         for rb in plan.variant.readback:
-            regs = await worker.read(d.slave, rb.fc, profile.protocol_address(rb.address), 1, Priority.COMMAND)
-            seen[str(rb.address)] = regs[0]
-            if abs(regs[0] - resolve_step_value(rb.expect, plan.params)) > rb.tolerance:
+            regs = await worker.read(
+                d.slave, rb.fc, profile.protocol_address(rb.address), step_size(rb.type), Priority.COMMAND
+            )
+            v = decode_step(regs, rb.type, order)
+            seen[str(rb.address)] = round(v, 4) if rb.type == "f32" else v
+            if not abs(v - resolve_step_number(rb.expect, plan.params)) <= rb.tolerance + (
+                1e-4 if rb.type == "f32" else 0
+            ):
                 ok = False
         return ok, seen
 

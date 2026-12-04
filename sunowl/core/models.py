@@ -133,7 +133,7 @@ class Org(_Model):
 class ControlPolicy(_Model):
     """Approval rules for control commands (Faz 4). Site-wide and remote_off need a second person by default."""
 
-    approval_types: tuple[str, ...] = ("remote_off",)
+    approval_types: tuple[str, ...] = ("remote_off", "set_reactive", "set_power_factor")  # D-095
     site_wide_needs_approval: bool = True  # target = whole site or a tag
     approver_role: Literal["operator", "admin"] = "admin"
     approval_ttl_min: int = Field(default=30, ge=1, le=24 * 60)  # requested/approved commands expire after this

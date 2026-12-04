@@ -34,14 +34,14 @@ async def test_board_gated_slow_round_and_string_fault() -> None:
     p = GatewayPoller(gw, w, PROFILES, out, fleet.polling)
     try:
         st0 = await p.run_round(Group.SLOW)  # board presence not known yet: dc block only
-        assert st0.requests == len(sim)
+        assert st0.requests == 2 * len(sim)  # dc + grid_q (ek/04b)
         await p.run_round(Group.FAST)
         while not out.empty():
             out.get_nowait()
         sid = min(boards)
         await FaultController(sf).inject("string", "GES01-GW1", sid, string="1B", factor=0)
         st = await p.run_round(Group.SLOW)
-        assert st.requests == len(sim) + 2 * len(boards) and st.errors == 0
+        assert st.requests == 2 * len(sim) + 2 * len(boards) and st.errors == 0
         got = {r.device_id: r.values for r in (out.get_nowait() for _ in range(out.qsize()))}
         for s in sim:
             v = got[f"GES01-GW1/{s}"]

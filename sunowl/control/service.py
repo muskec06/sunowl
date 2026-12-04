@@ -141,6 +141,8 @@ async def create_command(
     if req.cmd_type is CommandType.SET_POWER:
         site = await session.get(SiteRow, site_id) if site_id is not None else None
         mode = (req.mode or (CurtailMode(site.curtail_mode) if site else CurtailMode.DYNAMIC)).value
+    elif req.cmd_type in (CommandType.SET_REACTIVE, CommandType.SET_POWER_FACTOR, CommandType.RESET_REACTIVE):
+        mode = "permanent"  # D-095: reactive settings are permanent (no keepalive)
     approval = needs_approval(req, policy)
     cmd = CommandRow(
         org_id=org_id,

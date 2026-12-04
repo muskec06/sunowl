@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import math
 import random
 import zlib
 from datetime import datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from sunowl.drivers.codec import Value, encode_point
+from sunowl.drivers.codec import Value, decode_step, encode_point, encode_step
 from sunowl.drivers.profile import Condition, Point, PointType, Profile
 from sunowl.sim.physics import CloudModel, Location, ambient_temp_c, poa_irradiance
 
@@ -113,6 +114,7 @@ class SimInverter:
                     self.regs[3].setdefault(prof.protocol_address(addr), 0)
         for addr, val in prof.sim.holding_defaults.items():
             self.regs[3][prof.protocol_address(addr)] = val
+        self._set_f32(prof.sim.control.permanent_pf, 1.0)
         statics: dict[str, Value] = {
             "slave_address": self.slave_id,
             "serial_number": f"SIM{self.slave_id:03d}{stable_seed(self.name) % 100000:05d}",
@@ -197,7 +199,8 @@ class SimInverter:
             "ac_voltage_v": v_ac,
             "ac_current_a": ac / (3 * v_ac),
             "frequency_hz": 50.0 + 0.02 * ((now.second % 10) - 5) / 5,
-            "cos_phi": 1.0 if ac > 0 else 0.0,
+            "cos_phi": self.cos_phi(ac),
+            "ac_reactive_power_var": self.reactive_var(ac),
             "energy_day_wh": self.energy_day_wh,
             "energy_total_wh": self.energy_total_wh,
             "energy_partial_wh": self.energy_partial_wh,
@@ -270,6 +273,38 @@ class SimInverter:
         self.update(now)
         return None
 
+    # ---- reactive (ek/04b) -------------------------------------------------
+    def _set_f32(self, plc: int | None, value: float) -> None:
+        if plc is None:
+            return
+        a = self.profile.protocol_address(plc)
+        self.regs[3][a], self.regs[3][a + 1] = encode_step(value, "f32", self.profile.transport.default_word_order)
+
+    def _f32(self, plc: int) -> float:
+        a = self.profile.protocol_address(plc)
+        regs = [self.regs[3].get(a, 0), self.regs[3].get(a + 1, 0)]
+        return decode_step(regs, "f32", self.profile.transport.default_word_order)
+
+    def reactive_var(self, ac: float) -> float:
+        """Inverter Q from its reactive setting, SunOwl convention (capacitive > 0); the profile signs the wire."""
+        c = self.profile.sim.control
+        if c.reactive_mode is None or ac <= 0:
+            return 0.0
+        if self._reg(c.reactive_mode, 0) == 1 and c.permanent_q_pct is not None:
+            return -_i16(self._reg(c.permanent_q_pct)) / 100 * self.nominal_w  # negative setpoint = capacitive
+        if c.permanent_pf is None:
+            return 0.0
+        pf = self._f32(c.permanent_pf)
+        if not math.isfinite(pf) or not 0.8 <= abs(pf) < 1:
+            return 0.0
+        q = ac * math.tan(math.acos(abs(pf)))
+        return q if pf < 0 else -q
+
+    def cos_phi(self, ac: float) -> float:
+        if ac <= 0:
+            return 0.0
+        return ac / math.hypot(ac, self.reactive_var(ac))
+
     # ---- control semantics -------------------------------------------------
     def _reg(self, plc: int | None, default: int = 0) -> int:
         if plc is None:
@@ -317,6 +352,10 @@ class SimInverter:
             full = 1000 if c.unit is not None and self._reg(c.unit, 1) == 0 else 100
             self._set_reg(c.permanent_power, full)
             self._set_reg(c.legacy_permanent_power, 100)
+            self._set_reg(plc, 0)
+        elif plc == c.reset_reactive and v == 1:  # PF -> 1, Q -> 0; the toggle returns to 0
+            self._set_reg(c.permanent_q_pct, 0)
+            self._set_f32(c.permanent_pf, 1.0)
             self._set_reg(plc, 0)
         elif plc == c.remote_off:
             if v == 1:
@@ -400,7 +439,8 @@ class SimMeter(SimInverter):
         self._import_last = now
         if importing:
             truth["ac_power_w"] = -p_import
-        truth["ac_reactive_power_var"] = CAP_NIGHT * nominal if importing else -TRAFO_Q * ac
+        inv_q = 0.0 if importing else sum(s.reactive_var(s.ac_power_w(now)) for s in self.siblings)  # ek/04b
+        truth["ac_reactive_power_var"] = CAP_NIGHT * nominal if importing else -TRAFO_Q * ac + inv_q
         truth["cos_phi"] = 1.0 if not importing else 0.0
         truth["ac_voltage_v"] = 231.0 + 2.0 * ac / nominal
         truth["ac_current_a"] = abs(float(truth["ac_power_w"])) / (3 * float(truth["ac_voltage_v"]))  # type: ignore[arg-type]

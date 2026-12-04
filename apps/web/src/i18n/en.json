@@ -222,7 +222,10 @@
       "reset_power": "Remove limit",
       "remote_on": "Remote on",
       "remote_off": "Remote off",
-      "reset_alarms": "Reset alarms"
+      "reset_alarms": "Reset alarms",
+      "set_reactive": "Set reactive power (Q)",
+      "set_power_factor": "Set power factor (cos φ)",
+      "reset_reactive": "Reset reactive (cos φ = 1)"
     },
     "reason": "Reason (optional)",
     "review": "Review",
