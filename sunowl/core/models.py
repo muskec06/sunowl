@@ -182,6 +182,9 @@ class NotifyRule(_Model):
     hours: Window | None = None  # local "HH:MM-HH:MM" (may wrap midnight); None = all day
     on_clear: bool = True
     summary: bool = True  # gets the daily summary
+    # Escalation rule (ek/05, D-096): only alarms still open and unacknowledged this many minutes after opening;
+    # such a rule gets nothing else (no open/clear/summary). Quiet hours do not apply; ``hours`` does.
+    escalate_after_min: int | None = Field(default=None, ge=1, le=7 * 24 * 60)
 
 
 class NotifyPolicy(_Model):

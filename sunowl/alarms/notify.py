@@ -16,7 +16,7 @@ from datetime import UTC, datetime, time, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import Row, func, select
+from sqlalchemy import Row, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -49,7 +49,7 @@ def in_window(window: str | None, t: time) -> bool:
 @dataclass(frozen=True)
 class Item:
     id: int
-    change: str  # open | reopen | clear | summary
+    change: str  # open | reopen | clear | summary | escalate
     ts: datetime
     severity: str = "info"
     code: str | None = None
@@ -57,6 +57,17 @@ class Item:
     site: str | None = None
     device: str | None = None
     repeats: int = 0
+    escalate_min: int | None = None  # escalate rows: the delay of the rules they are for
+
+
+def escalation_key(event_id: int, repeats: int, minutes: int) -> str:
+    return f"esc:{event_id}:{repeats}:{minutes}"
+
+
+def escalation_min(key: str | None) -> int | None:
+    if key is None or not key.startswith("esc:"):
+        return None
+    return int(key.rsplit(":", 1)[1])
 
 
 def format_item(item: Item, tz: ZoneInfo) -> tuple[str, str]:
@@ -66,6 +77,8 @@ def format_item(item: Item, tz: ZoneInfo) -> tuple[str, str]:
     when = item.ts.astimezone(tz).strftime("%d.%m %H:%M")
     if item.change == "clear":
         head = f"✓ Kapandı · {sev} · {where}"
+    elif item.change == "escalate":
+        head = f"⏫ Eskalasyon · {sev} · {where} · {item.escalate_min} dk onaylanmadı"
     elif item.change == "reopen":
         head = f"{glyph} {sev} · {where} (tekrar, {item.repeats}. kez)"
     else:
@@ -75,6 +88,10 @@ def format_item(item: Item, tz: ZoneInfo) -> tuple[str, str]:
 
 
 def skip_reason(rule: NotifyRule, item: Item, policy: NotifyPolicy, local: time) -> str | None:
+    if (item.change == "escalate") != (rule.escalate_after_min is not None):
+        return "escalation-only" if rule.escalate_after_min is not None else "not-escalation"
+    if item.change == "escalate" and item.escalate_min != rule.escalate_after_min:
+        return "escalation-delay"
     if item.change == "summary":
         return None if rule.summary else "summary-off"
     if RANK.get(item.severity, 0) < RANK[rule.min_severity]:
@@ -85,6 +102,8 @@ def skip_reason(rule: NotifyRule, item: Item, policy: NotifyPolicy, local: time)
         return "clear-off"
     if not in_window(rule.hours, local):
         return "hours"
+    if item.change == "escalate":
+        return None  # escalations ignore quiet hours: that is their point
     quiet = policy.quiet_hours is not None and in_window(policy.quiet_hours, local)
     if quiet and RANK.get(item.severity, 0) < RANK[policy.quiet_min_severity]:
         return "quiet"
@@ -107,7 +126,47 @@ class Notifier:
         await self.queue_summary()
         async with self.sessions() as s, s.begin():  # ended maintenance windows -> one summary each (ek/03)
             await queue_end_summaries(s, self.org_id, self.now())
+        await self.queue_escalations()
         return await self.process()
+
+    async def queue_escalations(self) -> int:
+        """One ``escalate`` row per (alarm opening, escalation delay) once the alarm has stayed open and
+        unacknowledged that long; idempotent through ``key``. Alarms opened in maintenance never escalate."""
+        delays = sorted({r.escalate_after_min for r in self.policy.rules if r.escalate_after_min is not None})
+        if not delays:
+            return 0
+        now = self.now()
+        n = 0
+        async with self.sessions() as s, s.begin():
+            for minutes in delays:
+                cutoff = now - timedelta(minutes=minutes)
+                floor = min(RANK[r.min_severity] for r in self.policy.rules if r.escalate_after_min == minutes)
+                severities = [v for v, k in RANK.items() if k >= floor]
+                rows = await s.execute(
+                    select(EventRow.id, EventRow.ts, EventRow.data).where(
+                        EventRow.org_id == self.org_id,
+                        EventRow.kind == "alarm",
+                        EventRow.cleared_at.is_(None),
+                        EventRow.ack_at.is_(None),
+                        EventRow.ts <= cutoff,
+                        EventRow.severity.in_(severities),
+                        or_(EventRow.data.is_(None), ~EventRow.data.has_key("maintenance")),
+                    )
+                )
+                for event_id, ts, data in rows.all():
+                    d: dict[str, Any] = dict(data or {})
+                    opened = datetime.fromisoformat(d["last_open"]) if "last_open" in d else ts
+                    if opened > cutoff:
+                        continue  # reopened recently: its own clock
+                    key = escalation_key(event_id, int(d.get("repeats", 0)), minutes)
+                    res = await s.execute(
+                        insert(NotificationRow)
+                        .values(org_id=self.org_id, event_id=event_id, change="escalate", ts=now, key=key, attempts=0)
+                        .on_conflict_do_nothing(index_elements=["key"])
+                        .returning(NotificationRow.id)
+                    )
+                    n += res.first() is not None
+        return n
 
     async def queue_summary(self) -> bool:
         """Queue today's summary once (idempotent through ``key``) after ``summary_at`` local."""
@@ -188,7 +247,12 @@ class Notifier:
                     site=site,
                     device=dev,
                     repeats=int((ev.data or {}).get("repeats", 0)) if ev else 0,
+                    escalate_min=escalation_min(row.key),
                 )
+                if row.change == "escalate" and ev and (ev.cleared_at is not None or ev.ack_at is not None):
+                    row.sent_at, row.result = now, {"*": "skipped:resolved"}  # acked/cleared before it went out
+                    n["closed"] += 1
+                    continue
                 result: dict[str, Any] = dict(row.result or {})
                 errors = 0
                 for rule in self.policy.rules:

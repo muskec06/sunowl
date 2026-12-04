@@ -129,6 +129,7 @@ denetim kaydıyla yapılır. Bu bilinçli bir güvenlik seçimi.
 | Alarm tekrar açıldı | Tekrar sayısıyla | `▲ Uyarı · GES05 (tekrar, 3. kez)` |
 | Alarm kapandı | Kural `on_clear` açıksa | `✓ Kapandı · Kritik · GES03` |
 | Günlük özet | Her sabah 08:00 (yerel) | Açık alarmlar ve günün özeti |
+| Eskalasyon | Alarm X dk açık ve onaylanmamışsa, yalnız eskalasyon kuralına | `⏫ Eskalasyon · Kritik · GES03 · 30 dk onaylanmadı` |
 | Gateway koptu / cihaz offline | Haberleşme alarmı olarak | `■ Kritik · GES07` / `GES07-GW1 bağlantı yok` |
 
 **Kurallar** (data/fleet.yaml → `notify.rules`, her kural bir alıcı grubu):
@@ -136,6 +137,10 @@ denetim kaydıyla yapılır. Bu bilinçli bir güvenlik seçimi.
 - `min_severity`: info / warning / critical (vars. warning).
 - `sites`: yalnızca belirli sahalar (boş = hepsi). Ör. saha bekçisine yalnız kendi sahası.
 - `hours`: kuralın etkin olduğu saat aralığı (ör. vardiya).
+- `escalate_after_min`: kuralı **eskalasyon** kuralı yapar (ör. 30): alarm bu kadar dakika açık kalıp Alarm
+  merkezinde onaylanmazsa bu alıcılara bir kez gider; bu kural başka mesaj almaz. Onaylanan/kapanan alarm
+  eskale olmaz; bakımda açılan alarm eskale olmaz; tekrar açılan alarmın süresi yeniden başlar. Sessiz saatler
+  eskalasyonu durdurmaz. Birden fazla kademe için farklı sürelerle birden fazla kural yazılır (30 dk şef, 120 dk müdür).
 - **Sessiz saatler** (vars. 22:00–07:00): Bu saatlerde yalnızca kritik alarmlar gönderilir.
 - **Bakım / susturma** (Alarm merkezi → Bakım): Bakım penceresinde alarmlar kaydedilir ama gönderilmez; pencere
   bitince hâlâ açık alarmlar tek mesajla gelir (`Bakım bitti (GES03): hâlâ açık 2 alarm — Kritik 1, Uyarı 1`).
@@ -150,6 +155,7 @@ denetim kaydıyla yapılır. Bu bilinçli bir güvenlik seçimi.
 | Operasyon ekibi grubu | Grup sohbeti | warning ve üstü, bütün sahalar, kapanış bildirimi açık |
 | Yönetici | Kişisel sohbet | yalnız critical, günlük özet açık |
 | Saha bekçisi GES03 | Kişisel sohbet | warning ve üstü, `sites: [GES03]`, 07:00–19:00 |
+| Vardiya şefi (eskalasyon) | Kişisel sohbet | critical, `escalate_after_min: 30` |
 
 **Durum:** Kod ve testler hazır. Gerçek bot hesabı ve token henüz oluşturulmadı (ertelendi).
 

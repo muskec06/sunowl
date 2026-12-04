@@ -123,7 +123,7 @@ için ise aşağıdaki boşluklar var. En önemlileri reaktif güç ve bakım mo
 | Pilot 02 | Gerçek **Telegram/SMTP** hesabı | Alarm gelmeyen izleme sistemi pilotta işe yaramaz | Yapılandırma | Kullanıcı (ertelendi) |
 | Ürün P1 | **Reaktif güç**: cos φ / Q izleme + **reaktif ceza takibi** (sayaçtan endüktif/kapasitif oran, EDAŞ sınırları) | Türkiye'de lisanssız GES'lerin sık yaşadığı maliyet; satışta güçlü argüman | Orta | Sınır değerleri müşteriyle doğrulanmalı |
 | Ürün P1 | **Reaktif güç / cos φ kontrolü** (ABB 5xx reaktif register'ları, komut tablosu + geri okuma) | EDAŞ/TEİAŞ talebiyle güç faktörü ayarı | Orta | Faz 10 sonrası, sahada doğrulama ister |
-| Ürün P1 | **Alarm eskalasyonu** (X dk onaylanmazsa üst kişiye) | 7/24 saha güvencesi; bekçi/operatör kaçırırsa yönetici haberdar olur | Küçük | — |
+| ✅ ek/05 | **Alarm eskalasyonu** (X dk onaylanmazsa üst kişiye) | 7/24 saha güvencesi; bekçi/operatör kaçırırsa yönetici haberdar olur | Küçük | — |
 | Ürün P2 | **Üretim tahmini** (ertesi gün, hava tahmininden) + gerçekleşen karşılaştırma | Gelir planı, kısıtlama kararını önceden görmek; lisanslı santralde dengesizlik maliyeti | Orta | Hava tahmini servisi seçimi (ücretli olabilir) |
 | Ürün P2 | **Arıza / iş emri kaydı** (alarmdan iş emri, not, fotoğraf, kapanış) | Bakım ekibinin tek yerden çalışması; O&M firmalarına satış | Orta | — |
 | Ürün P2 | **Entegrasyon**: API anahtarı (servis hesabı), webhook, isteğe bağlı MQTT/Modbus TCP çıkışı | Müşterinin SCADA/ERP/BI sistemine veri verme | Orta | — |
