@@ -1,6 +1,6 @@
 # SunOwl — Özellik ve durum matrisi
 
-Güncelleme: 2026-12-03 (Faz 9 kapandı, Faz 10 pilot bekliyor). Kaynaklar: docs/history/faz-*.md, DECISIONS.md,
+Güncelleme: 2026-12-04 (Faz 9 kapandı, EPİAŞ PTF eklendi, Faz 10 pilot bekliyor). Kaynaklar: docs/history/faz-*.md, DECISIONS.md,
 faz raporları, `sunowl bench`.
 
 **Önemli:** Aşağıdaki "hazır" işaretli özelliklerin tamamı simülatörde ve testlerde doğrulandı. Gerçek sahada
@@ -99,9 +99,37 @@ henüz hiçbiri denenmedi. Gerçek cihaz ilk kez Faz 10'da kullanılacak.
 | P1 | Satıcı lisans anahtarı (`sunowl license keygen`) ve genel anahtarın commit edilmesi | Satıcı (kullanıcı) |
 | P1 | Gerçek SMTP / Telegram hesapları | Kullanıcı kararı (ertelendi) |
 | P1 | EPİAŞ hesabıyla canlı deneme (`sunowl prices fetch --provider epias --day …`), örnek yanıtı fixture yapmak | Kullanıcı: Şeffaflık hesabı + .env |
+| P0 | Yazma kilidi + bakım modu/alarm susturma (bkz. §5) | Pilot öncesi önerilen |
 | P2 | `/sites` saha listesi sayfası | — |
 | P2 | Telegram/e-posta bildirimlerinde kural bazında dil (TR/EN) | — |
 | P2 | Çok kiracılı edge için ingest API + cihaz token'ı | İlk edge müşterisi |
 | P2 | Org yöneticisinden platform toplam MWp'sini gizleme (çok kiracılı barındırma) | Ürün kararı |
 | P2 | Geri yüklemeden sonra eski `sunowl_before_*` veritabanını temizleme hatırlatması | — |
 | P3 | Diğer markaların sahada doğrulanması (Huawei, Sungrow, Solis, Growatt, GoodWe, Entes) | İlgili müşteri sahası |
+
+## 5. Pilot öncesi değerlendirme: yeterli mi, ne eksik? (2026-12-04)
+
+**Sonuç:** Pilot (10 saha × 35 ABB TRIO: izleme, alarm, elle ve otomatik kısıtlama) için yazılım **yeterli**. Pilotu
+engelleyen yazılım eksiği yok. Asıl açıklar sahada çıkacak (register doğrulaması, RS-485 süreleri). Ürün olarak satmak
+için ise aşağıdaki boşluklar var. En önemlileri reaktif güç ve bakım modu.
+
+| Öncelik | Eksik | Neden önemli | Tahmini iş | Karar |
+| --- | --- | --- | --- | --- |
+| Pilot öncesi | Gateway/saha **yazma kilidi** (`writes: false`, sürücü katmanında red) | Faz 10/01–02 boyunca gerçek cihaza yanlışlıkla yazmayı kodla imkânsız kılar; `--read-only` bayrağından güçlü | Küçük | — |
+| Pilot öncesi | **Bakım modu / alarm susturma** (saha, gateway, cihaz; süreli; audit'li) | Devreye alma ve bakımda Telegram/e-posta yağmuru olmaz; PR/kullanılabilirlik hesabı bozulmaz | Küçük–orta | — |
+| Pilot 02 | Gerçek **Telegram/SMTP** hesabı | Alarm gelmeyen izleme sistemi pilotta işe yaramaz | Yapılandırma | Kullanıcı (ertelendi) |
+| Ürün P1 | **Reaktif güç**: cos φ / Q izleme + **reaktif ceza takibi** (sayaçtan endüktif/kapasitif oran, EDAŞ sınırları) | Türkiye'de lisanssız GES'lerin sık yaşadığı maliyet; satışta güçlü argüman | Orta | Sınır değerleri müşteriyle doğrulanmalı |
+| Ürün P1 | **Reaktif güç / cos φ kontrolü** (ABB 5xx reaktif register'ları, komut tablosu + geri okuma) | EDAŞ/TEİAŞ talebiyle güç faktörü ayarı | Orta | Faz 10 sonrası, sahada doğrulama ister |
+| Ürün P1 | **Alarm eskalasyonu** (X dk onaylanmazsa üst kişiye) | 7/24 saha güvencesi; bekçi/operatör kaçırırsa yönetici haberdar olur | Küçük | — |
+| Ürün P2 | **Üretim tahmini** (ertesi gün, hava tahmininden) + gerçekleşen karşılaştırma | Gelir planı, kısıtlama kararını önceden görmek; lisanslı santralde dengesizlik maliyeti | Orta | Hava tahmini servisi seçimi (ücretli olabilir) |
+| Ürün P2 | **Arıza / iş emri kaydı** (alarmdan iş emri, not, fotoğraf, kapanış) | Bakım ekibinin tek yerden çalışması; O&M firmalarına satış | Orta | — |
+| Ürün P2 | **Entegrasyon**: API anahtarı (servis hesabı), webhook, isteğe bağlı MQTT/Modbus TCP çıkışı | Müşterinin SCADA/ERP/BI sistemine veri verme | Orta | — |
+| Ürün P2 | `/sites` saha listesi, PWA service worker + push bildirimi | 10+ sahada gezinme; mobilde çevrimdışı görünüm | Küçük–orta | — |
+| Ürün P3 | Ekipman envanteri (seri no, firmware, garanti bitişi; 1 sa statik okumadan) | Garanti takibi, değişen cihazın izi | Küçük | — |
+| Ürün P3 | Telegram/e-posta dili (TR/EN), SSO (OIDC) | Kurumsal ve yabancı müşteri | Küçük / orta | SSO: müşteri isteğine göre |
+| Ürün P3 | YEKDEM / dengesizlik gelir hesabı | Lisanslı santral müşterisi için | Orta | Ürün kararı |
+
+**Öneri:** Faz 10/01'den önce iki küçük adım: (1) yazma kilidi, (2) bakım modu + alarm susturma. İkisi de
+simülatörde test edilir, gerçek cihaza dokunmaz. Reaktif güç ve tahmin, pilotta ABB reaktif register'ları ve gerçek
+sayaç verisi görüldükten sonra planlanmalı.
+
