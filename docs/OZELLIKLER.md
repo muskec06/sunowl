@@ -99,7 +99,8 @@ henüz hiçbiri denenmedi. Gerçek cihaz ilk kez Faz 10'da kullanılacak.
 | P1 | Satıcı lisans anahtarı (`sunowl license keygen`) ve genel anahtarın commit edilmesi | Satıcı (kullanıcı) |
 | P1 | Gerçek SMTP / Telegram hesapları | Kullanıcı kararı (ertelendi) |
 | P1 | EPİAŞ hesabıyla canlı deneme (`sunowl prices fetch --provider epias --day …`), örnek yanıtı fixture yapmak | Kullanıcı: Şeffaflık hesabı + .env |
-| P0 | Yazma kilidi + bakım modu/alarm susturma (bkz. §5) | Pilot öncesi önerilen |
+| P0 | Yazma kilidi (ek/02) + bakım modu/alarm susturma (ek/03), bkz. §5 | STATUS'a eklendi, Faz 10/01 öncesi |
+| P1 | Reaktif izleme + ceza takibi (ek/04a), reaktif/cos φ kontrolü (ek/04b) | STATUS'a eklendi; 04b sahada onaylı doğrulama ister |
 | P2 | `/sites` saha listesi sayfası | — |
 | P2 | Telegram/e-posta bildirimlerinde kural bazında dil (TR/EN) | — |
 | P2 | Çok kiracılı edge için ingest API + cihaz token'ı | İlk edge müşterisi |
