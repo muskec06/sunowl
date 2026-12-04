@@ -27,3 +27,10 @@
 - Çalıştır: uv run sunowl prices fetch --provider epias --day 2026-12-04 (hesap .env'de olmalı)
 - Karar: D-088
 - Açık/sorun: Canlı doğrulanmadı (hesap yok); fixture doküman şemasıyla sentetik; endDate=startDate aynı günün 24 saatini verdiği varsayıldı (ilk canlı denemede kontrol)
+
+### ek/02-yazma-kilidi — tamam (4da8ae7)
+- Ne var: core/models.py (`Site.writes`=false varsayılan, `Gateway.writes` miras), collector/worker.py (`WritesLocked`, write() kuyruktan önce red), control/executor.py (yeniden deneme yok), control/service.py (`_unlocked` → 403), curtail/scheduler.py (`locked_skipped`), db/sync.py (audit `gateway.writes`), göç 0019; API `/sites` `locked_gateways`; web Kontrol uyarısı; tests/test_write_lock.py
+- Sonraki adımın kullanacağı: `gateway.writes is True` = yazılabilir; gerçek saha config'i yazmadan `writes` vermemeli
+- Çalıştır: uv run pytest -q tests/test_write_lock.py
+- Karar: D-090
+- Açık/sorun: test_sunspec_sim::test_poll_decodes_scaled_values yük altında ara sıra düşüyor (eskiden var, tek başına 5/5 geçiyor); kilitlenen hatta kalıcı sınır kalır (dinamik %100'e döner); yeni gateway eklenirken kilit açıksa ayrıca audit yok (yalnız değişiklik)
