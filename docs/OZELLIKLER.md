@@ -102,7 +102,7 @@ henüz hiçbiri denenmedi. Gerçek cihaz ilk kez Faz 10'da kullanılacak.
 | P1 | Gerçek SMTP / Telegram hesapları | Kullanıcı kararı (ertelendi) |
 | P1 | EPİAŞ hesabıyla canlı deneme (`sunowl prices fetch --provider epias --day …`), örnek yanıtı fixture yapmak | Kullanıcı: Şeffaflık hesabı + .env |
 | ✅ | Yazma kilidi (ek/02) ve bakım modu/alarm susturma (ek/03) | Tamam |
-| P1 | Reaktif izleme + ceza takibi (ek/04a), reaktif/cos φ kontrolü (ek/04b) | 04a1 tamam (sayaçtan aylık oran + alarm + API); 04a2 arayüz; 04b sahada onaylı doğrulama ister |
+| P1 | Reaktif izleme + ceza takibi (ek/04a), reaktif/cos φ kontrolü (ek/04b) | 04a1–04a2 tamam (oran + alarm + API + kart, grafik Q, rapor); ABB inverter Q 🔬 faz-10; 04b sahada onaylı doğrulama ister |
 | P2 | `/sites` saha listesi sayfası | — |
 | P2 | Telegram/e-posta bildirimlerinde kural bazında dil (TR/EN) | — |
 | P2 | Çok kiracılı edge için ingest API + cihaz token'ı | İlk edge müşterisi |

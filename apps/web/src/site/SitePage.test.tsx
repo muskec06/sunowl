@@ -29,7 +29,12 @@ const responses: Record<string, unknown> = {
   "/api/sites": [{ id: 1, code: "GES01", name: "Saha 1", tz: "Europe/Istanbul", installed_kw: 110.4, curtail_mode: "dynamic" }],
   "/api/sites/1/summary": {
     site_id: 1, ts: "", power_w: 0, energy_today_wh: 0, installed_kw: 110.4, devices: 4, online: 4, offline: 0,
-    unknown: 0, active_alarms: 0, gateways_up: 1, gateways_down: 0,
+    unknown: 0, active_alarms: 0, gateways_up: 1, gateways_down: 0, cos_phi: 0.987, reactive_var: -2300,
+  },
+  "/api/sites/1/reactive": {
+    site_id: 1, month: "2026-06", days: 10, import_wh: 200_000,
+    ind: { varh: 10_000, pct: 5, limit_pct: 20, status: "ok" },
+    cap: { varh: 40_000, pct: 20, limit_pct: 15, status: "over" },
   },
   "/api/sites/1/devices": devices,
   "/api/sites/1/gateways": [
@@ -113,5 +118,17 @@ describe("SitePage", () => {
 
     act(() => ws.push({ type: "delta", ts: "", devices: { "13": { ac_power_w: 22_000 } } }));
     expect(within(heat).getByText("Akranlarından belirgin sapan inverter yok")).toBeInTheDocument();
+  });
+
+  it("shows the month's reactive ratios against the limits", async () => {
+    renderPage();
+    const card = await screen.findByRole("region", { name: "Reaktif enerji (bu ay)" });
+    await within(card).findByText("Sınır aşıldı");
+    expect(within(card).getByText("Normal")).toBeInTheDocument();
+    expect(within(card).getByText("%20")).toBeInTheDocument();
+    expect(within(card).getByText("0.987")).toBeInTheDocument();
+    expect(within(card).getByText("-2,3 kvar")).toBeInTheDocument();
+    expect(within(card).getByRole("meter", { name: "Kapasitif" })).toHaveAttribute("aria-valuenow", "20");
+    expect(within(card).getByText(/200 kWh \(10 gün\)/)).toBeInTheDocument();
   });
 });

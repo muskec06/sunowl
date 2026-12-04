@@ -42,6 +42,9 @@ LABELS: dict[str, dict[str, str]] = {
         "export": "Şebekeye verilen, sayaç (kWh)",
         "irradiation": "Işınım, düzlem içi (kWh/m²)",
         "pr": "Performans oranı PR (%)",
+        "import": "Şebekeden çekilen, sayaç (kWh)",
+        "r_ind": "Endüktif reaktif / çekiş (%, sınır {lim:g})",
+        "r_cap": "Kapasitif reaktif / çekiş (%, sınır {lim:g})",
         "none": "Yok",
         "note": "Enerji sayaç farkından; kısıtlama kaybı akranlara/tipik profile göre tahmindir. PR, sahada ışınım "
         "sensörü varsa verilir; inverterler için akran oranı kullanılır.",
@@ -78,6 +81,9 @@ LABELS: dict[str, dict[str, str]] = {
         "export": "Exported, grid meter (kWh)",
         "irradiation": "Irradiation, plane of array (kWh/m²)",
         "pr": "Performance ratio PR (%)",
+        "import": "Imported, grid meter (kWh)",
+        "r_ind": "Inductive reactive / import (%, limit {lim:g})",
+        "r_cap": "Capacitive reactive / import (%, limit {lim:g})",
         "none": "None",
         "note": "Energy from counter differences; curtailment loss is estimated from peers / the typical profile. "
         "PR is given when the site has an irradiance sensor; inverters are compared by peer ratio.",
@@ -110,6 +116,19 @@ th { text-align: left; background: #f3f3f3; } td.n, th.n { text-align: right; }
 .kpi td { font-size: 11pt; } .weak { color: #a66f00; font-weight: bold; } .critical { color: #b00020; }
 .note { color: #666; font-size: 8pt; margin-top: 6mm; }
 """
+
+
+def reactive_rows(rep: SiteReport, labels: dict[str, str]) -> list[tuple[str, float, int]]:
+    """(label, value, digits) for the reactive summary; empty without meter Q (ek/04a2, D-092)."""
+    pct = rep.reactive_pct()
+    if pct is None or rep.import_wh is None:
+        return []
+    ind_lim, cap_lim = rep.reactive_limits
+    return [
+        (labels["import"], rep.import_wh / 1000, 1),
+        (labels["r_ind"].format(lim=ind_lim), pct[0], 1),
+        (labels["r_cap"].format(lim=cap_lim), pct[1], 1),
+    ]
 
 
 def to_html(rep: SiteReport, lang: str = "tr") -> str:
@@ -148,6 +167,7 @@ def to_html(rep: SiteReport, lang: str = "tr") -> str:
             else []
         ),
         *([f"<tr><th>{L['pr']}</th><td class='n'>{n(rep.pr * 100, 1)}</td></tr>"] if rep.pr is not None else []),
+        *(f"<tr><th>{escape(k)}</th><td class='n'>{n(v, d)}</td></tr>" for k, v, d in reactive_rows(rep, L)),
         f"<tr><th>{L['loss']}</th><td class='n'>{n(rep.total.loss_kwh)}</td></tr>",
         f"<tr><th>{L['curtailed']}</th><td class='n'>{n(rep.total.curtailed_h, 2)}</td></tr>",
         f"<tr><th>{L['availability']}</th><td class='n'>{n(rep.total.availability_pct, 1)}</td></tr>",
@@ -216,6 +236,7 @@ def to_xlsx(rep: SiteReport, lang: str = "tr") -> bytes:
         *([(L["export"], round(rep.export_wh / 1000, 3))] if rep.export_wh is not None else []),
         *([(L["irradiation"], round(rep.irradiation_wh_m2 / 1000, 3))] if rep.irradiation_wh_m2 is not None else []),
         *([(L["pr"], round(rep.pr * 100, 2))] if rep.pr is not None else []),
+        *((k, round(v, 3)) for k, v, _ in reactive_rows(rep, L)),
         (L["loss"], round(rep.total.loss_kwh, 3)),
         (L["curtailed"], rep.total.curtailed_h),
         (L["availability"], None if rep.total.availability_pct is None else round(rep.total.availability_pct, 2)),

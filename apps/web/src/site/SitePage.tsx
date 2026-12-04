@@ -14,7 +14,8 @@ import { GatewayPanel } from "./GatewayPanel";
 import { Heatmap } from "./Heatmap";
 import { buildHeatmap } from "./heatmap";
 import { PowerChart } from "./PowerChart";
-import { useGateways, useSiteDevices, useSiteSummary, useTodayPower } from "./hooks";
+import { ReactiveCard } from "./ReactiveCard";
+import { useGateways, useSiteDevices, useSiteReactive, useSiteSummary, useTodayPower } from "./hooks";
 
 const MAX_OUTLIERS = 8;
 
@@ -36,6 +37,7 @@ export function SitePage({ siteId, socket }: { siteId: number; socket?: (url: st
   const devices = useSiteDevices(siteId);
   const gateways = useGateways(siteId);
   const power = useTodayPower(siteId);
+  const reactive = useSiteReactive(siteId);
   const ids = useMemo(() => [siteId], [siteId]);
   const live = useLive(ids, socket);
 
@@ -132,6 +134,9 @@ export function SitePage({ siteId, socket }: { siteId: number; socket?: (url: st
         </Panel>
         <Panel title={t("site.gateways")}>
           <GatewayPanel gateways={gateways.data ?? []} />
+        </Panel>
+        <Panel title={t("reactive.title")}>
+          <ReactiveCard data={reactive.data} cosPhi={summary.data?.cos_phi} q={summary.data?.reactive_var} />
         </Panel>
       </div>
     </div>

@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api/client";
-import type { Device, GatewayHealth, SitePower, SiteSummary } from "../api/types";
+import type { Device, GatewayHealth, SitePower, SiteReactive, SiteSummary } from "../api/types";
 import { startOfDay } from "../components/time";
 
 export function useSiteSummary(siteId: number) {
@@ -37,5 +37,14 @@ export function useTodayPower(siteId: number) {
       return api<SitePower>(`/sites/${siteId}/power?${q}`);
     },
     refetchInterval: 60_000,
+  });
+}
+
+/** Month-to-date reactive ratios against the site's penalty limits (ek/04a2). */
+export function useSiteReactive(siteId: number) {
+  return useQuery({
+    queryKey: ["site-reactive", siteId],
+    queryFn: () => api<SiteReactive>(`/sites/${siteId}/reactive`),
+    refetchInterval: 15 * 60_000,
   });
 }

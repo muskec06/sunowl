@@ -51,6 +51,8 @@ export interface SiteSummary {
   gateways_down: number;
   export_w?: number | null; // grid meter, positive = export
   irradiance_w_m2?: number | null;
+  reactive_var?: number | null; // grid meter Q, capacitive > 0
+  cos_phi?: number | null;
 }
 
 /** Device summary pushed over /ws (snapshot: all fields; delta: only changed ones). */
@@ -102,6 +104,25 @@ export interface SitePower {
   bucket: string;
   unit: string;
   points: [string, number | null][];
+  reactive?: [string, number | null][]; // grid meter Q (var)
+}
+
+export type ReactiveStatus = "ok" | "near" | "over" | "insufficient" | "no_data";
+
+export interface ReactiveKind {
+  varh: number;
+  pct: number | null;
+  limit_pct: number;
+  status: ReactiveStatus;
+}
+
+export interface SiteReactive {
+  site_id: number;
+  month: string; // YYYY-MM
+  days: number;
+  import_wh: number;
+  ind: ReactiveKind;
+  cap: ReactiveKind;
 }
 
 export interface Setpoint {

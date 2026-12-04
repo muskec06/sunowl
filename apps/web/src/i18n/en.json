@@ -508,5 +508,24 @@
     "inMaintenance": "In maintenance",
     "silencedHint": "Opened during maintenance/mute; no notification was sent",
     "siteBadge": "In maintenance: {{reason}} (until {{until}})"
+  },
+  "reactive": {
+    "title": "Reactive energy (this month)",
+    "ind": "Inductive",
+    "cap": "Capacitive",
+    "limit": "limit {{limit}}%",
+    "cosPhi": "cos φ (meter)",
+    "q": "Q (meter)",
+    "q_series": "Reactive power Q",
+    "import": "Drawn from grid: {{v}} ({{days}} days)",
+    "noMeter": "No meter reactive data",
+    "status": {
+      "ok": "Normal",
+      "near": "Near limit",
+      "over": "Limit exceeded",
+      "insufficient": "Not enough data",
+      "no_data": "No data"
+    },
+    "note": "Only intervals drawing from the grid are counted; not a substitute for the bill."
   }
 }

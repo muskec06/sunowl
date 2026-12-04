@@ -508,5 +508,24 @@
     "inMaintenance": "Bakımda",
     "silencedHint": "Bakım/susturma sırasında açıldı; bildirim gönderilmedi",
     "siteBadge": "Bakımda: {{reason}} (bitiş {{until}})"
+  },
+  "reactive": {
+    "title": "Reaktif enerji (bu ay)",
+    "ind": "Endüktif",
+    "cap": "Kapasitif",
+    "limit": "sınır %{{limit}}",
+    "cosPhi": "cos φ (sayaç)",
+    "q": "Q (sayaç)",
+    "q_series": "Reaktif güç Q",
+    "import": "Şebekeden çekilen: {{v}} ({{days}} gün)",
+    "noMeter": "Sayaç reaktif verisi yok",
+    "status": {
+      "ok": "Normal",
+      "near": "Sınıra yakın",
+      "over": "Sınır aşıldı",
+      "insufficient": "Veri yetersiz",
+      "no_data": "Veri yok"
+    },
+    "note": "Yalnızca şebekeden çekiş yapılan dilimler sayılır; fatura yerine geçmez."
   }
 }

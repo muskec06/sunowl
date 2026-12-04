@@ -13,6 +13,16 @@ const UNITS: Record<string, [number, string][]> = {
     [1e3, "kWh"],
     [1, "Wh"],
   ],
+  var: [
+    [1e6, "Mvar"],
+    [1e3, "kvar"],
+    [1, "var"],
+  ],
+  varh: [
+    [1e6, "Mvarh"],
+    [1e3, "kvarh"],
+    [1, "varh"],
+  ],
 };
 
 /** Format an SI value with an auto-scaled prefix: 1234567 W -> "1,23 MW" (tr). */

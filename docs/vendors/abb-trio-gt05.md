@@ -64,7 +64,7 @@ IEEE754 float32, 2 register. Eski sahada çalışan script: düşük adres = DÜ
 | 512 | Permanent aktif güç | 0–100 % / 0–1000 ‰ | Yeni API |
 | 515 | Aktif güç reset → %100 | 1 (toggle) | |
 | 516 | Reaktif güç reset | 1 (toggle) | |
-| 200–227, 506–513 | Reaktif güç / PF | | Kapsam dışı (ileride) |
+| 200–227, 506–513 | Reaktif güç / PF | | 🔬 Yerleşim doğrulanmadı; sahada (faz-10) okunup profile eklenecek (D-093) |
 
 Karar (D-009): yeni API (501/502/508/512/515) birincil; eski (210/212/215) profil seçeneği.
 Eski script ikisini birden yazıyordu; ürün bunu yapmaz.

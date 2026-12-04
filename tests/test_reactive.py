@@ -19,8 +19,10 @@ from sunowl.api.settings import Settings
 from sunowl.core.fleet import sim_fleet
 from sunowl.db.engine import make_engine, session_factory
 from sunowl.db.migrate import upgrade
-from sunowl.db.schema import DeviceRow, EventRow, MeasurementRow, SiteDailyRow, SiteRow
+from sunowl.db.schema import DeviceRow, DeviceStatusRow, EventRow, MeasurementRow, SiteDailyRow, SiteRow
 from sunowl.db.sync import sync_fleet
+from sunowl.reports.data import build_site_report
+from sunowl.reports.render import to_html, to_xlsx
 from sunowl.sim.clock import ManualClock
 from sunowl.sim.device import CAP_NIGHT
 from sunowl.sim.fleet import SimFleet
@@ -114,7 +116,7 @@ async def sf(db_url: str) -> AsyncIterator[Any]:
     eng = make_engine(db_url)
     f = session_factory(eng)
     async with f() as s, s.begin():
-        await sync_fleet(s, sim_fleet(2, 1))
+        await sync_fleet(s, sim_fleet(2, 1, meter="janitza_umg"))
         await add_user(s, email="v@demo.io", password=PW, org_id="demo", role="viewer")
     yield f
     await eng.dispose()
@@ -156,6 +158,21 @@ async def test_alarms_and_api(db_url: str, sf: Any) -> None:
         assert await reactive_alarms(s, "demo", now) == 0  # idempotent
     assert await _open(sf) == [("GES01/reactive", "reactive_cap_over")]
 
+    async with sf() as s, s.begin():
+        rep = await build_site_report(s, "demo", site_id, date(2026, 6, 1), date(2026, 6, 30))
+        meter = await s.scalar(select(DeviceRow.id).where(DeviceRow.name == "GES01-METER"))
+        assert meter is not None
+        t0 = datetime(2026, 6, 21, 7, tzinfo=UTC)
+        for i in range(3):
+            s.add(MeasurementRow(ts=t0 + timedelta(minutes=5 * i), device_id=meter, org_id="demo", ac_power_w=1e4,
+                                 extra={"ac_reactive_power_var": -1000.0 * (i + 1)}))  # fmt: skip
+        lv = {"ac_power_w": 1e4, "ac_reactive_power_var": -2300.0, "cos_phi": 0.97}
+        s.add(DeviceStatusRow(device_id=meter, org_id="demo", status="online", last_seen=t0, last_values=lv))
+    assert rep.reactive_pct() == pytest.approx((0.0, 20.0)) and rep.import_wh == 200_000
+    html = to_html(rep)
+    assert "Kapasitif reaktif / çekiş (%, sınır 15)" in html and "Şebekeden çekilen, sayaç (kWh)" in html
+    assert "Inductive reactive / import (%, limit 20)" in to_html(rep, "en") and to_xlsx(rep)[:2] == b"PK"
+
     app = create_app(Settings(database_url=db_url, jwt_secret="t" * 32, heartbeat=False))
     async with (
         app.router.lifespan_context(app),
@@ -169,6 +186,11 @@ async def test_alarms_and_api(db_url: str, sf: Any) -> None:
         may = (await c.get(f"/sites/{site_id}/reactive", params={"month": "2026-05"})).json()
         assert may["days"] == 1 and may["cap"]["status"] == "insufficient"
         assert (await c.get(f"/sites/{site_id}/reactive", params={"month": "2026-13"})).status_code == 422
+        summ = (await c.get(f"/sites/{site_id}/summary")).json()
+        assert summ["reactive_var"] == -2300 and summ["cos_phi"] == 0.97 and summ["export_w"] == 1e4
+        q = {"from": "2026-06-21T07:00:00Z", "to": "2026-06-21T07:15:00Z"}
+        pw = (await c.get(f"/sites/{site_id}/power", params=q)).json()
+        assert [v for _, v in pw["reactive"]] == [-1000.0, -2000.0, -3000.0]  # 5-min buckets, meter Q
 
     await _days(sf, "GES01", 2_500.0)  # 12.5 % -> near (>= 12 %)
     async with sf() as s, s.begin():

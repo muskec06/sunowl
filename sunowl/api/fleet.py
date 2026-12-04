@@ -63,6 +63,8 @@ class SiteSummary(BaseModel):
     gateways_down: int
     export_w: float | None = None  # grid meter (positive = export), when the site has one online
     irradiance_w_m2: float | None = None  # irradiance sensor, when online
+    reactive_var: float | None = None  # grid meter Q (export-positive: capacitive > 0), ek/04a2
+    cos_phi: float | None = None  # grid meter power factor
 
 
 class DeviceOut(BaseModel):
@@ -101,6 +103,7 @@ class SitePowerOut(BaseModel):
     bucket: str
     unit: str
     points: list[tuple[datetime, float | None]]
+    reactive: list[tuple[datetime, float | None]] = []  # grid meter Q (var), same buckets; empty without a meter
 
 
 class SetpointOut(BaseModel):
@@ -235,10 +238,15 @@ async def site_summary(
             .order_by(DeviceRow.slave_id)
         )
     ).all():
-        key, point = ("export_w", "ac_power_w") if kind == "meter" else ("irradiance_w_m2", "irradiance_w_m2")
-        v = (vals or {}).get(point)
-        if isinstance(v, int | float) and key not in extra:
-            extra[key] = float(v)
+        pairs = (
+            (("export_w", "ac_power_w"), ("reactive_var", "ac_reactive_power_var"), ("cos_phi", "cos_phi"))
+            if kind == "meter"
+            else (("irradiance_w_m2", "irradiance_w_m2"),)
+        )
+        for key, point in pairs:
+            v = (vals or {}).get(point)
+            if isinstance(v, int | float) and key not in extra:
+                extra[key] = float(v)
     return SiteSummary(
         site_id=site.id,
         ts=datetime.now(UTC),
@@ -327,8 +335,29 @@ async def site_power(
     )
     q = select(per_device.c.b, func.sum(per_device.c.p)).group_by(per_device.c.b).order_by(per_device.c.b)
     rows = (await session.execute(q)).all()
+    qv = cast(MeasurementRow.extra["ac_reactive_power_var"].astext, Float)
+    meter_q = (
+        select(bts, func.avg(qv))
+        .join(DeviceRow, DeviceRow.id == MeasurementRow.device_id)
+        .join(GatewayRow, GatewayRow.id == DeviceRow.gateway_id)
+        .where(
+            GatewayRow.site_id == site.id,
+            DeviceRow.kind == "meter",
+            MeasurementRow.org_id == user.org_id,
+            MeasurementRow.ts >= start,
+            MeasurementRow.ts < end,
+            MeasurementRow.extra.has_key("ac_reactive_power_var"),
+        )
+        .group_by(text("b"))
+        .order_by(text("b"))
+    )
+    reactive = [(t, None if v is None else float(v)) for t, v in (await session.execute(meter_q)).all()]
     return SitePowerOut(
-        site_id=site.id, bucket=b, unit="W", points=[(t, None if v is None else float(v)) for t, v in rows]
+        site_id=site.id,
+        bucket=b,
+        unit="W",
+        points=[(t, None if v is None else float(v)) for t, v in rows],
+        reactive=reactive,
     )
 
 

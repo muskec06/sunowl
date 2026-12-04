@@ -89,6 +89,16 @@ class SiteReport:
     export_wh: float | None = None  # grid meter (Faz 8/05b)
     irradiation_wh_m2: float | None = None
     pr: float | None = None
+    import_wh: float | None = None  # grid meter, days with reactive data only (ek/04a2)
+    reactive_ind_varh: float | None = None
+    reactive_cap_varh: float | None = None
+    reactive_limits: tuple[float, float] = (20.0, 15.0)  # inductive, capacitive %
+
+    def reactive_pct(self) -> tuple[float, float] | None:
+        """(inductive %, capacitive %) of the energy drawn over the period; None without meter Q / import."""
+        if self.reactive_ind_varh is None or self.reactive_cap_varh is None or not self.import_wh:
+            return None
+        return 100 * self.reactive_ind_varh / self.import_wh, 100 * self.reactive_cap_varh / self.import_wh
 
     @property
     def kind(self) -> str:
@@ -141,6 +151,12 @@ async def build_site_report(
     )
     if any(r.export_wh is not None for r in sd):
         rep.export_wh = sum(r.export_wh or 0.0 for r in sd)
+    rq = [r for r in sd if r.reactive_ind_varh is not None]
+    rep.reactive_limits = (site.reactive_ind_limit_pct, site.reactive_cap_limit_pct)
+    if rq:
+        rep.import_wh = sum(r.import_wh or 0.0 for r in rq)
+        rep.reactive_ind_varh = sum(r.reactive_ind_varh or 0.0 for r in rq)
+        rep.reactive_cap_varh = sum(r.reactive_cap_varh or 0.0 for r in rq)
     with_h = [r for r in sd if r.irradiation_wh_m2 is not None]
     if with_h:
         rep.irradiation_wh_m2 = sum(r.irradiation_wh_m2 or 0.0 for r in with_h)
