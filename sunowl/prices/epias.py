@@ -31,6 +31,7 @@ TEST_CAS = "https://giris-prp.epias.com.tr"
 PROD_API = "https://seffaflik.epias.com.tr"
 MCP_PATH = "/electricity-service/v1/markets/dam/data/mcp"
 TICKETS_PATH = "/cas/v1/tickets"  # no trailing slash: CAS answers 400/404 otherwise
+NOT_PUBLISHED = "(BUS)SEF1124"  # 400 for a day whose prices are not out yet (day-ahead results ~14:00 local)
 
 
 class EpiasSecrets(BaseSettings):
@@ -44,6 +45,24 @@ class EpiasSecrets(BaseSettings):
     @property
     def configured(self) -> bool:
         return bool(self.username and self.password and self.password.get_secret_value())
+
+
+def error_codes(r: httpx.Response) -> list[str]:
+    """``errors[].errorCode`` of a service error. Only the codes: the body also echoes the account's user name."""
+    try:
+        body: object = r.json()
+    except ValueError:
+        return []
+    errors = cast(dict[str, object], body).get("errors") if isinstance(body, dict) else None
+    if not isinstance(errors, list):
+        return []
+    out: list[str] = []
+    for e in cast(list[object], errors):
+        if isinstance(e, dict):
+            code = cast(dict[str, object], e).get("errorCode")
+            if isinstance(code, str):
+                out.append(code[:40])
+    return out
 
 
 class EpiasAuthError(PriceUnavailable):
@@ -149,7 +168,10 @@ class EpiasProvider:
             self._tgt = None
             r = await self._post_mcp(await self._login(), day)
         if r.status_code != 200:
-            raise PriceUnavailable(f"EPİAŞ PTF {day}: HTTP {r.status_code}")
+            codes = error_codes(r)
+            if NOT_PUBLISHED in codes:
+                raise PriceUnavailable(f"{day}: EPİAŞ PTF henüz yayımlanmamış (gün öncesi sonuçları ~14:00'te)")
+            raise PriceUnavailable(f"EPİAŞ PTF {day}: HTTP {r.status_code}" + (f" {','.join(codes)}" if codes else ""))
         try:
             body = r.json()
         except ValueError:

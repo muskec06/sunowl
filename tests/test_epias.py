@@ -107,6 +107,16 @@ async def test_failures_are_price_unavailable_without_secrets() -> None:
     p = provider(Fake(mcp=lambda r: httpx.Response(200, json={"items": [], "page": {}})))
     with pytest.raises(PriceUnavailable, match="yayımlanmamış"):
         await p.fetch_day(D)
+    early = {"status": "400 BAD_REQUEST", "userName": "ops@example.com", "errors": [
+        {"errorCode": "(BUS)SEF1124", "errorMessage": "tarihli veri saat 14 öncesinde mevcut değil!"}
+    ]}  # fmt: skip
+    p = provider(Fake(mcp=lambda r: httpx.Response(400, json=early)))  # tomorrow asked before ~14:00 (live, 2026-12)
+    with pytest.raises(PriceUnavailable, match="henüz yayımlanmamış") as e3:
+        await p.fetch_day(D)
+    assert "ops@" not in str(e3.value)  # the error body echoes the account; never surface it
+    p = provider(Fake(mcp=lambda r: httpx.Response(400, json={"errors": [{"errorCode": "(BUS)X1"}]})))
+    with pytest.raises(PriceUnavailable, match=r"HTTP 400 \(BUS\)X1"):
+        await p.fetch_day(D)
     p = provider(Fake(mcp=lambda r: httpx.Response(500)))
     with pytest.raises(PriceUnavailable, match="HTTP 500"):
         await p.fetch_day(D)
