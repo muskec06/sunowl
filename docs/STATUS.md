@@ -5,7 +5,7 @@ Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu bur
 docs/steps/<faz>/ dosya adlarından kurulur.
 
 **Sıradaki adım:** faz-10/01b-salt-okuma-ges01
-**Rapor sayacı:** 1/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Rapor sayacı:** 2/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** [2026-12-02-faz-9-faz-sonu](reports/2026-12-02-faz-9-faz-sonu.md)
 **Tamamlanan fazlar:** Faz 0 (6b028fe), Faz 1 (8a5e60f), Faz 2 (6cc03c2), Faz 3 (c7a1ae9), Faz 4 (c6d9ae9), Faz 5 (03e7e73), Faz 6 (f1cab3d), Faz 7 (250a39e), Faz 8 (e829502), Faz 9 (f7c1159)
 
@@ -39,7 +39,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | [ek/04b1-reaktif-kontrol-sim](steps/ek/04b1-reaktif-kontrol-sim.md) | tamam | f7ce31c |
 | [ek/04b2-reaktif-kontrol-arayuz](steps/ek/04b2-reaktif-kontrol-arayuz.md) | tamam | 5ecaaf4 |
 | [ek/05-alarm-eskalasyonu](steps/ek/05-alarm-eskalasyonu.md) | tamam | e062fa3 |
-| [ek/06-epias-canli](steps/ek/06-epias-canli.md) | bekliyor | |
+| [ek/06-epias-canli](steps/ek/06-epias-canli.md) | tamam | 1648553 |
 | [01b-salt-okuma-ges01](steps/faz-10/01b-salt-okuma-ges01.md) | bekliyor | |
 | [02-tum-sahalar-okuma](steps/faz-10/02-tum-sahalar-okuma.md) | bekliyor | |
 | [03-tek-inverter-kontrol](steps/faz-10/03-tek-inverter-kontrol.md) | bekliyor | |
@@ -58,6 +58,14 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı · ertelendi
 
 ## Son devir notları (en fazla 3; eskiler docs/history/<faz>.md'ye)
 
+### ek/06-epias-canli — tamam (1648553)
+- Ne var: prices/epias.py `error_codes` (yalnız errorCode; gövde kullanıcı adını içeriyor), `NOT_PUBLISHED` (BUS)SEF1124 → "henüz yayımlanmamış"
+- Canlı sonuç (2026-12-17): CAS TGT 201; PTF 16.12 24 saat 713,87…4300, 17.12 24 saat 2749,98…4500 TL/MWh; 18.12 14:00 öncesi SEF1124
+- Sonraki adımın kullanacağı: ortamda SUNOWL_EPIAS_USERNAME/PASSWORD; `uv run sunowl prices fetch --provider epias [--watch]`
+- Çalıştır: uv run pytest -q tests/test_epias.py
+- Karar: yok
+- Açık/sorun: hesap bilgileri bulut ortam değişkeninde düz metin (kullanıcı ekledi); üretim sunucusunda .env'e taşınmalı
+
 ### ek/05-alarm-eskalasyonu — tamam (e062fa3)
 - Ne var: NotifyRule `escalate_after_min`; alarms/notify.py `Notifier.queue_escalations`, `escalation_key/escalation_min`, `skip_reason` eskalasyon yönlendirmesi, `format_item` "⏫ Eskalasyon"
 - Sonraki adımın kullanacağı: fleet.yaml `notify.rules: [{name: sef, channel: telegram, to: [...], min_severity: critical, escalate_after_min: 30}]`
@@ -71,10 +79,3 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı · ertelendi
 - Çalıştır: pnpm -C apps/web vitest run src/control
 - Karar: yok (D-095'e göre: kapasitif = negatif)
 - Açık/sorun: cihaz sayfası reaktif ayarı genel nokta listesinde gösteriyor (ayrı kart yok)
-
-### ek/04b1-reaktif-kontrol-sim — tamam (f7ce31c)
-- Ne var: profile `WriteStep/Readback.type` (u16/i16/f32), codec `encode_step/decode_step/resolve_step_number`, CommandType `set_reactive/set_power_factor/reset_reactive` (q_pct, pf), executor planları; ABB profili 301 Q + 506–514 ayar okuma + 3 yetenek; sim Q/PF fiziği, sayaç Q'suna inverter katkısı
-- Sonraki adımın kullanacağı: `POST /commands {cmd_type: "set_power_factor", pf, target}` (mode=permanent, onay gerekli); i18n `control.cmd.*`
-- Çalıştır: uv run pytest -q tests/test_reactive_control.py
-- Karar: D-095 (yalnız permanent; negatif = kapasitif; onay gerekli)
-- Açık/sorun: yavaş turda cihaz başına +1 istek (grid_q); okunan Q işareti sahada (04b3) doğrulanmalı

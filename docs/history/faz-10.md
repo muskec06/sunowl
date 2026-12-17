@@ -62,3 +62,10 @@
 - Çalıştır: uv run sunowl probe --site GES01 --out data/pilot/ges01-probe.md
 - Karar: D-094 (iki katmanlı salt okuma; faz-10/01 → 01a/01b)
 - Açık/sorun: 01b kullanıcı onayı + sunucu erişimi + gateway IP/inverter listesi ister; bu konteyner saha ağına erişemez
+
+### ek/04b1-reaktif-kontrol-sim — tamam (f7ce31c)
+- Ne var: profile `WriteStep/Readback.type` (u16/i16/f32), codec `encode_step/decode_step/resolve_step_number`, CommandType `set_reactive/set_power_factor/reset_reactive` (q_pct, pf), executor planları; ABB profili 301 Q + 506–514 ayar okuma + 3 yetenek; sim Q/PF fiziği, sayaç Q'suna inverter katkısı
+- Sonraki adımın kullanacağı: `POST /commands {cmd_type: "set_power_factor", pf, target}` (mode=permanent, onay gerekli); i18n `control.cmd.*`
+- Çalıştır: uv run pytest -q tests/test_reactive_control.py
+- Karar: D-095 (yalnız permanent; negatif = kapasitif; onay gerekli)
+- Açık/sorun: yavaş turda cihaz başına +1 istek (grid_q); okunan Q işareti sahada (04b3) doğrulanmalı
