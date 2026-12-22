@@ -83,3 +83,11 @@
 - Çalıştır: uv run pytest -q tests/test_escalation.py
 - Karar: D-096 (eskalasyon = gecikmeli bildirim kuralı; onay/kapanış/bakım düşürür; sessiz saat yok)
 - Açık/sorun: kural düzenleme arayüzü yok (fleet.yaml); gerçek Telegram hesabı hâlâ ertelendi
+
+### ek/06-epias-canli — tamam (1648553)
+- Ne var: prices/epias.py `error_codes` (yalnız errorCode; gövde kullanıcı adını içeriyor), `NOT_PUBLISHED` (BUS)SEF1124 → "henüz yayımlanmamış"
+- Canlı sonuç (2026-12-17): CAS TGT 201; PTF 16.12 24 saat 713,87…4300, 17.12 24 saat 2749,98…4500 TL/MWh; 18.12 14:00 öncesi SEF1124
+- Sonraki adımın kullanacağı: ortamda SUNOWL_EPIAS_USERNAME/PASSWORD; `uv run sunowl prices fetch --provider epias [--watch]`
+- Çalıştır: uv run pytest -q tests/test_epias.py
+- Karar: yok
+- Açık/sorun: hesap bilgileri bulut ortam değişkeninde düz metin (kullanıcı ekledi); üretim sunucusunda .env'e taşınmalı

@@ -4,8 +4,8 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** ek/09-arayuz-tamamlama (saha adımları kullanıcı onayı bekliyor)
-**Rapor sayacı:** 0/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Sıradaki adım:** faz-10/01b-salt-okuma-ges01 (kullanıcı onayı ve saha erişimi bekliyor)
+**Rapor sayacı:** 1/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** [2026-12-22-faz-10-ara-3](reports/2026-12-22-faz-10-ara-3.md)
 **Tamamlanan fazlar:** Faz 0 (6b028fe), Faz 1 (8a5e60f), Faz 2 (6cc03c2), Faz 3 (c7a1ae9), Faz 4 (c6d9ae9), Faz 5 (03e7e73), Faz 6 (f1cab3d), Faz 7 (250a39e), Faz 8 (e829502), Faz 9 (f7c1159)
 
@@ -61,6 +61,13 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı · ertelendi
 
 ## Son devir notları (en fazla 3; eskiler docs/history/<faz>.md'ye)
 
+### ek/09-arayuz-tamamlama — tamam (78fddbd)
+- Ne var: web fleet/SitesPage.tsx (sıralanabilir liste) + fleet/useFleet.ts (genel bakışla ortak); pages/NotFound.tsx (menülü 404, `/sites/abc` dahil); AppShell telefon menüsü; audit/describe.ts (`actionText/targetText/detailText`); drivers/profile.py `enum_text`, `enum_label(..., lang)`; scripts/check.sh testleri 3 paralel grupta çalıştırır (4 dk → 2 dk)
+- Ölçüm: 12 sayfa + 404, 390 ve 320 px genişlikte yatay taşma 0 (önce saha sayfası 543/390)
+- Çalıştır: bash scripts/check.sh
+- Karar: D-100
+- Açık/sorun: ABB dışındaki markaların kod metinleri İngilizce; eskiden açılmış alarmların metni değişmez; 3. grup cila yapılmadı (tema değişince grafik rengi, sayı biçimi, sayfa başlıkları, odak/Esc)
+
 ### ek/08-arayuz-guven — tamam (cdb5d19)
 - Ne var: api/commands.py `CommandScope` (`_outs`, sayfa başına tek sorgu); api/fleet.py `SiteSummary.worst_alarm/curtailed/curtail_min_pct/curtail_max_pct`; web components/LoadError.tsx (`LoadError`, `NoData`, `hasFailed`), CurtailBadge.tsx, live/LiveIndicator.tsx, live/store.ts `siteHealth/alarmTone`; ControlPage iki adımlı onay
 - Sonraki adımın kullanacağı: yeni ekranda `<LoadError queries={[...]}/>` + boş panelde `<NoData query/>`; `siteHealth(summary)`
@@ -75,11 +82,3 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı · ertelendi
 - Çalıştır: uv run pytest -q tests/test_control_isolation.py
 - Karar: D-098
 - Açık/sorun: giriş denemesi sınırı ve şifre değiştirme/sıfırlama yok; fleet.yaml'da olmayan cihaz broadcast'i duyar
-
-### ek/06-epias-canli — tamam (1648553)
-- Ne var: prices/epias.py `error_codes` (yalnız errorCode; gövde kullanıcı adını içeriyor), `NOT_PUBLISHED` (BUS)SEF1124 → "henüz yayımlanmamış"
-- Canlı sonuç (2026-12-17): CAS TGT 201; PTF 16.12 24 saat 713,87…4300, 17.12 24 saat 2749,98…4500 TL/MWh; 18.12 14:00 öncesi SEF1124
-- Sonraki adımın kullanacağı: ortamda SUNOWL_EPIAS_USERNAME/PASSWORD; `uv run sunowl prices fetch --provider epias [--watch]`
-- Çalıştır: uv run pytest -q tests/test_epias.py
-- Karar: yok
-- Açık/sorun: hesap bilgileri bulut ortam değişkeninde düz metin (kullanıcı ekledi); üretim sunucusunda .env'e taşınmalı
