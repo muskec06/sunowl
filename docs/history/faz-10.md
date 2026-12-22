@@ -69,3 +69,10 @@
 - Çalıştır: uv run pytest -q tests/test_reactive_control.py
 - Karar: D-095 (yalnız permanent; negatif = kapasitif; onay gerekli)
 - Açık/sorun: yavaş turda cihaz başına +1 istek (grid_q); okunan Q işareti sahada (04b3) doğrulanmalı
+
+### ek/04b2-reaktif-kontrol-arayuz — tamam (5ecaaf4)
+- Ne var: web control/api.ts (`CMD_TYPES` + reaktif tipler, `signed`, `paramText`), ControlPage reaktif alanları (Q % / cos φ + kapasitif/endüktif yön, açıklama), onay/izleme/geçmişte parametre metni; i18n `control.qPct/pf/exc/*`, `points.x_reactive_mode/x_permanent_*`
+- Sonraki adımın kullanacağı: Kontrol ekranı → "Güç faktörü (cos φ) ayarla" (onaylı, permanent)
+- Çalıştır: pnpm -C apps/web vitest run src/control
+- Karar: yok (D-095'e göre: kapasitif = negatif)
+- Açık/sorun: cihaz sayfası reaktif ayarı genel nokta listesinde gösteriyor (ayrı kart yok)
