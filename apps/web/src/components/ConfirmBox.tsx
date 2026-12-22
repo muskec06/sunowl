@@ -15,7 +15,7 @@ export function ConfirmBox({
   role: "dialog" | "group";
   label: string;
   onClose: () => void;
-  returnTo: RefObject<HTMLButtonElement | null>;
+  returnTo: RefObject<HTMLElement | null>;
   children: ReactNode;
 }) {
   const box = useRef<HTMLDivElement>(null);

@@ -38,6 +38,7 @@ export const NAV_GROUPS: { key: string; items: NavItem[] }[] = [
   {
     key: "nav.group.admin",
     items: [
+      { to: "/users", key: "nav.users", icon: "users", admin: true },
       { to: "/audit", key: "nav.audit", icon: "audit", admin: true },
       { to: "/system", key: "nav.system", icon: "system", admin: true },
       { to: "/settings", key: "nav.settings", icon: "settings" },

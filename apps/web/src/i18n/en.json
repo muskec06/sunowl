@@ -20,7 +20,8 @@
       "operate": "Operate",
       "admin": "Admin"
     },
-    "menu": "Menu"
+    "menu": "Menu",
+    "users": "Users"
   },
   "auth": {
     "title": "Sign in",
@@ -670,5 +671,40 @@
     "title": "Page not found",
     "text": "There is no page at this address; the link may be old or incomplete.",
     "home": "Back to overview"
+  },
+  "users": {
+    "adminOnly": "Only administrators can see users.",
+    "add": "Add user",
+    "addButton": "Add",
+    "name": "Name (optional)",
+    "user": "User",
+    "role": "Role",
+    "actions": "Actions",
+    "you": "you",
+    "active": "Active",
+    "inactive": "Disabled",
+    "waiting": "Has to set a password",
+    "selfHint": "Password and 2FA: Settings",
+    "tempTitle": "Temporary password",
+    "tempHint": "Shown only now. Pass it on over a safe channel; the user chooses their own at the first sign-in.",
+    "tempDone": "Passed on, hide",
+    "do": {
+      "password": "Reset password",
+      "2fa": "Reset 2FA",
+      "deactivate": "Disable",
+      "activate": "Enable",
+      "role": "Change role"
+    },
+    "explain": {
+      "password": "A temporary password is generated and the user's open sessions end.",
+      "2fa": "Turns off the user's two-step sign-in; for a lost phone.",
+      "deactivate": "The user can no longer sign in; their records are kept.",
+      "activate": "The user can sign in again."
+    },
+    "roleHelp": {
+      "viewer": "Viewer: sees data, alarms and reports.",
+      "operator": "Operator: requests commands and acknowledges alarms; site-wide commands wait for an administrator.",
+      "admin": "Administrator: approves commands, manages users and organisation settings."
+    }
   }
 }

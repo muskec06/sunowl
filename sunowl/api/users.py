@@ -3,14 +3,14 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from sunowl.api.admin import add_user, reset_password
 from sunowl.api.auth import CurrentUser, UserOut, current_user, require_role
 from sunowl.api.deps import get_session
-from sunowl.api.security import Role
+from sunowl.api.security import Role, temporary_password
 from sunowl.db.audit import audit
 from sunowl.db.orgs import OrgLimitError, check_limits
 from sunowl.db.schema import UserRow
@@ -24,10 +24,14 @@ class RoleIn(BaseModel):
 
 
 class UserIn(BaseModel):
-    email: str
-    password: str
+    email: str = Field(max_length=254)
+    password: str | None = None  # None: a temporary password is generated and returned once
     role: str = "viewer"
     name: str = ""
+
+
+class UserCreatedOut(UserOut):
+    temporary_password: str | None = None
 
 
 class ActiveIn(BaseModel):
@@ -35,7 +39,8 @@ class ActiveIn(BaseModel):
 
 
 def _out(u: UserRow) -> UserOut:
-    return UserOut(id=u.id, org_id=u.org_id, email=u.email, name=u.name, role=u.role, totp_enabled=u.totp_enabled)
+    return UserOut(id=u.id, org_id=u.org_id, email=u.email, name=u.name, role=u.role, totp_enabled=u.totp_enabled,
+                   password_change_required=u.must_change_password, active=u.active)  # fmt: skip
 
 
 async def _get_in_org(session: AsyncSession, user_id: int, org_id: str) -> UserRow:
@@ -77,6 +82,8 @@ async def set_role(
     except ValueError as e:
         raise HTTPException(422, str(e)) from None
     row = await _get_in_org(session, user_id, user.org_id)
+    if row.id == user.id:  # with the same rule for /active every org keeps an active admin
+        raise HTTPException(409, "kendi rolünüzü değiştiremezsiniz")
     old = row.role
     row.role = role.name.lower()
     audit(
@@ -89,19 +96,20 @@ async def set_role(
 @router.post("", status_code=201)
 async def create_user(
     body: UserIn, user: CurrentUser = Depends(admin_only), session: AsyncSession = Depends(get_session)
-) -> UserOut:
+) -> UserCreatedOut:
     """Create a user in the caller's org (the org's user limit applies)."""
+    temp = temporary_password() if body.password is None else None
     try:
         row = await add_user(
-            session, email=body.email, password=body.password, org_id=user.org_id, role=body.role, name=body.name,
-            actor=user.email,
+            session, email=body.email, password=temp or body.password or "", org_id=user.org_id, role=body.role,
+            name=body.name, actor=user.email, temporary=temp is not None,
         )  # fmt: skip
     except OrgLimitError as e:
         raise HTTPException(409, str(e)) from None
     except ValueError as e:
         raise HTTPException(422, str(e)) from None
     await session.commit()
-    return _out(row)
+    return UserCreatedOut(**_out(row).model_dump(), temporary_password=temp)
 
 
 @router.put("/{user_id}/active")

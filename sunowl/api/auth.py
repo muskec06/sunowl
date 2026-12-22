@@ -59,6 +59,7 @@ class UserOut(BaseModel):
     email: str
     name: str
     role: str
+    active: bool = True
     totp_enabled: bool = False
     mfa_setup_required: bool = False  # org requires 2FA for this role and it is not set up: only /auth/* works
     password_change_required: bool = False  # signed in with a temporary password: only /auth/* works

@@ -28,7 +28,7 @@ export function detailText(
   siteCode: (id: number) => string | undefined,
 ): string {
   if (!data) return "";
-  const { from, to, type, mode, params, target, ...rest } = data;
+  const { from, to, type, mode, params, target, old, new: next, ...rest } = data;
   const tr = (prefix: string, v: unknown) => (exists(`${prefix}.${String(v)}`) ? t(`${prefix}.${String(v)}`) : String(v));
   const out: string[] = [];
   const p = (params ?? {}) as { pct?: number; q_pct?: number; pf?: number; reason?: string };
@@ -42,6 +42,7 @@ export function detailText(
   }
   if (mode !== undefined && mode !== null) out.push(tr("control.modes", mode));
   if (from !== undefined && to !== undefined) out.push(`${tr("control.status", from)} → ${tr("control.status", to)}`);
+  if (old !== undefined && next !== undefined) out.push(`${tr("role", old)} → ${tr("role", next)}`); // user.role_changed
   if (p.reason) out.push(`${t("control.reasonShort")}: ${p.reason}`);
   for (const [k, v] of Object.entries(rest)) {
     const value = k === "role" ? tr("role", v) : v !== null && typeof v === "object" ? JSON.stringify(v) : String(v);

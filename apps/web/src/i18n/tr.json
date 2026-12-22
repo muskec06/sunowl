@@ -20,7 +20,8 @@
       "operate": "İşletme",
       "admin": "Yönetim"
     },
-    "menu": "Menü"
+    "menu": "Menü",
+    "users": "Kullanıcılar"
   },
   "auth": {
     "title": "Giriş yap",
@@ -670,5 +671,40 @@
     "title": "Sayfa bulunamadı",
     "text": "Bu adreste bir sayfa yok; bağlantı eski ya da eksik olabilir.",
     "home": "Genel bakışa dön"
+  },
+  "users": {
+    "adminOnly": "Kullanıcıları yalnız yöneticiler görebilir.",
+    "add": "Kullanıcı ekle",
+    "addButton": "Ekle",
+    "name": "Ad (isteğe bağlı)",
+    "user": "Kullanıcı",
+    "role": "Rol",
+    "actions": "İşlemler",
+    "you": "siz",
+    "active": "Etkin",
+    "inactive": "Devre dışı",
+    "waiting": "Şifresini belirleyecek",
+    "selfHint": "Şifre ve 2FA: Ayarlar",
+    "tempTitle": "Geçici şifre",
+    "tempHint": "Yalnız şimdi gösterilir. Kullanıcıya güvenli bir yoldan iletin; ilk girişte kendi şifresini belirleyecek.",
+    "tempDone": "İlettim, gizle",
+    "do": {
+      "password": "Şifre sıfırla",
+      "2fa": "2FA sıfırla",
+      "deactivate": "Devre dışı bırak",
+      "activate": "Etkinleştir",
+      "role": "Rolü değiştir"
+    },
+    "explain": {
+      "password": "Geçici bir şifre üretilir ve kullanıcının açık oturumları kapanır.",
+      "2fa": "Kullanıcının iki adımlı doğrulaması kapanır; telefonunu kaybettiyse kullanın.",
+      "deactivate": "Kullanıcı artık giriş yapamaz; kayıtları korunur.",
+      "activate": "Kullanıcı yeniden giriş yapabilir."
+    },
+    "roleHelp": {
+      "viewer": "İzleyici: verileri, alarmları ve raporları görür.",
+      "operator": "Operatör: komut ister ve alarm onaylar; saha genelindeki komutlar yönetici onayı bekler.",
+      "admin": "Yönetici: komutları onaylar, kullanıcıları ve kuruluş ayarlarını yönetir."
+    }
   }
 }

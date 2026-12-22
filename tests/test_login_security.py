@@ -159,3 +159,21 @@ async def test_admin_resets_another_users_password(ctx: tuple[httpx.AsyncClient,
     temp = (await admin.post(f"/users/{op}/password/reset")).json()["temporary_password"]
     assert (await c.get("/auth/me")).status_code == 401 and (await login(c)).status_code == 401
     assert (await login(c, temp)).json()["password_change_required"] is True
+
+
+async def test_new_user_with_temporary_password_and_last_admin_rule(
+    ctx: tuple[httpx.AsyncClient, httpx.AsyncClient, str],
+) -> None:
+    c, admin, _ = ctx
+    me = (await login(admin, email="admin@a.com")).json()["id"]
+    r = await admin.post("/users", json={"email": " New@A.com ", "role": "viewer", "name": "Yeni"})
+    u = r.json()
+    assert r.status_code == 201 and u["email"] == "new@a.com" and u["password_change_required"]
+    assert (await login(c, u["temporary_password"], "new@a.com")).json()["password_change_required"] is True
+    r = await admin.post("/users", json={"email": "own@a.com", "password": NEW})
+    assert r.json()["temporary_password"] is None and not r.json()["password_change_required"]
+    listed = {x["email"]: x for x in (await admin.get("/users")).json()}
+    assert listed["new@a.com"]["password_change_required"] and "temporary_password" not in listed["new@a.com"]
+    assert (await admin.put(f"/users/{u['id']}/active", json={"active": False})).json()["active"] is False
+    assert (await admin.put(f"/users/{me}/role", json={"role": "viewer"})).status_code == 409
+    assert (await admin.put(f"/users/{me}/active", json={"active": False})).status_code == 409
