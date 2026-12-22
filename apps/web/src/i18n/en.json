@@ -19,7 +19,8 @@
       "monitor": "Monitor",
       "operate": "Operate",
       "admin": "Admin"
-    }
+    },
+    "menu": "Menu"
   },
   "auth": {
     "title": "Sign in",
@@ -55,11 +56,12 @@
   "common": {
     "loading": "Loading…",
     "empty": "No records",
-    "comingSoon": "This screen arrives in a later step.",
     "loadError": "Data could not be loaded. Connection or server error.",
     "staleError": "Data is not refreshing; the values shown may be old.",
     "panelError": "This data could not be loaded.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "yes": "Yes",
+    "no": "No"
   },
   "role": {
     "viewer": "Viewer",
@@ -124,7 +126,7 @@
     "identity": "Identity",
     "vendor": "Vendor-specific values",
     "events": "Events",
-    "setpoint": "Power limit (setpoint)",
+    "setpoint": "Power limit",
     "target": "Target",
     "actual": "Actual",
     "targetNone": "No command",
@@ -178,7 +180,35 @@
     "dc2_power_w": "DC2 power",
     "x_reactive_mode": "Reactive control mode",
     "x_permanent_q_pct": "Permanent Q setting",
-    "x_permanent_pf": "Permanent cos φ setting"
+    "x_permanent_pf": "Permanent cos φ setting",
+    "x_dynamic_power_pct": "Dynamic power limit",
+    "x_permanent_power_pct": "Permanent power limit",
+    "x_legacy_dynamic_power_pct": "Dynamic power limit (old register)",
+    "x_legacy_permanent_power_pct": "Permanent power limit (old register)",
+    "x_dynamic_q_pct": "Dynamic Q setting",
+    "x_dynamic_pf": "Dynamic cos φ setting",
+    "x_dynamic_timeout_min": "Dynamic limit timeout (min)",
+    "x_ramp_interval": "Ramp interval (device code)",
+    "x_active_power_mode": "Active power mode (device code)",
+    "x_power_unit": "Power unit (device code)",
+    "x_remote_off": "Remote off (device code)",
+    "x_transient_adjustable": "Transient adjustable (device code)",
+    "x_display_board_present": "Display board present",
+    "x_comm_board_present": "Communication board present",
+    "x_fuse_board_present": "Fuse board present",
+    "x_comm_board_status": "Communication board status",
+    "x_comm_board_flags": "Communication board flags",
+    "x_fuse_board_status1": "Fuse board status 1",
+    "x_fuse_board_status2": "Fuse board status 2",
+    "x_fuse_board_status3": "Fuse board status 3",
+    "x_fuse_board_status4": "Fuse board status 4",
+    "x_fuse_board_status5": "Fuse board status 5",
+    "x_fuse_board_status6": "Fuse board status 6",
+    "x_pt100_c": "PT100 temperature",
+    "x_pt1000_c": "PT1000 temperature",
+    "x_ntc_c": "NTC temperature",
+    "x_ai1": "Analogue input 1",
+    "x_ai2": "Analogue input 2"
   },
   "history": {
     "title": "Charts",
@@ -204,7 +234,7 @@
     "error": "Could not load data: {{message}}"
   },
   "control": {
-    "locked": "🔒 Write-locked: {{gws}}. Commands to these lines are refused; unlock with the \"writes\" setting in fleet.yaml.",
+    "locked": "🔒 Write-locked: {{gws}}. Commands to these lines are refused; the system administrator lifts the lock.",
     "title": "Control",
     "viewerOnly": "Sending commands requires the operator role; you can only watch this screen.",
     "new": "New command",
@@ -219,7 +249,7 @@
     "pct": "Power limit (%)",
     "mode": "Mode",
     "modes": {
-      "dynamic": "Dynamic (keepalive)",
+      "dynamic": "Dynamic (lifts if the software stops)",
       "permanent": "Permanent"
     },
     "preset": {
@@ -298,9 +328,73 @@
     "groups": {
       "all": "All",
       "command": "Commands",
-      "keepalive": "Keepalive",
+      "keepalive": "Limit refresh",
       "auth": "Sign-in",
       "user": "Users"
+    },
+    "targets": {
+      "command": "Command",
+      "user": "User",
+      "device": "Inverter",
+      "site": "Site",
+      "alarm": "Alarm",
+      "rule": "Rule",
+      "maintenance": "Maintenance",
+      "org": "Organisation",
+      "license": "Licence"
+    },
+    "keys": {
+      "ok": "ok",
+      "failed": "failed",
+      "devices": "inverters",
+      "ip": "IP",
+      "role": "role",
+      "email": "email",
+      "reason": "reason",
+      "error": "error",
+      "name": "name",
+      "until": "until",
+      "text": "note"
+    },
+    "actions": {
+      "command_requested": "Command requested",
+      "command_approved": "Command approved",
+      "command_queued": "Command queued",
+      "command_sent": "Command sent",
+      "command_verified": "Command verified",
+      "command_partial": "Command partly applied",
+      "command_failed": "Command failed",
+      "command_expired": "Command expired",
+      "command_rejected": "Command rejected",
+      "command_cancelled": "Command cancelled",
+      "keepalive_failed": "Limit refresh failed",
+      "keepalive_lapsed": "Limit lapsed",
+      "auth_login": "Signed in",
+      "auth_login_failed": "Failed sign-in",
+      "auth_2fa_enabled": "Two-step sign-in enabled",
+      "auth_2fa_disabled": "Two-step sign-in disabled",
+      "auth_2fa_failed": "Wrong verification code",
+      "auth_2fa_backup_regenerated": "Backup codes renewed",
+      "user_created": "User added",
+      "user_activated": "User activated",
+      "user_deactivated": "User deactivated",
+      "user_role_changed": "User role changed",
+      "user_2fa_reset": "Two-step sign-in reset",
+      "alarm_acked": "Alarm acknowledged",
+      "alarm_note": "Alarm note added",
+      "curtail_rule_created": "Plan rule added",
+      "curtail_rule_updated": "Plan rule changed",
+      "curtail_rule_deleted": "Plan rule deleted",
+      "maintenance_create": "Maintenance started",
+      "maintenance_end": "Maintenance ended",
+      "maintenance_mute": "Alarm muted",
+      "license_installed": "Licence installed",
+      "org_created": "Organisation created",
+      "org_limits": "Organisation limits changed",
+      "org_security": "Organisation security changed",
+      "org_suspended": "Organisation suspended",
+      "org_resumed": "Organisation resumed",
+      "prices_manual": "Price entered by hand"
     }
   },
   "alarms": {
@@ -335,8 +429,8 @@
     "range": "Range",
     "hours": "hours",
     "ptf": "PTF (TRY/MWh)",
-    "setpoint": "{{site}} setpoint %",
-    "chart": "PTF and setpoint timeline",
+    "setpoint": "{{site}} power limit %",
+    "chart": "PTF and power limit timeline",
     "noPrices": "No prices for this range; price rules do not apply.",
     "invalid": "Invalid rules skipped: {{names}}",
     "sites": "Sites",
@@ -412,7 +506,7 @@
     "curtailedH": "Curtailed (device·h)",
     "availability": "Availability (%)",
     "total": "Total",
-    "noData": "No computed data for this month (sunowl rollup).",
+    "noData": "No computed data for this month yet.",
     "performance": "Underperformance",
     "days": "Days",
     "showAll": "Show all",
@@ -552,5 +646,14 @@
       "no_data": "No data"
     },
     "note": "Only intervals drawing from the grid are counted; not a substitute for the bill."
+  },
+  "sites": {
+    "share": "Share of capacity",
+    "specific": "kWh/kW today"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "text": "There is no page at this address; the link may be old or incomplete.",
+    "home": "Back to overview"
   }
 }

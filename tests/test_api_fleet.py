@@ -255,6 +255,9 @@ async def test_profile_enums(api: tuple[httpx.AsyncClient, dict[str, int]]) -> N
     c, _ = api
     e = (await c.get("/profiles/abb_trio_gt05/enums")).json()
     assert e["state"]["6"] == "Run" and e["alarm"]["0"] == "No Alarm" and "dc1_state" in e
+    tr = (await c.get("/profiles/abb_trio_gt05/enums", params={"lang": "tr"})).json()
+    assert tr["state"]["6"] == "Çalışıyor" and tr["alarm"]["38"] == "İzolasyon direnci düşük (E025)"
+    assert set(tr["alarm"]) == set(e["alarm"]) and tr["x_reactive_mode"]["0"] == "Sabit cos φ"
     assert (await c.get("/profiles/nope/enums")).status_code == 404
     s = (await c.get("/profiles/abb_trio_gt05/strings")).json()
     assert len(s) == 10 and s["1A"] == "string1_current_a" and s["2E"] == "string10_current_a"

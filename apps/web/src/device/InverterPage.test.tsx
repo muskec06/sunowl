@@ -36,6 +36,8 @@ const DEVICE = {
     energy_total_wh: 123_456_000,
     x_pt100_c: 35.2,
     x_dynamic_power_pct: 100,
+    x_comm_board_present: 65_535,
+    x_fuse_board_present: 1,
     string1_current_a: 5.7,
     string2_current_a: 0,
     string3_current_a: 5.8,
@@ -57,7 +59,7 @@ const responses: Record<string, unknown> = {
     ],
     next_before_id: null,
   },
-  "/api/profiles/abb_trio_gt05/enums": { state: { "6": "Run" }, alarm: { "0": "No Alarm" }, dc1_state: { "2": "MPPT" } },
+  "/api/profiles/abb_trio_gt05/enums?lang=tr": { state: { "6": "Run" }, alarm: { "0": "No Alarm" }, dc1_state: { "2": "MPPT" } },
   "/api/profiles/abb_trio_gt05/strings": { "1A": "string1_current_a", "1B": "string2_current_a", "1C": "string3_current_a" },
   "/api/sites": [{ id: 1, code: "GES01", name: "Saha 1", tz: "Europe/Istanbul", installed_kw: 966, curtail_mode: "dynamic" }],
 };
@@ -117,13 +119,15 @@ describe("InverterPage", () => {
     expect(await within(st).findByText("Run")).toBeInTheDocument();
     expect(within(st).getByText("No Alarm")).toBeInTheDocument();
 
-    const sp = screen.getByRole("region", { name: "Güç limiti (setpoint)" });
+    const sp = screen.getByRole("region", { name: "Güç limiti" });
     expect(await within(sp).findByText("%60 · done")).toBeInTheDocument();
     expect(within(sp).getByRole("alert")).toHaveTextContent("Hedef ile cihaz değeri farklı");
     const ev = screen.getByRole("region", { name: "Olaylar" });
     expect(await within(ev).findByText("GES01-INV13 yanıt vermiyor")).toBeInTheDocument();
-    expect(screen.getByText("Üreticiye özel değerler (2)")).toBeInTheDocument();
-    expect(screen.getByText("x_pt100_c")).toBeInTheDocument();
+    expect(screen.getByText("Üreticiye özel değerler (4)")).toBeInTheDocument();
+    expect(screen.getByText("PT100 sıcaklığı")).toBeInTheDocument();
+    expect(screen.getByText("Sigorta kartı takılı").nextSibling).toHaveTextContent("Evet");
+    expect(screen.getByText("Haberleşme kartı takılı").nextSibling).toHaveTextContent("—"); // 0xFFFF: not reported
 
     const ws = FakeWebSocket.last();
     act(() => ws.open());

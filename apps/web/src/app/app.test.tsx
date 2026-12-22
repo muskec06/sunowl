@@ -80,6 +80,22 @@ describe("app shell", () => {
     await screen.findByRole("heading", { name: "Giriş yap" });
   });
 
+  it("keeps the menu on unknown addresses and opens it on phones", async () => {
+    loggedIn = true;
+    const router = renderApp("/nope/there");
+    const user = userEvent.setup();
+    expect(await screen.findByRole("heading", { name: "Sayfa bulunamadı" })).toBeInTheDocument();
+    const menu = screen.getByRole("button", { name: "Menü" });
+    expect(menu).toHaveAttribute("aria-expanded", "false");
+    await user.click(menu);
+    expect(menu).toHaveAttribute("aria-expanded", "true");
+    await user.click(screen.getByRole("link", { name: "Ayarlar" }));
+    expect(router.state.location.pathname).toBe("/settings");
+    expect(menu).toHaveAttribute("aria-expanded", "false");
+    await router.navigate({ to: "/sites/$siteId", params: { siteId: "abc" } });
+    expect(await screen.findByRole("heading", { name: "Sayfa bulunamadı" })).toBeInTheDocument();
+  });
+
   it("asks for the second factor when the account has 2FA, and sends a setup-pending user to settings", async () => {
     let step: "none" | "challenge" | "in" = "none";
     let me: object = USER;

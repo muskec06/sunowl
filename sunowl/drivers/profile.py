@@ -288,6 +288,7 @@ class Profile(_M):
     blocks: tuple[Block, ...] = ()
     points: tuple[Point, ...] = ()
     enums: dict[str, dict[int, str]] = {}
+    enum_text: dict[str, dict[str, dict[int, str]]] = {}  # language -> enum -> translated texts (may be partial)
     capabilities: dict[CapabilityName, Capability] = {}
     alarms: Alarms = Alarms()
     strings: Strings = Strings()
@@ -316,11 +317,15 @@ class Profile(_M):
             if self.fc_of(p) == fc and block.start <= p.address and p.address + p.size <= block.end
         ]
 
-    def enum_label(self, point_name: str, value: int | None) -> str | None:
+    def enum_table(self, enum: str, lang: str | None = None) -> dict[int, str]:
+        """Code -> text; codes without a translation keep the vendor's text."""
+        return {**self.enums[enum], **self.enum_text.get(lang or "", {}).get(enum, {})}
+
+    def enum_label(self, point_name: str, value: int | None, lang: str | None = None) -> str | None:
         p = self.point(point_name)
         if p.enum is None or value is None:
             return None
-        return self.enums[p.enum].get(value, f"bilinmeyen ({value})")
+        return self.enum_table(p.enum, lang).get(value, f"bilinmeyen ({value})")
 
     @model_validator(mode="after")
     def _check(self) -> Profile:
@@ -335,6 +340,10 @@ class Profile(_M):
                 errors.append(f"strings: bilinmeyen nokta {sp}")
         for b in self.blocks:
             errors += [f"{b.name}: requires bilinmeyen nokta {r}" for r in b.requires if r not in names]
+        for lang, tables in self.enum_text.items():
+            for name, table in tables.items():
+                if extra := sorted(set(table) - set(self.enums.get(name, {}))):
+                    errors.append(f"enum_text.{lang}.{name}: enums'ta olmayan kod {extra}")
         for p in self.points:
             if (msg := check_point_name(p.name, p.unit)) is not None:
                 errors.append(msg)

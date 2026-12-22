@@ -1,6 +1,8 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useSites } from "../fleet/hooks";
+import { actionText, detailText, targetText } from "./describe";
 import { API_PREFIX, api } from "../api/client";
 import { useMe } from "../auth/useAuth";
 import { formatTime } from "../components/format";
@@ -34,18 +36,12 @@ export function auditQuery(f: { actor: string; action: string; target: string; f
   return q;
 }
 
-function summary(data: Record<string, unknown> | null): string {
-  if (!data) return "";
-  return Object.entries(data)
-    .map(([k, v]) => `${k}=${typeof v === "object" ? JSON.stringify(v) : String(v)}`)
-    .join(" · ");
-}
-
 export function AuditPage() {
   const { t, i18n } = useTranslation();
   const me = useMe();
   const [f, setF] = useState({ actor: "", action: "", target: "", from: "", to: "" });
   const q = auditQuery(f);
+  const sites = useSites();
   const isAdmin = me.data?.role === "admin";
   const list = useInfiniteQuery({
     queryKey: ["audit", q.toString()],
@@ -71,6 +67,8 @@ export function AuditPage() {
       </div>
     );
   }
+  const codes = new Map((sites.data ?? []).map((x) => [x.id, x.code]));
+  const exists = (k: string) => i18n.exists(k);
   const items = list.data?.pages.flatMap((p) => p.items) ?? [];
   return (
     <div className="space-y-4">
@@ -78,7 +76,7 @@ export function AuditPage() {
       <form className="flex flex-wrap items-end gap-3 text-sm" onSubmit={(e) => e.preventDefault()}>
         <label className="flex flex-col gap-1">
           <span className="text-muted">{t("audit.actor")}</span>
-          <input className={field} value={f.actor} onChange={set("actor")} />
+          <input className={`${field} w-full`} value={f.actor} onChange={set("actor")} />
         </label>
         <label className="flex flex-col gap-1">
           <span className="text-muted">{t("audit.action")}</span>
@@ -119,7 +117,7 @@ export function AuditPage() {
           <p className="text-muted">{list.isPending ? t("common.loading") : t("common.empty")}</p>
         ) : (
           <table className="w-full text-left">
-            <thead className="text-muted">
+            <thead className="text-muted max-md:hidden">
               <tr>
                 <th className="pr-3">{t("audit.time")}</th>
                 <th className="pr-3">{t("audit.actor")}</th>
@@ -130,12 +128,20 @@ export function AuditPage() {
             </thead>
             <tbody>
               {items.map((r) => (
-                <tr key={r.id} className="border-t border-border align-top">
-                  <td className="pr-3 whitespace-nowrap">{formatTime(r.ts, i18n.language)}</td>
-                  <td className="pr-3">{r.actor}</td>
-                  <td className="pr-3 font-mono">{r.action}</td>
-                  <td className="pr-3 font-mono">{r.target ?? "—"}</td>
-                  <td className="break-all text-muted">{summary(r.data)}</td>
+                <tr key={r.id} className="border-t border-border align-top max-md:block max-md:py-2">
+                  <td className="py-1.5 pr-3 whitespace-nowrap max-md:mr-2 max-md:inline-block max-md:p-0 max-md:text-xs max-md:text-muted">
+                    {formatTime(r.ts, i18n.language)}
+                  </td>
+                  <td className="py-1.5 pr-3 max-md:inline-block max-md:p-0 max-md:text-xs max-md:text-muted">{r.actor}</td>
+                  <td className="py-1.5 pr-3 font-medium whitespace-nowrap max-md:block max-md:p-0" title={r.action}>
+                    {actionText(r.action, t, exists)}
+                  </td>
+                  <td className="py-1.5 pr-3 whitespace-nowrap max-md:block max-md:p-0" title={r.target ?? undefined}>
+                    {targetText(r.target, t, exists)}
+                  </td>
+                  <td className="py-1.5 wrap-anywhere text-muted max-md:block max-md:p-0">
+                    {detailText(r.data, t, i18n.language, exists, (id) => codes.get(id))}
+                  </td>
                 </tr>
               ))}
             </tbody>

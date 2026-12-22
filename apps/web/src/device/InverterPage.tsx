@@ -29,7 +29,7 @@ import {
 
 function Panel({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="card p-4" aria-label={title}>
+    <section className="card min-w-0 p-4" aria-label={title}>
       <h2 className="mb-3 font-semibold">{title}</h2>
       {children}
     </section>
@@ -60,7 +60,7 @@ function SetpointView({ sp }: { sp: Setpoint }) {
         entries={[
           [
             t("device.target"),
-            sp.target_pct === null ? t("device.targetNone") : `${pct(sp.target_pct)} · ${sp.target_status ?? ""}`,
+            sp.target_pct === null ? t("device.targetNone") : `${pct(sp.target_pct)}${sp.target_status ? ` · ${i18n.exists(`control.status.${sp.target_status}`) ? t(`control.status.${sp.target_status}`) : sp.target_status}` : ""}`,
           ],
           [t("device.actual"), pct(sp.actual_pct)],
         ]}
@@ -85,7 +85,7 @@ export function InverterPage({ deviceId, socket }: { deviceId: number; socket?: 
   const sites = useSites();
   const siteIds = useMemo(() => (device.data ? [device.data.site_id] : []), [device.data]);
   const live = useLive(siteIds, socket);
-  const enums = useProfileEnums(device.data?.profile).data;
+  const enums = useProfileEnums(device.data?.profile, lang).data;
   const stringMap = useProfileStrings(device.data?.profile);
 
   if (device.error instanceof ApiError && device.error.status === 404) {
@@ -108,6 +108,15 @@ export function InverterPage({ deviceId, socket }: { deviceId: number; socket?: 
   const label = (name: string) => (i18n.exists(`points.${name}`) ? t(`points.${name}`) : name);
   const show = (names: string[]) =>
     names.filter((n) => n in values).map((n): [string, string] => [label(n), formatPoint(n, values[n], fmt, enums)]);
+  /** Board flags are 0/1; anything else (0xFFFF) means the device does not report them. */
+  const vendorText = (n: string) =>
+    n.endsWith("_present")
+      ? values[n] === 1
+        ? t("common.yes")
+        : values[n] === 0
+          ? t("common.no")
+          : "—"
+      : formatPoint(n, values[n], fmt, enums);
   const power = typeof values.ac_power_w === "number" ? values.ac_power_w : null;
   const dc = dcInputs(values);
   const strings = stringInputs(values);
@@ -248,7 +257,7 @@ export function InverterPage({ deviceId, socket }: { deviceId: number; socket?: 
             {t("device.vendor")} ({vendor.length})
           </summary>
           <div className="mt-3 max-w-xl">
-            <ValueList entries={vendor.map((n): [string, string] => [n, formatPoint(n, values[n], fmt)])} />
+            <ValueList entries={vendor.map((n): [string, string] => [label(n), vendorText(n)])} />
           </div>
         </details>
       ) : null}

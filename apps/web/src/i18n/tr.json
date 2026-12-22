@@ -19,7 +19,8 @@
       "monitor": "İzleme",
       "operate": "İşletme",
       "admin": "Yönetim"
-    }
+    },
+    "menu": "Menü"
   },
   "auth": {
     "title": "Giriş yap",
@@ -55,11 +56,12 @@
   "common": {
     "loading": "Yükleniyor…",
     "empty": "Kayıt yok",
-    "comingSoon": "Bu ekran sonraki adımlarda gelecek.",
     "loadError": "Veri alınamadı. Bağlantı veya sunucu hatası.",
     "staleError": "Veri yenilenemiyor; ekrandaki değerler eski olabilir.",
     "panelError": "Bu veri alınamadı.",
-    "retry": "Yeniden dene"
+    "retry": "Yeniden dene",
+    "yes": "Evet",
+    "no": "Hayır"
   },
   "role": {
     "viewer": "İzleyici",
@@ -124,7 +126,7 @@
     "identity": "Kimlik",
     "vendor": "Üreticiye özel değerler",
     "events": "Olaylar",
-    "setpoint": "Güç limiti (setpoint)",
+    "setpoint": "Güç limiti",
     "target": "Hedef",
     "actual": "Gerçekleşen",
     "targetNone": "Komut yok",
@@ -178,7 +180,35 @@
     "dc2_power_w": "DC2 gücü",
     "x_reactive_mode": "Reaktif kontrol modu",
     "x_permanent_q_pct": "Kalıcı Q ayarı",
-    "x_permanent_pf": "Kalıcı cos φ ayarı"
+    "x_permanent_pf": "Kalıcı cos φ ayarı",
+    "x_dynamic_power_pct": "Dinamik güç limiti",
+    "x_permanent_power_pct": "Kalıcı güç limiti",
+    "x_legacy_dynamic_power_pct": "Dinamik güç limiti (eski register)",
+    "x_legacy_permanent_power_pct": "Kalıcı güç limiti (eski register)",
+    "x_dynamic_q_pct": "Dinamik Q ayarı",
+    "x_dynamic_pf": "Dinamik cos φ ayarı",
+    "x_dynamic_timeout_min": "Dinamik limit zaman aşımı (dk)",
+    "x_ramp_interval": "Rampa aralığı (cihaz kodu)",
+    "x_active_power_mode": "Aktif güç modu (cihaz kodu)",
+    "x_power_unit": "Güç birimi (cihaz kodu)",
+    "x_remote_off": "Uzaktan kapatma (cihaz kodu)",
+    "x_transient_adjustable": "Geçici ayar izni (cihaz kodu)",
+    "x_display_board_present": "Ekran kartı takılı",
+    "x_comm_board_present": "Haberleşme kartı takılı",
+    "x_fuse_board_present": "Sigorta kartı takılı",
+    "x_comm_board_status": "Haberleşme kartı durumu",
+    "x_comm_board_flags": "Haberleşme kartı bayrakları",
+    "x_fuse_board_status1": "Sigorta kartı durumu 1",
+    "x_fuse_board_status2": "Sigorta kartı durumu 2",
+    "x_fuse_board_status3": "Sigorta kartı durumu 3",
+    "x_fuse_board_status4": "Sigorta kartı durumu 4",
+    "x_fuse_board_status5": "Sigorta kartı durumu 5",
+    "x_fuse_board_status6": "Sigorta kartı durumu 6",
+    "x_pt100_c": "PT100 sıcaklığı",
+    "x_pt1000_c": "PT1000 sıcaklığı",
+    "x_ntc_c": "NTC sıcaklığı",
+    "x_ai1": "Analog giriş 1",
+    "x_ai2": "Analog giriş 2"
   },
   "history": {
     "title": "Grafikler",
@@ -204,7 +234,7 @@
     "error": "Veri alınamadı: {{message}}"
   },
   "control": {
-    "locked": "🔒 Yazma kilitli: {{gws}}. Bu hatlara komut gönderilemez; kilit fleet.yaml içindeki \"writes\" ayarıyla açılır.",
+    "locked": "🔒 Yazma kilitli: {{gws}}. Bu hatlara komut gönderilemez; kilidi sistem yöneticisi kaldırır.",
     "title": "Kontrol",
     "viewerOnly": "Komut göndermek için operatör yetkisi gerekli; bu ekranı yalnız izleyebilirsiniz.",
     "new": "Yeni komut",
@@ -219,7 +249,7 @@
     "pct": "Güç limiti (%)",
     "mode": "Mod",
     "modes": {
-      "dynamic": "Dinamik (keepalive)",
+      "dynamic": "Dinamik (yazılım durursa kalkar)",
       "permanent": "Kalıcı"
     },
     "preset": {
@@ -298,9 +328,73 @@
     "groups": {
       "all": "Tümü",
       "command": "Komutlar",
-      "keepalive": "Keepalive",
+      "keepalive": "Limit yenileme",
       "auth": "Oturum",
       "user": "Kullanıcılar"
+    },
+    "targets": {
+      "command": "Komut",
+      "user": "Kullanıcı",
+      "device": "İnverter",
+      "site": "Saha",
+      "alarm": "Alarm",
+      "rule": "Kural",
+      "maintenance": "Bakım",
+      "org": "Kuruluş",
+      "license": "Lisans"
+    },
+    "keys": {
+      "ok": "başarılı",
+      "failed": "başarısız",
+      "devices": "inverter",
+      "ip": "IP",
+      "role": "rol",
+      "email": "e-posta",
+      "reason": "gerekçe",
+      "error": "hata",
+      "name": "ad",
+      "until": "bitiş",
+      "text": "not"
+    },
+    "actions": {
+      "command_requested": "Komut istendi",
+      "command_approved": "Komut onaylandı",
+      "command_queued": "Komut kuyruğa alındı",
+      "command_sent": "Komut gönderildi",
+      "command_verified": "Komut doğrulandı",
+      "command_partial": "Komut kısmen uygulandı",
+      "command_failed": "Komut başarısız",
+      "command_expired": "Komutun süresi doldu",
+      "command_rejected": "Komut reddedildi",
+      "command_cancelled": "Komut iptal edildi",
+      "keepalive_failed": "Limit yenilenemedi",
+      "keepalive_lapsed": "Limit süresi doldu",
+      "auth_login": "Oturum açıldı",
+      "auth_login_failed": "Hatalı giriş denemesi",
+      "auth_2fa_enabled": "İki adımlı doğrulama açıldı",
+      "auth_2fa_disabled": "İki adımlı doğrulama kapatıldı",
+      "auth_2fa_failed": "Hatalı doğrulama kodu",
+      "auth_2fa_backup_regenerated": "Yedek kodlar yenilendi",
+      "user_created": "Kullanıcı eklendi",
+      "user_activated": "Kullanıcı etkinleştirildi",
+      "user_deactivated": "Kullanıcı devre dışı bırakıldı",
+      "user_role_changed": "Kullanıcı rolü değişti",
+      "user_2fa_reset": "İki adımlı doğrulama sıfırlandı",
+      "alarm_acked": "Alarm onaylandı",
+      "alarm_note": "Alarma not eklendi",
+      "curtail_rule_created": "Plan kuralı eklendi",
+      "curtail_rule_updated": "Plan kuralı değişti",
+      "curtail_rule_deleted": "Plan kuralı silindi",
+      "maintenance_create": "Bakım başlatıldı",
+      "maintenance_end": "Bakım bitirildi",
+      "maintenance_mute": "Alarm susturuldu",
+      "license_installed": "Lisans kuruldu",
+      "org_created": "Kuruluş oluşturuldu",
+      "org_limits": "Kuruluş sınırları değişti",
+      "org_security": "Kuruluş güvenliği değişti",
+      "org_suspended": "Kuruluş askıya alındı",
+      "org_resumed": "Kuruluş yeniden açıldı",
+      "prices_manual": "Fiyat elle girildi"
     }
   },
   "alarms": {
@@ -335,8 +429,8 @@
     "range": "Aralık",
     "hours": "saat",
     "ptf": "PTF (TL/MWh)",
-    "setpoint": "{{site}} setpoint %",
-    "chart": "PTF ve setpoint zaman çizelgesi",
+    "setpoint": "{{site}} güç limiti %",
+    "chart": "PTF ve güç limiti zaman çizelgesi",
     "noPrices": "Bu aralık için fiyat yok; fiyat kuralları uygulanmaz.",
     "invalid": "Geçersiz kurallar atlandı: {{names}}",
     "sites": "Sahalar",
@@ -412,7 +506,7 @@
     "curtailedH": "Kısıtlı (cihaz·saat)",
     "availability": "Kullanılabilirlik (%)",
     "total": "Toplam",
-    "noData": "Bu ay için hesaplanmış veri yok (sunowl rollup).",
+    "noData": "Bu ay için henüz hesaplanmış veri yok.",
     "performance": "Düşük performans",
     "days": "Gün",
     "showAll": "Tümünü göster",
@@ -552,5 +646,14 @@
       "no_data": "Veri yok"
     },
     "note": "Yalnızca şebekeden çekiş yapılan dilimler sayılır; fatura yerine geçmez."
+  },
+  "sites": {
+    "share": "Kurulu güce oranı",
+    "specific": "Bugün kWh/kW"
+  },
+  "notFound": {
+    "title": "Sayfa bulunamadı",
+    "text": "Bu adreste bir sayfa yok; bağlantı eski ya da eksik olabilir.",
+    "home": "Genel bakışa dön"
   }
 }

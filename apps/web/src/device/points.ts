@@ -82,6 +82,7 @@ export function formatPoint(
   const table = enums?.[name];
   if (table) return table[String(value)] ?? `? (${String(value)})`;
   if (typeof value !== "number") return String(value);
+  if (/^(map_|slave_)/.test(name)) return String(value); // addresses: no thousands separator
   const unit = unitOf(name);
   if (unit === "W" || unit === "Wh") return fmt.si(value, unit);
   if (name === "cos_phi") return fmt.num(value, 3);

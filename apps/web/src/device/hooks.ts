@@ -23,10 +23,11 @@ export function useDeviceEvents(id: number) {
 }
 
 /** Code -> text tables of the device profile (state, alarm, model …); static per profile. */
-export function useProfileEnums(profile: string | undefined) {
+export function useProfileEnums(profile: string | undefined, lang: string) {
+  const l = lang.startsWith("tr") ? "tr" : "en";
   return useQuery({
-    queryKey: ["profile-enums", profile],
-    queryFn: () => api<Record<string, Record<string, string>>>(`/profiles/${profile}/enums`),
+    queryKey: ["profile-enums", profile, l],
+    queryFn: () => api<Record<string, Record<string, string>>>(`/profiles/${profile}/enums?lang=${l}`),
     enabled: !!profile,
     staleTime: Number.POSITIVE_INFINITY,
   });

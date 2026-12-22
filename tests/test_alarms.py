@@ -52,7 +52,7 @@ def test_device_alarm_code_severity_and_clear_hysteresis() -> None:
     assert _codes(ch) == {("11", "alarm:38"), ("12", "alarm:13"), ("14", "alarm:50")}  # 1 = sun low: never
     sev = {c.key.code: c.severity for c in ch}
     assert sev == {"alarm:38": "critical", "alarm:13": "warning", "alarm:50": "info"}
-    assert next(c.message for c in ch if c.key.code == "alarm:38") == "GES01-INV11: Riso Low (E025)"
+    assert next(c.message for c in ch if c.key.code == "alarm:38") == "GES01-INV11: İzolasyon direnci düşük (E025)"
     assert e.evaluate(DAY + timedelta(seconds=10)) == []  # still open, no duplicates
     keep = {"s12": {"alarm": 13}, "s13": {"alarm": 1}, "s14": {"alarm": 50}}
     _feed(e, DAY, s11={"alarm": 0}, **keep)

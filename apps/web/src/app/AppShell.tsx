@@ -46,13 +46,15 @@ export const NAV_GROUPS: { key: string; items: NavItem[] }[] = [
 export const NAV = NAV_GROUPS.flatMap((g) => g.items);
 
 const iconBtn =
-  "inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-surface-2 text-muted transition-colors hover:text-fg";
+  "inline-flex h-11 w-11 items-center justify-center rounded-lg border border-border bg-surface-2 text-muted transition-colors hover:text-fg md:h-8 md:w-8";
 
 export function AppShell() {
   const { t } = useTranslation();
   const me = useMe();
   const logout = useLogout();
   const [theme, setTheme] = useState<Theme>(initialTheme);
+  const [menuOpen, setMenuOpen] = useState(false); // phone only; the menu is always shown on wide screens
+  const closeMenu = () => setMenuOpen(false);
   const path = useRouterState({ select: (s) => s.location.pathname });
 
   if (me.isPending) return <p className="p-6 text-muted">{t("common.loading")}</p>;
@@ -78,22 +80,36 @@ export function AppShell() {
     <div className="flex min-h-screen flex-col md:flex-row">
       <nav
         aria-label="main"
-        className="sticky top-0 z-20 flex shrink-0 flex-row items-center gap-1 overflow-x-auto border-b border-border bg-surface/85 p-2 whitespace-nowrap backdrop-blur md:h-screen md:w-64 md:flex-col md:items-stretch md:overflow-y-auto md:border-r md:border-b-0 md:p-4"
+        className="sticky top-0 z-20 flex max-h-dvh shrink-0 flex-col overflow-y-auto border-b border-border bg-surface/95 p-2 whitespace-nowrap backdrop-blur md:h-screen md:w-64 md:border-r md:border-b-0 md:p-4"
+        onKeyDown={(e) => e.key === "Escape" && setMenuOpen(false)}
       >
-        <Link to="/" className="shrink-0 rounded-lg px-1 md:mb-5 md:px-2" aria-label={t("app.name")}>
-          <span className="md:hidden">
-            <Logo size={28} />
-          </span>
-          <span className="hidden md:inline">
-            <Logo size={36} tagline={t("app.tagline")} />
-          </span>
-        </Link>
+        <div className="flex items-center justify-between gap-2">
+          <Link to="/" className="shrink-0 rounded-lg px-1 md:mb-5 md:px-2" aria-label={t("app.name")} onClick={closeMenu}>
+            <span className="md:hidden">
+              <Logo size={28} />
+            </span>
+            <span className="hidden md:inline">
+              <Logo size={36} tagline={t("app.tagline")} />
+            </span>
+          </Link>
+          <button
+            type="button"
+            className="inline-flex h-11 items-center gap-2 rounded-lg border border-border bg-surface-2 px-3 text-sm md:hidden"
+            aria-expanded={menuOpen}
+            aria-controls="nav-menu"
+            onClick={() => setMenuOpen(!menuOpen)}
+          >
+            <span aria-hidden="true">{menuOpen ? "✕" : "☰"}</span>
+            {t("nav.menu")}
+          </button>
+        </div>
+        <div id="nav-menu" className={`${menuOpen ? "flex" : "hidden"} flex-1 flex-col pt-3 md:flex md:pt-0`}>
         {NAV_GROUPS.map((g) => {
           const items = g.items.filter((n) => !n.admin || isAdmin);
           if (!items.length) return null;
           return (
-            <div key={g.key} className="flex flex-row gap-1 md:mb-4 md:flex-col">
-              <p className="hidden px-3 pb-1 text-[11px] font-semibold tracking-wider text-muted/70 uppercase md:block">
+            <div key={g.key} className="mb-4 flex flex-col gap-1">
+              <p className="px-3 pb-1 text-[11px] font-semibold tracking-wider text-muted uppercase">
                 {t(g.key)}
               </p>
               {items.map((n) => (
@@ -101,7 +117,8 @@ export function AppShell() {
                   key={n.to}
                   to={n.to}
                   activeOptions={{ exact: n.to === "/" }}
-                  className="group relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted transition-colors hover:bg-surface-2 hover:text-fg [&.active]:bg-gradient-to-r [&.active]:from-accent/15 [&.active]:to-transparent [&.active]:font-medium [&.active]:text-fg"
+                  onClick={closeMenu}
+                  className="group relative flex items-center gap-3 rounded-lg px-3 py-3 text-sm md:py-2 text-muted transition-colors hover:bg-surface-2 hover:text-fg [&.active]:bg-gradient-to-r [&.active]:from-accent/15 [&.active]:to-transparent [&.active]:font-medium [&.active]:text-fg"
                 >
                   <span className="text-muted transition-colors group-hover:text-fg group-[.active]:text-accent">
                     {icons[n.icon]}
@@ -109,15 +126,15 @@ export function AppShell() {
                   {t(n.key)}
                   <span
                     aria-hidden
-                    className="absolute top-1.5 bottom-1.5 left-0 hidden w-0.5 rounded-full bg-accent group-[.active]:md:block"
+                    className="absolute top-1.5 bottom-1.5 left-0 hidden w-0.5 rounded-full bg-accent group-[.active]:block"
                   />
                 </Link>
               ))}
             </div>
           );
         })}
-        <div className="ml-auto flex shrink-0 items-center gap-2 md:mt-auto md:ml-0 md:flex-col md:items-stretch md:gap-3 md:border-t md:border-border md:pt-4">
-          <div className="hidden items-center gap-3 px-1 md:flex">
+        <div className="mt-auto flex shrink-0 flex-col gap-3 border-t border-border pt-4">
+          <div className="flex items-center gap-3 px-1">
             <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-accent-2 to-accent text-xs font-bold text-bg">
               {initials}
             </span>
@@ -126,7 +143,7 @@ export function AppShell() {
               <span className="block text-xs text-muted">{t(`role.${me.data.role}`)}</span>
             </span>
           </div>
-          <div className="flex items-center gap-2 md:justify-between md:px-1">
+          <div className="flex items-center justify-between gap-2 px-1">
             <LangSwitch />
             <span className="flex gap-1.5">
               <button
@@ -149,6 +166,7 @@ export function AppShell() {
               </button>
             </span>
           </div>
+        </div>
         </div>
       </nav>
       <main className="min-w-0 flex-1">

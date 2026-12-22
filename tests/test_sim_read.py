@@ -52,6 +52,7 @@ async def test_identity_heartbeat_and_truth() -> None:
             assert isinstance(got, float)
             assert math.isclose(got, truth[name], rel_tol=1e-6), name
         assert vals["state"] == 6 and PROFILE.enum_label("state", 6) == "Run"
+        assert PROFILE.enum_label("state", 6, "tr") == "Çalışıyor" and PROFILE.enum_label("state", 6, "de") == "Run"
     finally:
         client.close()
         await sf.stop()

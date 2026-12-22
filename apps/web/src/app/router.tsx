@@ -8,11 +8,12 @@ import {
 } from "@tanstack/react-router";
 import { useMe } from "../auth/useAuth";
 import { OverviewPage } from "../fleet/OverviewPage";
+import { SitesPage } from "../fleet/SitesPage";
 import { parseSearch } from "../history/search";
 import { Suspense, lazy } from "react";
 import { useTranslation } from "react-i18next";
 import { LoginPage } from "../pages/LoginPage";
-import { Placeholder } from "../pages/Placeholder";
+import { NotFound } from "../pages/NotFound";
 import { AppShell } from "./AppShell";
 
 // Screens with charts (ECharts) load on demand so the first paint ships only the shell + overview.
@@ -42,17 +43,19 @@ function LoginRoute() {
 
 const loginRoute = createRoute({ getParentRoute: () => rootRoute, path: "/login", component: LoginRoute });
 const appRoute = createRoute({ getParentRoute: () => rootRoute, id: "app", component: AppShell });
-const placeholder = (titleKey: string) => () => <Placeholder titleKey={titleKey} />;
+/** Numeric id of a path segment, or null for something like /sites/abc. */
+const idOf = (s: string) => (/^\d+$/.test(s) ? Number(s) : null);
 const overviewRoute = createRoute({ getParentRoute: () => appRoute, path: "/", component: () => <OverviewPage /> });
-const sitesRoute = createRoute({ getParentRoute: () => appRoute, path: "/sites", component: placeholder("nav.sites") });
+const sitesRoute = createRoute({ getParentRoute: () => appRoute, path: "/sites", component: () => <SitesPage /> });
 const siteRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/sites/$siteId",
   component: function SiteRoute() {
-    const { siteId } = siteRoute.useParams();
+    const siteId = idOf(siteRoute.useParams().siteId);
+    if (siteId === null) return <NotFound />;
     return (
       <Loading>
-        <SitePage key={siteId} siteId={Number(siteId)} />
+        <SitePage key={siteId} siteId={siteId} />
       </Loading>
     );
   },
@@ -61,10 +64,11 @@ const deviceRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/devices/$deviceId",
   component: function DeviceRoute() {
-    const { deviceId } = deviceRoute.useParams();
+    const deviceId = idOf(deviceRoute.useParams().deviceId);
+    if (deviceId === null) return <NotFound />;
     return (
       <Loading>
-        <InverterPage key={deviceId} deviceId={Number(deviceId)} />
+        <InverterPage key={deviceId} deviceId={deviceId} />
       </Loading>
     );
   },
@@ -153,13 +157,16 @@ const systemRoute = createRoute({
   ),
 });
 
+// Any other address: inside the shell, so the menu stays (signed-out users go to the login page).
+const unknownRoute = createRoute({ getParentRoute: () => appRoute, path: "$", component: NotFound });
+
 const routeTree = rootRoute.addChildren([
   loginRoute,
-  appRoute.addChildren([overviewRoute, sitesRoute, siteRoute, deviceRoute, chartsRoute, controlRoute, planRoute, analyticsRoute, alarmsRoute, auditRoute, systemRoute, settingsRoute]),
+  appRoute.addChildren([overviewRoute, sitesRoute, siteRoute, deviceRoute, chartsRoute, controlRoute, planRoute, analyticsRoute, alarmsRoute, auditRoute, systemRoute, settingsRoute, unknownRoute]),
 ]);
 
 export function makeRouter(history?: RouterHistory) {
-  return createRouter({ routeTree, history });
+  return createRouter({ routeTree, history, defaultNotFoundComponent: NotFound });
 }
 
 declare module "@tanstack/react-router" {

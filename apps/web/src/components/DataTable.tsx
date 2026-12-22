@@ -54,7 +54,7 @@ export function DataTable<T>({ rows, columns, rowKey, caption }: Props<T>) {
                   key={c.key}
                   scope="col"
                   aria-sort={c.sortValue ? aria : undefined}
-                  className={`px-3 py-2 font-medium ${c.align === "right" ? "text-right" : "text-left"}`}
+                  className={`px-2 py-2 font-medium whitespace-nowrap sm:px-3 ${c.align === "right" ? "text-right" : "text-left"}`}
                 >
                   {c.sortValue ? (
                     <button type="button" className="hover:text-fg" onClick={() => toggle(c.key)}>
@@ -80,7 +80,7 @@ export function DataTable<T>({ rows, columns, rowKey, caption }: Props<T>) {
             sorted.map((r) => (
               <tr key={rowKey(r)} className="border-t border-border bg-surface hover:bg-surface-2">
                 {columns.map((c) => (
-                  <td key={c.key} className={`tabular px-3 py-2 ${c.align === "right" ? "text-right" : ""}`}>
+                  <td key={c.key} className={`tabular px-2 py-2 sm:px-3 ${c.align === "right" ? "text-right" : ""}`}>
                     {c.cell(r)}
                   </td>
                 ))}

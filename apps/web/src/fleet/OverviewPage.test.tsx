@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "../i18n";
 import { FakeWebSocket } from "../test/fakeWs";
 import { OverviewPage } from "./OverviewPage";
+import { SitesPage } from "./SitesPage";
 
 const SITES = [
   { id: 1, code: "GES01", name: "Saha 1", tz: "Europe/Istanbul", installed_kw: 1000, curtail_mode: "dynamic" },
@@ -36,12 +37,12 @@ const live = (site_id: number, status: string, p: number, e: number) => ({
   temp_inverter_c: null,
 });
 
-function renderPage() {
+function renderPage(Page = OverviewPage) {
   const root = createRootRoute();
   const page = createRoute({
     getParentRoute: () => root,
     path: "/",
-    component: () => <OverviewPage socket={FakeWebSocket.factory} />,
+    component: () => <Page socket={FakeWebSocket.factory} />,
   });
   const site = createRoute({ getParentRoute: () => root, path: "/sites/$siteId", component: () => null });
   const router = createRouter({
@@ -135,5 +136,17 @@ describe("OverviewPage", () => {
     await screen.findByRole("alert");
     expect(screen.getByRole("region", { name: "Aktif alarm" })).toHaveTextContent("—");
     expect(screen.getByRole("region", { name: "Anlık güç" })).not.toHaveTextContent("0 W");
+  });
+
+  it("lists the sites in a sortable table, worst status first", async () => {
+    renderPage(SitesPage);
+    const table = await screen.findByRole("table", { name: "Sahalar" });
+    await within(table).findByText("Kısıtlı %30");
+    const codes = () => within(table).getAllByRole("link").map((l) => l.textContent?.slice(0, 5));
+    expect(codes()).toEqual(["GES01", "GES02"]);
+    expect(within(table).getByRole("row", { name: /GES01/ })).toHaveTextContent("%10"); // 100 kW of 1 MW
+    fireEvent.click(within(table).getByRole("button", { name: "Durum" }));
+    expect(codes()).toEqual(["GES02", "GES01"]);
+    expect(within(table).getAllByRole("link")[0]).toHaveAttribute("href", "/sites/2");
   });
 });

@@ -156,13 +156,13 @@ class AlarmEngine:
             code = _num(d.values.get(a.point)) if a.point else None
             if code is not None and int(code) not in a.normal and int(code) not in a.night:
                 c = int(code)
-                label = d.profile.enum_label(a.point, c) if a.point else None
+                label = d.profile.enum_label(a.point, c, "tr") if a.point else None
                 out[k(f"alarm:{c}")] = Condition(a.severity(c), f"{d.name}: {label or c}", p.code_for_s, {"code": c})
             has_code = k(f"alarm:{int(code)}") in out if code is not None else False
             st = _num(d.values.get(a.state_point)) if a.state_point else None
             # Root cause first: a device alarm code already explains its fault state and lost power.
             if st is not None and int(st) in a.fault_states and not has_code:
-                label = d.profile.enum_label(a.state_point, int(st)) if a.state_point else None
+                label = d.profile.enum_label(a.state_point, int(st), "tr") if a.state_point else None
                 out[k(f"state:{int(st)}")] = Condition(
                     "critical", f"{d.name}: {label or int(st)}", p.code_for_s, {"state": int(st)}
                 )

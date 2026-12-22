@@ -438,13 +438,15 @@ def _profiles() -> dict[str, Profile]:
 
 
 @router.get("/profiles/{name}/enums")
-async def profile_enums(name: str, user: CurrentUser = Depends(current_user)) -> dict[str, dict[int, str]]:
+async def profile_enums(
+    name: str, lang: Literal["tr", "en"] = "en", user: CurrentUser = Depends(current_user)
+) -> dict[str, dict[int, str]]:
     """Code -> text tables per point (state, alarm, model …) so clients can label raw values."""
     del user  # authentication only; profiles are not org data
     prof = _profiles().get(name)
     if prof is None:
         raise HTTPException(404, "profil bulunamadı")
-    return {p.name: prof.enums[p.enum] for p in prof.points if p.enum is not None}
+    return {p.name: prof.enum_table(p.enum, lang) for p in prof.points if p.enum is not None}
 
 
 @router.get("/profiles/{name}/strings")

@@ -70,7 +70,7 @@ describe("PlanPage", () => {
     const row = await within(table).findByText("GES01");
     expect(row.closest("tr")).toHaveTextContent("%0 · 35/35 · neg ≤0");
     expect(within(table).getByText("GES02").closest("tr")).toHaveTextContent("Kısıtlama yok");
-    expect(lastSeries).toEqual(["PTF (TL/MWh)", "GES01 setpoint %"]);
+    expect(lastSeries).toEqual(["PTF (TL/MWh)", "GES01 güç limiti %"]);
     expect(screen.getByRole("alert")).toHaveTextContent("broken");
     const rules = screen.getByRole("region", { name: "Kurallar" });
     expect(await within(rules).findByText("PTF 0:0")).toBeInTheDocument();
