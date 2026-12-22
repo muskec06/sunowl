@@ -76,6 +76,7 @@ describe("AuditPage", () => {
       "Güç limiti %60 · GES06 · tüm saha · Dinamik (yazılım durursa kalkar) · Gerekçe: EDAŞ",
     );
     expect(text({ from: "sent", to: "verified", ok: 35, failed: 0 })).toBe("Gönderildi → Doğrulandı · başarılı: 35 · başarısız: 0");
+    expect(text({ target: { site_id: 6, tag: "string1" } })).toBe("GES06 · Etiket: string1");
     expect(text({ foo: { a: 1 } })).toBe('foo: {"a":1}');
     expect(actionText("new.thing", i18n.t, exists)).toBe("new.thing");
     expect(targetText("gadget:4", i18n.t, exists)).toBe("gadget:4");

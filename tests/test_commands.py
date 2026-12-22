@@ -65,6 +65,8 @@ def test_request_validation() -> None:
         {"cmd_type": "set_power", "target": {"devices": [1]}, "pct": 101},
         {"cmd_type": "remote_off", "target": {"devices": [1]}, "pct": 10},  # pct not allowed
         {"cmd_type": "reset_power", "target": {"devices": [1], "site_id": 2}},  # two targets
+        {"cmd_type": "reset_power", "target": {"tag": "string1"}},  # a tag needs its site
+        {"cmd_type": "reset_power", "target": {"devices": [1], "tag": "string1"}},
         {"cmd_type": "reset_power", "target": {}},
         {"cmd_type": "reset_power", "target": {"devices": []}},
         {"cmd_type": "reset_power", "target": {"devices": [1, 1]}},
@@ -78,7 +80,7 @@ def test_approval_rules() -> None:
     one = Target(devices=(1,))
     assert not needs_approval(req(cmd_type="set_power", target={"devices": [1]}, pct=50), POLICY)
     assert needs_approval(req(cmd_type="set_power", target={"site_id": 1}, pct=50), POLICY)
-    assert needs_approval(req(cmd_type="reset_power", target={"tag": "string1"}), POLICY)
+    assert needs_approval(req(cmd_type="reset_power", target={"site_id": 1, "tag": "string1"}), POLICY)
     assert needs_approval(req(cmd_type="remote_off", target={"devices": [1]}), POLICY)
     assert not needs_approval(req(cmd_type="remote_on", target={"devices": [1]}), POLICY)
     relaxed = ControlPolicy(approval_types=(), site_wide_needs_approval=False)
@@ -185,14 +187,14 @@ async def test_remote_off_reject_cancel_and_permissions(db: tuple[AsyncSession, 
             org_id="demo",
             actor="op@demo.io",
             role="operator",
-            req=req(cmd_type="reset_alarms", target={"tag": "nope"}),
+            req=req(cmd_type="reset_alarms", target={"site_id": ids["site"], "tag": "nope"}),
         )
     tagged = await create_command(
         s,
         org_id="demo",
         actor="op@demo.io",
         role="operator",
-        req=req(cmd_type="reset_alarms", target={"tag": "string1"}),
+        req=req(cmd_type="reset_alarms", target={"site_id": ids["site"], "tag": "string1"}),
     )
     assert tagged.status == "requested"  # tag = site-wide style target -> approval
 

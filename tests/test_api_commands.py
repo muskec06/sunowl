@@ -40,6 +40,9 @@ async def api(db_url: str) -> AsyncIterator[Api]:
         ids["site"] = (await s.scalar(select(SiteRow.id).where(SiteRow.org_id == "demo", SiteRow.code == "GES01"))) or 0
         devs = list(await s.scalars(select(DeviceRow.id).where(DeviceRow.org_id == "demo").order_by(DeviceRow.id)))
         ids["dev"], ids["dev2"] = devs[0], devs[1]
+        last = await s.get(DeviceRow, devs[2])  # GES01's third inverter sits on another string
+        assert last is not None
+        last.tags = ["string2"]
         ids["zdev"] = (await s.scalar(select(DeviceRow.id).where(DeviceRow.org_id == "zz"))) or 0
         t = datetime(2026, 6, 21, 9, 0, tzinfo=UTC)
         s.add(
@@ -112,8 +115,21 @@ async def test_create_approve_flow_and_roles(api: Api) -> None:
     rest = (await viewer.get("/commands", params={"before_id": page["next_before_id"]})).json()
     assert [c["id"] for c in rest["items"]] == [cmd["id"]] and rest["next_before_id"] is None
     assert [c["scope"]["devices"] for c in page["items"]] == [1, 3]
-    tagged = (await op.post("/commands", json={**body, "target": {"tag": "string1"}})).json()
-    assert tagged["scope"]["sites"] == ["GES01", "GES02"]  # a tag reaches every site that carries it
+    tagged = (
+        await op.post("/commands", json={**body, "target": {"site_id": api.ids["site"], "tag": "string1"}})
+    ).json()
+    assert tagged["scope"]["sites"] == ["GES01"] and tagged["site_id"] == api.ids["site"]  # GES02 has the tag too
+    n = tagged["scope"]["devices"]
+    assert n == 2  # narrower than the whole site
+    p = await op.post("/commands/preview", json={**body, "target": {"site_id": api.ids["site"], "tag": "string1"}})
+    assert p.json()["devices"] == n and [x["code"] for x in p.json()["sites"]] == ["GES01"]
+    assert (await op.post("/commands", json={**body, "target": {"tag": "string1"}})).status_code == 422
+    # the inverter page's target: a tag command counts only for inverters that carry the tag
+    devs = (await viewer.get(f"/sites/{api.ids['site']}/devices")).json()
+    inside = next(d["id"] for d in devs if "string1" in d["tags"] and d["id"] != api.ids["dev"])
+    outside = next(d["id"] for d in devs if "string1" not in d["tags"])
+    assert (await viewer.get(f"/devices/{inside}/setpoint")).json()["target_at"] == tagged["created_at"]
+    assert (await viewer.get(f"/devices/{outside}/setpoint")).json()["target_at"] == own["created_at"]
     assert (await op.post(f"/commands/{tagged['id']}/cancel")).status_code == 200
     only = (await viewer.get("/commands", params={"device_id": api.ids["dev"]})).json()["items"]
     assert [c["id"] for c in only] == [auto["id"]]

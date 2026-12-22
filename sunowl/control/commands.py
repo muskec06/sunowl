@@ -69,7 +69,7 @@ def check_transition(current: Status, new: Status) -> None:
 
 
 class Target(BaseModel):
-    """Exactly one of: explicit device ids, a whole site, or a tag within the org."""
+    """Explicit device ids, a whole site, or the devices of one site that carry a tag (D-101)."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
     devices: tuple[int, ...] | None = None
@@ -78,9 +78,10 @@ class Target(BaseModel):
 
     @model_validator(mode="after")
     def _one(self) -> Target:
-        given = [x for x in (self.devices, self.site_id, self.tag) if x is not None]
-        if len(given) != 1:
-            raise ValueError("hedef: devices, site_id veya tag'den tam olarak biri verilmeli")
+        if (self.devices is None) == (self.site_id is None and self.tag is None):
+            raise ValueError("hedef: ya devices ya da site_id (isteğe bağlı tag ile) verilmeli")
+        if self.tag is not None and self.site_id is None:
+            raise ValueError("hedef: tag yalnız site_id ile verilir (etiket tek sahayla sınırlıdır)")
         if self.devices is not None and (not self.devices or len(set(self.devices)) != len(self.devices)):
             raise ValueError("hedef: cihaz listesi boş ya da tekrarlı olamaz")
         return self

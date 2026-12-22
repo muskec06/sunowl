@@ -23,7 +23,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | 7 | Analitik ve rapor | 7 | tamam |
 | 8 | Çok marka | 8 | tamam |
 | 9 | Ürünleşme | 8 | tamam |
-| 10 | Pilot (gerçek sahalar) | 6 (+12 ek) | aktif |
+| 10 | Pilot (gerçek sahalar) | 6 (+14 ek) | aktif |
 
 ## Faz 10 — Pilot (gerçek sahalar)
 
@@ -41,8 +41,10 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | [ek/05-alarm-eskalasyonu](steps/ek/05-alarm-eskalasyonu.md) | tamam | e062fa3 |
 | [ek/06-epias-canli](steps/ek/06-epias-canli.md) | tamam | 1648553 |
 | [ek/07-kontrol-yalitimi](steps/ek/07-kontrol-yalitimi.md) | tamam | 29f3347 |
-| [ek/08-arayuz-guven](steps/ek/08-arayuz-guven.md) (kullanıcı isteği) | bekliyor | |
-| [ek/09-arayuz-tamamlama](steps/ek/09-arayuz-tamamlama.md) (kullanıcı isteği) | bekliyor | |
+| [ek/08-arayuz-guven](steps/ek/08-arayuz-guven.md) (kullanıcı isteği) | tamam | cdb5d19 |
+| [ek/09-arayuz-tamamlama](steps/ek/09-arayuz-tamamlama.md) (kullanıcı isteği) | tamam | 78fddbd |
+| [ek/10-etiket-sahasi](steps/ek/10-etiket-sahasi.md) (kullanıcı isteği) | bekliyor | |
+| [ek/11-arayuz-cila](steps/ek/11-arayuz-cila.md) (kullanıcı isteği) | bekliyor | |
 | [01b-salt-okuma-ges01](steps/faz-10/01b-salt-okuma-ges01.md) | bekliyor | |
 | [02-tum-sahalar-okuma](steps/faz-10/02-tum-sahalar-okuma.md) | bekliyor | |
 | [03-tek-inverter-kontrol](steps/faz-10/03-tek-inverter-kontrol.md) | bekliyor | |

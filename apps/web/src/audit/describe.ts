@@ -35,8 +35,9 @@ export function detailText(
   if (type !== undefined) out.push([tr("control.cmd", type), paramText(p, t, lang)].filter(Boolean).join(" "));
   if (target && typeof target === "object") {
     const g = target as { site_id?: number; tag?: string; devices?: number[] };
-    if (g.site_id !== undefined) out.push(`${siteCode(g.site_id) ?? `#${g.site_id}`} · ${t("control.wholeSite")}`);
-    else if (g.tag !== undefined) out.push(`${t("control.targetKind.tag")}: ${g.tag}`);
+    if (g.site_id !== undefined) out.push(siteCode(g.site_id) ?? `#${g.site_id}`);
+    if (g.tag !== undefined) out.push(`${t("control.targetKind.tag")}: ${g.tag}`);
+    else if (g.site_id !== undefined) out.push(t("control.wholeSite"));
     else if (g.devices) out.push(t("control.nDevices", { n: g.devices.length }));
   }
   if (mode !== undefined && mode !== null) out.push(tr("control.modes", mode));

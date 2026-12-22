@@ -164,6 +164,22 @@ describe("ControlPage", () => {
     });
   });
 
+  it("limits a tag to the selected site", async () => {
+    role = "admin";
+    pending = [
+      cmd({ id: 5, target: { site_id: 1, tag: "string1" }, scope: { sites: ["GES01"], devices: 2, nominal_kw: 55.2, names: [] } }),
+    ];
+    renderPage();
+    const form = await screen.findByRole("region", { name: "Yeni komut" });
+    fireEvent.click(within(form).getByRole("radio", { name: "Etiket" }));
+    await within(form).findByRole("option", { name: "string1" });
+    fireEvent.change(within(form).getByRole("combobox", { name: "Etiket" }), { target: { value: "string1" } });
+    fireEvent.click(within(form).getByRole("button", { name: "Gözden geçir" }));
+    await within(form).findByRole("dialog");
+    expect(calls.find((c) => c.url === "/api/commands/preview")?.body).toMatchObject({ target: { site_id: 1, tag: "string1" } });
+    expect(await screen.findByText("Güç limiti %30 → GES01 · Etiket: string1")).toBeInTheDocument();
+  });
+
   it("is read-only for viewers", async () => {
     role = "viewer";
     renderPage();

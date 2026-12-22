@@ -292,7 +292,9 @@ class CommandRow(Base):
     site_id: Mapped[int | None] = mapped_column(ForeignKey("sites.id", ondelete="CASCADE"))
     device_id: Mapped[int | None] = mapped_column(ForeignKey("devices.id", ondelete="CASCADE"))  # single-device target
     cmd_type: Mapped[str] = mapped_column(String(32))
-    target: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)  # {"devices": [...]} | {"site_id"} | {"tag"}
+    target: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, default=dict
+    )  # {"devices": [...]} | {"site_id"} | {"site_id", "tag"}
     mode: Mapped[str | None] = mapped_column(String(16))  # dynamic | permanent (set_power)
     params: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
     status: Mapped[str] = mapped_column(String(16), default="requested", index=True)

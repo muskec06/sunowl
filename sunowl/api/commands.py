@@ -109,10 +109,13 @@ async def _outs(session: AsyncSession, org_id: str, rows: list[CommandRow]) -> l
 
     def scope(target: dict[str, Any]) -> CommandScope:  # same rules as runner.target_devices
         names: list[str] = []
-        if target.get("site_id") is not None:
-            hit = [d for d in fleet if d[4] == int(target["site_id"])]
-        elif target.get("tag") is not None:
-            hit = [d for d in fleet if str(target["tag"]) in (d[3] or [])]
+        site_id, tag = target.get("site_id"), target.get("tag")
+        if site_id is not None or tag is not None:  # tag alone: commands from before D-101
+            hit = [
+                d
+                for d in fleet
+                if (site_id is None or d[4] == int(site_id)) and (tag is None or str(tag) in (d[3] or []))
+            ]
         else:
             ids = {int(x) for x in target.get("devices", [])}
             hit = [d for d in fleet if d[0] in ids]

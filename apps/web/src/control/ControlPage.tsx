@@ -117,7 +117,7 @@ function NewCommand({
   const tags = [...new Set(devices.flatMap((d) => d.tags))].sort();
 
   const body = (): CommandBody => {
-    const target = kind === "site" ? { site_id: siteId } : kind === "tag" ? { tag } : { devices: picked };
+    const target = kind === "site" ? { site_id: siteId } : kind === "tag" ? { site_id: siteId, tag } : { devices: picked };
     return {
       cmd_type: cmdType,
       target,
@@ -463,10 +463,10 @@ function describe(c: Command, t: TFunction, lang: string): string {
   const { sites, names, devices } = c.scope;
   const more = devices - names.length;
   const what =
-    c.target.site_id !== undefined
-      ? t("control.wholeSite")
-      : c.target.tag !== undefined
-        ? `${t("control.targetKind.tag")}: ${c.target.tag}`
+    c.target.tag !== undefined
+      ? `${t("control.targetKind.tag")}: ${c.target.tag}`
+      : c.target.site_id !== undefined
+        ? t("control.wholeSite")
         : names.length
           ? `${names.join(", ")}${more > 0 ? ` +${more}` : ""}`
           : t("control.nDevices", { n: c.target.devices?.length ?? 0 });

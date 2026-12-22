@@ -475,8 +475,14 @@ async def device_setpoint(
             or_(
                 CommandRow.device_id == d.id,
                 CommandRow.target["devices"].contains([d.id]),
-                CommandRow.target["site_id"].as_integer() == gw.site_id,
-                CommandRow.target["tag"].as_string().in_(list(d.tags) or [""]),
+                and_(
+                    or_(CommandRow.target.has_key("site_id"), CommandRow.target.has_key("tag")),
+                    or_(~CommandRow.target.has_key("site_id"), CommandRow.target["site_id"].as_integer() == gw.site_id),
+                    or_(
+                        ~CommandRow.target.has_key("tag"),
+                        CommandRow.target["tag"].as_string().in_(list(d.tags) or [""]),
+                    ),
+                ),
             ),
         )
         .order_by(CommandRow.created_at.desc(), CommandRow.id.desc())

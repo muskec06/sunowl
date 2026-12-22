@@ -76,14 +76,20 @@ async def _resolve_target(session: AsyncSession, org_id: str, req: CommandReques
         site = await session.get(SiteRow, t.site_id)
         if site is None or site.org_id != org_id:
             raise NotFound("saha bulunamadı")
+        if t.tag is not None:
+            devs = await session.scalars(
+                select(DeviceRow.id)
+                .join(GatewayRow, GatewayRow.id == DeviceRow.gateway_id)
+                .where(
+                    GatewayRow.site_id == site.id,
+                    DeviceRow.enabled.is_(True),
+                    DeviceRow.kind == "inverter",
+                    DeviceRow.tags.contains([t.tag]),
+                )
+            )
+            if not devs.first():
+                raise NotFound(f"{site.code} sahasında etiketli cihaz yok: {t.tag}")
         return site.id, None
-    if t.tag is not None:
-        devs = await session.scalars(
-            select(DeviceRow.id).where(DeviceRow.org_id == org_id, DeviceRow.tags.contains([t.tag]))
-        )
-        if not devs.first():
-            raise NotFound(f"etiketli cihaz yok: {t.tag}")
-        return None, None
     assert t.devices is not None
     rows = (
         await session.execute(
@@ -110,8 +116,8 @@ async def _unlocked(session: AsyncSession, org_id: str, req: CommandRequest) -> 
     )
     if t.site_id is not None:
         q = q.where(GatewayRow.site_id == t.site_id)
-    elif t.tag is not None:
-        q = q.where(DeviceRow.tags.contains([t.tag]))
+        if t.tag is not None:
+            q = q.where(DeviceRow.tags.contains([t.tag]))
     else:
         q = q.where(DeviceRow.id.in_(t.devices or ()))
     locked = sorted(set(await session.scalars(q)))

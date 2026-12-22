@@ -44,10 +44,11 @@ async def target_devices(
         .join(GatewayRow, GatewayRow.id == DeviceRow.gateway_id)
         .where(DeviceRow.org_id == org_id, DeviceRow.enabled.is_(True), DeviceRow.kind == "inverter")
     )
-    if t.get("site_id") is not None:
-        q = q.where(GatewayRow.site_id == int(t["site_id"]))
-    elif t.get("tag") is not None:
-        q = q.where(DeviceRow.tags.contains([str(t["tag"])]))
+    if t.get("site_id") is not None or t.get("tag") is not None:  # both given: narrow to the tag within the site
+        if t.get("site_id") is not None:
+            q = q.where(GatewayRow.site_id == int(t["site_id"]))
+        if t.get("tag") is not None:
+            q = q.where(DeviceRow.tags.contains([str(t["tag"])]))
     else:
         q = q.where(DeviceRow.id.in_([int(x) for x in t.get("devices", [])]))
     refs = [
