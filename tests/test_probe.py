@@ -1,5 +1,6 @@
 """Read-only field probe (faz-10/01a): plausibility, word-order detection, latency, never a write."""
 
+import click
 import pytest
 from typer.testing import CliRunner
 
@@ -92,7 +93,7 @@ async def test_probe_worker_refuses_writes() -> None:
 
 def test_cli_unknown_site_and_read_only_flag(tmp_path: object) -> None:
     r = CliRunner().invoke(app, ["collect", "--help"])
-    assert "--read-only" in r.output
+    assert "--read-only" in click.unstyle(r.output)  # colours are forced on GitHub Actions
     r = CliRunner().invoke(app, ["probe", "--site", "NOPE", "--config", "examples/fleet.example.yaml"])
     assert r.exit_code != 0 and isinstance(r.exception, LookupError)
 
