@@ -21,7 +21,8 @@
       "admin": "Admin"
     },
     "menu": "Menu",
-    "users": "Users"
+    "users": "Users",
+    "notify": "Notifications"
   },
   "auth": {
     "title": "Sign in",
@@ -357,7 +358,10 @@
       "name": "name",
       "until": "until",
       "text": "note",
-      "days": "days"
+      "days": "days",
+      "rules": "rules",
+      "quiet_hours": "quiet hours",
+      "summary_at": "summary time"
     },
     "actions": {
       "command_requested": "Command requested",
@@ -402,7 +406,9 @@
       "auth_password_changed": "Password changed",
       "user_password_reset": "Password reset",
       "org_holidays_added": "Holiday added",
-      "org_holiday_removed": "Holiday removed"
+      "org_holiday_removed": "Holiday removed",
+      "org_notify_changed": "Notification rules changed",
+      "org_notify_test": "Test notification sent"
     }
   },
   "alarms": {
@@ -736,5 +742,50 @@
       "operator": "Operator: requests commands and acknowledges alarms; site-wide commands wait for an administrator.",
       "admin": "Administrator: approves commands, manages users and organisation settings."
     }
+  },
+  "notify": {
+    "adminOnly": "Only administrators can see notification rules.",
+    "fromFile": "These rules come from fleet.yaml on the server. Once you save here, only this page counts.",
+    "notConfigured": "{{channel}} is not set up on the server; its rules cannot send messages. Add the details to .env on the server.",
+    "rules": "Rules",
+    "add": "New rule",
+    "none": "No rules: alarms are not sent to anyone.",
+    "test": "Send test",
+    "sent": "sent",
+    "remove": "Delete rule",
+    "removeHint": "These recipients no longer get messages from this rule.",
+    "removeLast": "This is the last rule: without it alarms are not sent to anyone.",
+    "channel": {
+      "telegram": "Telegram",
+      "email": "E-mail"
+    },
+    "channelLabel": "Channel",
+    "from": "{{severity}} and above",
+    "only": "{{severity}} only",
+    "allDay": "All day",
+    "escalation": "if not acknowledged for {{n}} min",
+    "onClear": "also when cleared",
+    "summary": "daily summary",
+    "form": "Notification rule",
+    "name": "Name",
+    "nameTaken": "There is already a rule with this name.",
+    "to": "Recipients",
+    "toEmail": "E-mail addresses, separated by commas.",
+    "toTelegram": "Telegram chat ids or @channel names, separated by commas. The bot must be a member of the chat.",
+    "minSeverity": "Severity",
+    "hours": "Hours",
+    "sites": "Sites (none ticked = all)",
+    "isEscalation": "Escalation: only alarms not acknowledged in time",
+    "escalateAfter": "Wait for acknowledgement (min)",
+    "escalationHint": "Also sent in quiet hours. Alarms already open and unacknowledged for longer than this go out right after saving.",
+    "onClearLabel": "Also tell when the alarm clears",
+    "summaryLabel": "Send the daily summary",
+    "general": "Quiet hours and daily summary",
+    "quiet": "Quiet hours",
+    "quietOff": "Off",
+    "quietMin": "Send in quiet hours",
+    "summaryAt": "Daily summary time",
+    "summaryOn": "Send summary",
+    "quietHint": "Alarms held back in quiet hours are not sent later; they show in the alarm centre and in the counts of the daily summary."
   }
 }

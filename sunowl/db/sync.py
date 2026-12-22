@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sunowl.core.models import Fleet
 from sunowl.db.audit import audit
 from sunowl.db.license import license_status, usage_mwp
+from sunowl.db.notify_policy import publish_file_policy
 from sunowl.db.orgs import OrgLimitError, check_limits
 from sunowl.db.schema import DeviceRow, GatewayRow, OrgRow, SiteRow
 
@@ -41,10 +42,12 @@ async def sync_fleet(session: AsyncSession, fleet: Fleet, actor: str = "config")
     org = await session.get(OrgRow, org_id, with_for_update=True, populate_existing=True)
     settings = {"control": fleet.control.model_dump(mode="json"), "alarms": fleet.alarms.model_dump(mode="json")}
     if org is None:
-        session.add(OrgRow(id=org_id, name=fleet.org.name, settings=settings))
+        org = OrgRow(id=org_id, name=fleet.org.name, settings=settings)
+        session.add(org)
         rep.added.append(f"org {org_id}")
     elif _apply(org, {"name": fleet.org.name, "settings": {**(org.settings or {}), **settings}}):
         rep.updated.append(f"org {org_id}")
+    publish_file_policy(org, fleet.notify)
     await session.flush()
 
     sites = {s.code: s for s in (await session.scalars(select(SiteRow).where(SiteRow.org_id == org_id))).all()}

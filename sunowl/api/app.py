@@ -99,6 +99,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         live,
         maintenance,
         mfa,
+        notify,
         org,
         prices,
         reports,
@@ -110,6 +111,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(mfa.router)
     app.include_router(users.router)
     app.include_router(org.router)
+    app.include_router(notify.router)
     app.include_router(fleet.router)
     app.include_router(commands.router)
     app.include_router(audit.router)

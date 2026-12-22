@@ -16,6 +16,7 @@ from datetime import UTC, datetime, time, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from pydantic import ValidationError
 from sqlalchemy import Row, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -23,6 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sunowl.alarms.channels import Channel, ChannelError
 from sunowl.alarms.maintenance import queue_end_summaries
 from sunowl.core.models import NotifyPolicy, NotifyRule
+from sunowl.db.notify_policy import effective_policy
 from sunowl.db.schema import DeviceRow, EventRow, NotificationRow, SiteRow
 
 log = logging.getLogger(__name__)
@@ -120,9 +122,26 @@ class Notifier:
         now: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
         self.org_id, self.policy, self.channels, self.sessions, self.now = org_id, policy, channels, sessions, now
+        self.file_policy = policy
         self.tz = ZoneInfo(policy.tz)
 
+    async def effective(self) -> NotifyPolicy:
+        async with self.sessions() as s:
+            return await effective_policy(s, self.org_id, self.file_policy)
+
+    async def reload(self) -> None:
+        """Take over rules changed in the web without a restart; malformed ones leave the last good rules active."""
+        try:
+            policy = await self.effective()
+        except (ValidationError, KeyError, TypeError, ValueError) as e:
+            log.error("stored notification rules are invalid, keeping the previous ones: %s", type(e).__name__)
+            return
+        if policy != self.policy:
+            log.info("notification rules changed: %s", ", ".join(r.name for r in policy.rules) or "none")
+            self.policy, self.tz = policy, ZoneInfo(policy.tz)
+
     async def tick(self) -> dict[str, int]:
+        await self.reload()
         await self.queue_summary()
         async with self.sessions() as s, s.begin():  # ended maintenance windows -> one summary each (ek/03)
             await queue_end_summaries(s, self.org_id, self.now())

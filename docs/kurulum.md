@@ -43,6 +43,7 @@ Deneme için `--demo`: simülatör filosu (2 saha × 5 inverter), gerçek cihaza
 | sim | Yalnız `--profile sim` (demo ve kurulum testi) |
 
 Bildirim/rapor için Telegram ve SMTP bilgileri `deploy/.env`'e eklenir (örnek: `deploy/.env.example`), ardından `docker compose --project-directory deploy up -d`.
+Kime ne gideceği **Web → Bildirimler** sayfasında (yönetici) ayarlanır; orada bir kez kaydedildikten sonra `fleet.yaml`'daki `notify` bölümü yok sayılır (D-103).
 
 ## Günlük işler
 ```bash

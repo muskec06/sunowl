@@ -122,7 +122,7 @@ class EmailChannel:
         """``to`` may list several addresses separated by commas; attachments: (filename, mime type, bytes)."""
         try:
             await asyncio.to_thread(self._send, self.message(to, subject, text, attachments))
-        except (smtplib.SMTPException, OSError) as e:
+        except (smtplib.SMTPException, OSError, ValueError) as e:  # ValueError: malformed address or subject
             raise ChannelError(f"smtp: {type(e).__name__}: {e}"[:200]) from None
 
 

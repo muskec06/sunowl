@@ -38,6 +38,7 @@ export const NAV_GROUPS: { key: string; items: NavItem[] }[] = [
   {
     key: "nav.group.admin",
     items: [
+      { to: "/notifications", key: "nav.notify", icon: "notify", admin: true },
       { to: "/users", key: "nav.users", icon: "users", admin: true },
       { to: "/audit", key: "nav.audit", icon: "audit", admin: true },
       { to: "/system", key: "nav.system", icon: "system", admin: true },

@@ -215,7 +215,14 @@ EXEMPT = {
     "GET /profiles/{name}/strings",
 }
 # Operations that legitimately act on org A's own data when given org B's ids in the body (B is unaffected).
-OWN_ORG_WRITES = {"POST /users", "PUT /prices/manual", "POST /curtail/rules", "PUT /org/security", "POST /holidays"}
+OWN_ORG_WRITES = {
+    "POST /users",
+    "PUT /prices/manual",
+    "POST /curtail/rules",
+    "PUT /org/security",
+    "POST /holidays",
+    "PUT /org/notify",
+}
 # B's id in the path -> 404
 STRICT_404 = {"user_id", "site_id", "device_id", "cmd_id", "alarm_id", "rule_id", "window_id"}
 
@@ -264,6 +271,10 @@ def bodies(w: World) -> dict[str, list[Any]]:
         "PUT /curtail/rules/{rule_id}": [rule],
         "PUT /sites/{site_id}/auto-curtail": [{"enabled": True}],
         "PUT /org/security": [{"require_2fa": False}],
+        "PUT /org/notify": [
+            {"version": 0, "rules": [], "quiet_hours": None, "quiet_min_severity": "critical", "summary_at": None}
+        ],
+        "POST /org/notify/test": [{"rule": "x"}],
         "POST /holidays": [{"days": [{"day": DAY.isoformat()}]}],
         "POST /maintenance": [
             {"site_id": w.b_site, "hours": 1, "reason": "x"},

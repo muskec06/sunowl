@@ -317,6 +317,8 @@ def notify(
     from sunowl.alarms.notify import Notifier
     from sunowl.core.fleet import load_fleet
     from sunowl.db.engine import database_url, make_engine, session_factory
+    from sunowl.db.notify_policy import publish_file_policy
+    from sunowl.db.schema import OrgRow
 
     setup_logging(logging.INFO if test else logging.WARNING, "notify")
     fleet = load_fleet(config)
@@ -324,8 +326,14 @@ def notify(
     channels = build_channels(NotifySecrets(), test=test)
 
     async def run() -> None:
+        eng = make_engine(database_url(url))
+        notifier = Notifier(fleet.org.id, fleet.notify, channels, session_factory(eng))
         if send_test:
-            for r in fleet.notify.rules:
+            try:
+                rules = (await notifier.effective()).rules  # rules saved in the web win over fleet.yaml
+            finally:
+                await eng.dispose()
+            for r in rules:
                 ch = channels.get(r.channel)
                 try:
                     if ch is None:
@@ -336,13 +344,16 @@ def notify(
                 except ChannelError as e:
                     typer.echo(f"{r.name}: {e}")
             return
-        eng = make_engine(database_url(url))
+        async with session_factory(eng)() as s, s.begin():
+            org = await s.get(OrgRow, fleet.org.id, with_for_update=True)
+            if org is not None:
+                publish_file_policy(org, fleet.notify)
         stop = asyncio.Event()
         loop = asyncio.get_running_loop()
         for sig in (signal.SIGINT, signal.SIGTERM):
             loop.add_signal_handler(sig, stop.set)
         try:
-            await Notifier(fleet.org.id, fleet.notify, channels, session_factory(eng)).run(stop, poll)
+            await notifier.run(stop, poll)
         finally:
             await eng.dispose()
 

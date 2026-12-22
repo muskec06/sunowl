@@ -23,6 +23,7 @@ const ControlPage = lazy(() => import("../control/ControlPage").then((m) => ({ d
 const AnalyticsPage = lazy(() => import("../analytics/AnalyticsPage").then((m) => ({ default: m.AnalyticsPage })));
 const PlanPage = lazy(() => import("../plan/PlanPage").then((m) => ({ default: m.PlanPage })));
 const AlarmsPage = lazy(() => import("../alarms/AlarmsPage").then((m) => ({ default: m.AlarmsPage })));
+const NotifyPage = lazy(() => import("../notify/NotifyPage").then((m) => ({ default: m.NotifyPage })));
 const UsersPage = lazy(() => import("../users/UsersPage").then((m) => ({ default: m.UsersPage })));
 const AuditPage = lazy(() => import("../audit/AuditPage").then((m) => ({ default: m.AuditPage })));
 const SettingsPage = lazy(() => import("../settings/SettingsPage").then((m) => ({ default: m.SettingsPage })));
@@ -94,6 +95,15 @@ const controlRoute = createRoute({
   component: () => (
     <Loading>
       <ControlPage />
+    </Loading>
+  ),
+});
+const notifyRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/notifications",
+  component: () => (
+    <Loading>
+      <NotifyPage />
     </Loading>
   ),
 });
@@ -172,7 +182,7 @@ const unknownRoute = createRoute({ getParentRoute: () => appRoute, path: "$", co
 
 const routeTree = rootRoute.addChildren([
   loginRoute,
-  appRoute.addChildren([overviewRoute, sitesRoute, siteRoute, deviceRoute, chartsRoute, controlRoute, planRoute, analyticsRoute, alarmsRoute, usersRoute, auditRoute, systemRoute, settingsRoute, unknownRoute]),
+  appRoute.addChildren([overviewRoute, sitesRoute, siteRoute, deviceRoute, chartsRoute, controlRoute, planRoute, analyticsRoute, alarmsRoute, notifyRoute, usersRoute, auditRoute, systemRoute, settingsRoute, unknownRoute]),
 ]);
 
 export function makeRouter(history?: RouterHistory) {

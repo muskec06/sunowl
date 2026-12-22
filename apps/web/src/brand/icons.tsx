@@ -69,6 +69,12 @@ export const icons = {
       <path d="M10 21h4" />
     </Icon>
   ),
+  notify: (
+    <Icon>
+      <path d="M4 5h16v11H9l-5 4z" />
+      <path d="M8 9h8M8 12h5" />
+    </Icon>
+  ),
   users: (
     <Icon>
       <circle cx="9" cy="8" r="3.5" />

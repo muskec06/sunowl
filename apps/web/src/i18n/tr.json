@@ -21,7 +21,8 @@
       "admin": "Yönetim"
     },
     "menu": "Menü",
-    "users": "Kullanıcılar"
+    "users": "Kullanıcılar",
+    "notify": "Bildirimler"
   },
   "auth": {
     "title": "Giriş yap",
@@ -357,7 +358,10 @@
       "name": "ad",
       "until": "bitiş",
       "text": "not",
-      "days": "günler"
+      "days": "günler",
+      "rules": "kurallar",
+      "quiet_hours": "sessiz saatler",
+      "summary_at": "özet saati"
     },
     "actions": {
       "command_requested": "Komut istendi",
@@ -402,7 +406,9 @@
       "auth_password_changed": "Şifre değiştirildi",
       "user_password_reset": "Şifre sıfırlandı",
       "org_holidays_added": "Tatil günü eklendi",
-      "org_holiday_removed": "Tatil günü silindi"
+      "org_holiday_removed": "Tatil günü silindi",
+      "org_notify_changed": "Bildirim kuralları değişti",
+      "org_notify_test": "Deneme bildirimi gönderildi"
     }
   },
   "alarms": {
@@ -736,5 +742,50 @@
       "operator": "Operatör: komut ister ve alarm onaylar; saha genelindeki komutlar yönetici onayı bekler.",
       "admin": "Yönetici: komutları onaylar, kullanıcıları ve kuruluş ayarlarını yönetir."
     }
+  },
+  "notify": {
+    "adminOnly": "Bildirim kurallarını yalnız yöneticiler görebilir.",
+    "fromFile": "Bu kurallar sunucudaki fleet.yaml dosyasından geliyor. Burada bir kez kaydettiğinizde artık yalnız bu sayfa geçerli olur.",
+    "notConfigured": "{{channel}} sunucuda ayarlı değil; bu kanaldaki kurallar mesaj gönderemez. Bilgileri sunucudaki .env dosyasına ekleyin.",
+    "rules": "Kurallar",
+    "add": "Yeni kural",
+    "none": "Kural yok: alarmlar kimseye gönderilmiyor.",
+    "test": "Deneme gönder",
+    "sent": "gönderildi",
+    "remove": "Kuralı sil",
+    "removeHint": "Bu alıcılara artık bu kuraldan mesaj gitmez.",
+    "removeLast": "Bu son kural: silerseniz alarmlar kimseye gönderilmez.",
+    "channel": {
+      "telegram": "Telegram",
+      "email": "E-posta"
+    },
+    "channelLabel": "Kanal",
+    "from": "{{severity}} ve üstü",
+    "only": "Yalnız {{severity}}",
+    "allDay": "Tüm gün",
+    "escalation": "{{n}} dk onaylanmazsa",
+    "onClear": "kapanınca da",
+    "summary": "günlük özet",
+    "form": "Bildirim kuralı",
+    "name": "Ad",
+    "nameTaken": "Bu adda bir kural var.",
+    "to": "Alıcılar",
+    "toEmail": "E-posta adresleri, virgülle ayırın.",
+    "toTelegram": "Telegram sohbet numaraları ya da @kanal adı, virgülle ayırın. Botun sohbete eklenmiş olması gerekir.",
+    "minSeverity": "Önem",
+    "hours": "Saatler",
+    "sites": "Sahalar (hiçbiri seçili değilse tümü)",
+    "isEscalation": "Eskalasyon: yalnız zamanında onaylanmayan alarmlar",
+    "escalateAfter": "Onay bekleme süresi (dk)",
+    "escalationHint": "Sessiz saatlerde de gönderilir. Şu anda bu süreden uzun açık ve onaysız olan alarmlar kaydettikten hemen sonra gider.",
+    "onClearLabel": "Alarm kapanınca da haber ver",
+    "summaryLabel": "Günlük özeti gönder",
+    "general": "Sessiz saatler ve günlük özet",
+    "quiet": "Sessiz saatler",
+    "quietOff": "Kapalı",
+    "quietMin": "Sessiz saatlerde gönder",
+    "summaryAt": "Günlük özet saati",
+    "summaryOn": "Özet gönder",
+    "quietHint": "Sessiz saatlerde gönderilmeyen alarmlar sonradan ayrıca iletilmez; alarm merkezinde ve günlük özetteki sayılarda görünür."
   }
 }
