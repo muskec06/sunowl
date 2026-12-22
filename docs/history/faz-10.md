@@ -113,3 +113,9 @@
 - Çalıştır: bash scripts/check.sh
 - Karar: D-100
 - Açık/sorun: ABB dışındaki markaların kod metinleri İngilizce; eskiden açılmış alarmların metni değişmez; 3. grup cila yapılmadı (tema değişince grafik rengi, sayı biçimi, sayfa başlıkları, odak/Esc)
+
+### ek/10-etiket-sahasi — tamam (49cfca9)
+- Ne var: control/commands.py `Target` (`{site_id, tag}`; site_id'siz etiket 422); aynı kural service.py (`_resolve_target`, `_unlocked`), runner.py `target_devices`, api/commands.py kapsamı, api/fleet.py inverter hedefi; web ControlPage + audit/describe.ts
+- Çalıştır: uv run pytest -q tests/test_api_commands.py tests/test_commands.py
+- Karar: D-101 (güncellemede API ve toplayıcı birlikte yenilenir)
+- Açık/sorun: Etiketli komutun kısıtlama modu artık sahanın kendi ayarından gelir (eskiden hep dinamikti)

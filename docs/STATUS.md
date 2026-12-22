@@ -4,8 +4,8 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** ek/13-kullanici-ekrani
-**Rapor sayacı:** 0/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Sıradaki adım:** faz-10/01b-salt-okuma-ges01
+**Rapor sayacı:** 1/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** [2026-12-22-faz-10-ara-3](reports/2026-12-22-faz-10-ara-3.md)
 **Tamamlanan fazlar:** Faz 0 (6b028fe), Faz 1 (8a5e60f), Faz 2 (6cc03c2), Faz 3 (c7a1ae9), Faz 4 (c6d9ae9), Faz 5 (03e7e73), Faz 6 (f1cab3d), Faz 7 (250a39e), Faz 8 (e829502), Faz 9 (f7c1159)
 
@@ -46,7 +46,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | [ek/10-etiket-sahasi](steps/ek/10-etiket-sahasi.md) (kullanıcı isteği) | tamam | 49cfca9 |
 | [ek/11-arayuz-cila](steps/ek/11-arayuz-cila.md) (kullanıcı isteği) | tamam | 79460bf |
 | [ek/12-giris-guvenligi](steps/ek/12-giris-guvenligi.md) (kullanıcı isteği) | tamam | e11cea5 |
-| [ek/13-kullanici-ekrani](steps/ek/13-kullanici-ekrani.md) (kullanıcı isteği) | bekliyor | |
+| [ek/13-kullanici-ekrani](steps/ek/13-kullanici-ekrani.md) (kullanıcı isteği) | tamam | 870761b |
 | [01b-salt-okuma-ges01](steps/faz-10/01b-salt-okuma-ges01.md) | bekliyor | |
 | [02-tum-sahalar-okuma](steps/faz-10/02-tum-sahalar-okuma.md) | bekliyor | |
 | [03-tek-inverter-kontrol](steps/faz-10/03-tek-inverter-kontrol.md) | bekliyor | |
@@ -65,6 +65,13 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı · ertelendi
 
 ## Son devir notları (en fazla 3; eskiler docs/history/<faz>.md'ye)
 
+### ek/13-kullanici-ekrani — tamam (870761b)
+- Ne var: web `/users` (users/UsersPage.tsx, yalnız yönetici): ekleme, rol, şifre/2FA sıfırlama, etkin/devre dışı; hepsi onay kutulu. API: `POST /users` şifresiz çağrılırsa `temporary_password` döner; `UserOut.active`
+- Sonraki adımın kullanacağı: `ConfirmBox.returnTo` artık her HTML öğesini kabul eder
+- Çalıştır: cd apps/web && pnpm exec vitest run src/users
+- Karar: kimse kendi rolünü/etkinliğini değiştiremez; böylece her kuruluşta en az bir etkin yönetici kalır
+- Açık/sorun: davet e-postası yok (gerçek SMTP hesabı bekliyor)
+
 ### ek/12-giris-guvenligi — tamam (e11cea5)
 - Ne var: api/settings.py `effective_secret`; api/throttle.py `Throttle`; api/auth.py `set_cookies`, `check_password`, `POST /auth/password`, `client_ip`; api/admin.py `reset_password`; `POST /users/{id}/password/reset`; CLI `user reset-password`, `user add --temporary`; göç 0022 (`session_epoch`, `must_change_password`, `revoked_sessions`); web Ayarlar → Şifre değiştir
 - Düzelen hata: web oturumu 15 dakikada düşüyordu (yenileme çerezi `/auth` yolundaydı); Docker'da denetim kaydına Caddy'nin IP'si yazılıyordu (`FORWARDED_ALLOW_IPS`)
@@ -79,9 +86,3 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı · ertelendi
 - Doğrulama (simülatör): GES03 + `string1` komutu yalnız 7 inverteri kısıtladı; 390 px'te taşma 0
 - Çalıştır: bash scripts/check.sh
 - Açık/sorun: Takvim girişlerinin (ay/tarih) dili tarayıcıdan gelir; ısı haritası sayaç ve ışınım sensörünü de gösteriyor
-
-### ek/10-etiket-sahasi — tamam (49cfca9)
-- Ne var: control/commands.py `Target` (`{site_id, tag}`; site_id'siz etiket 422); aynı kural service.py (`_resolve_target`, `_unlocked`), runner.py `target_devices`, api/commands.py kapsamı, api/fleet.py inverter hedefi; web ControlPage + audit/describe.ts
-- Çalıştır: uv run pytest -q tests/test_api_commands.py tests/test_commands.py
-- Karar: D-101 (güncellemede API ve toplayıcı birlikte yenilenir)
-- Açık/sorun: Etiketli komutun kısıtlama modu artık sahanın kendi ayarından gelir (eskiden hep dinamikti)
