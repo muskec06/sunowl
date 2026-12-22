@@ -6,7 +6,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 
 **Sıradaki adım:** faz-10/01b-salt-okuma-ges01
 **Rapor sayacı:** 2/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
-**Son rapor:** [2026-12-02-faz-9-faz-sonu](reports/2026-12-02-faz-9-faz-sonu.md)
+**Son rapor:** [2026-12-04-faz-10-ara-2](reports/2026-12-04-faz-10-ara-2.md)
 **Tamamlanan fazlar:** Faz 0 (6b028fe), Faz 1 (8a5e60f), Faz 2 (6cc03c2), Faz 3 (c7a1ae9), Faz 4 (c6d9ae9), Faz 5 (03e7e73), Faz 6 (f1cab3d), Faz 7 (250a39e), Faz 8 (e829502), Faz 9 (f7c1159)
 
 ## Fazlar
@@ -23,7 +23,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | 7 | Analitik ve rapor | 7 | tamam |
 | 8 | Çok marka | 8 | tamam |
 | 9 | Ürünleşme | 8 | tamam |
-| 10 | Pilot (gerçek sahalar) | 6 (+8 ek) | aktif |
+| 10 | Pilot (gerçek sahalar) | 6 (+10 ek) | aktif |
 
 ## Faz 10 — Pilot (gerçek sahalar)
 
@@ -40,6 +40,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | [ek/04b2-reaktif-kontrol-arayuz](steps/ek/04b2-reaktif-kontrol-arayuz.md) | tamam | 5ecaaf4 |
 | [ek/05-alarm-eskalasyonu](steps/ek/05-alarm-eskalasyonu.md) | tamam | e062fa3 |
 | [ek/06-epias-canli](steps/ek/06-epias-canli.md) | tamam | 1648553 |
+| [ek/07-kontrol-yalitimi](steps/ek/07-kontrol-yalitimi.md) | bekliyor | |
 | [01b-salt-okuma-ges01](steps/faz-10/01b-salt-okuma-ges01.md) | bekliyor | |
 | [02-tum-sahalar-okuma](steps/faz-10/02-tum-sahalar-okuma.md) | bekliyor | |
 | [03-tek-inverter-kontrol](steps/faz-10/03-tek-inverter-kontrol.md) | bekliyor | |

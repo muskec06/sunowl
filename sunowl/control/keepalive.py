@@ -15,7 +15,7 @@ import contextlib
 import logging
 from collections import Counter
 from collections.abc import AsyncGenerator, Callable, Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -45,22 +45,47 @@ def _utcnow() -> datetime:
     return datetime.now(UTC)
 
 
-@dataclass
 class ControlGate:
-    """Serialises command dispatch and keepalive so their writes never interleave on a device."""
+    """Per-device ownership between command dispatch and keepalive, so their writes never interleave on a device.
 
-    lock: asyncio.Lock = field(default_factory=asyncio.Lock)
-    busy: Counter[int] = field(default_factory=Counter[int])  # devices owned by queued/running commands
+    A command only waits for refreshes of its own devices, never for another device or site (D-098).
+    """
+
+    def __init__(self, busy: Counter[int] | None = None) -> None:
+        self.busy: Counter[int] = busy if busy is not None else Counter()  # owned by queued/running commands
+        self._claims: Counter[int] = Counter()  # commands seen per device: detects a command between query and write
+        self._refreshing: set[int] = set()
+        self._released = asyncio.Condition()
 
     @contextlib.asynccontextmanager
     async def claim(self, device_ids: Iterable[int]) -> AsyncGenerator[None]:
         ids = Counter(set(device_ids))
-        async with self.lock:
-            self.busy += ids
+        self.busy += ids  # first, so that no new refresh starts on these devices
+        self._claims += ids
         try:
+            async with self._released:
+                await self._released.wait_for(lambda: self._refreshing.isdisjoint(ids))
             yield
         finally:
             self.busy -= ids  # drops zero counts, so `id in busy` means "owned"
+
+    def claims(self) -> Counter[int]:
+        """Snapshot to pass to ``refresh``; take it before reading the limits from the database."""
+        return self._claims.copy()
+
+    @contextlib.asynccontextmanager
+    async def refresh(self, device_id: int, seen: Counter[int]) -> AsyncGenerator[bool]:
+        """Yields False when a command owns the device or has owned it since ``seen``: the limit may be outdated."""
+        if device_id in self.busy or self._claims[device_id] != seen[device_id]:
+            yield False
+            return
+        self._refreshing.add(device_id)
+        try:
+            yield True
+        finally:
+            self._refreshing.discard(device_id)
+            async with self._released:
+                self._released.notify_all()
 
 
 async def track_intervals(
@@ -137,7 +162,23 @@ class TickResult:
     lapsed: int = 0
 
 
+@dataclass(frozen=True)
+class _Due:
+    """An active dynamic limit to re-write (detached from the database session)."""
+
+    ref: DeviceRef
+    name: str
+    site_id: int
+    command_id: int | None
+    pct: float
+    set_at: datetime
+    until: datetime | None
+    failures: int
+
+
 class KeepAlive:
+    """Refreshes run per gateway and in the background: a silent site never delays another one (D-098)."""
+
     def __init__(
         self,
         sessions: async_sessionmaker[AsyncSession],
@@ -154,22 +195,38 @@ class KeepAlive:
         self.gate = gate or ControlGate()
         self.tick_s = tick_s
         self.now = now
+        self._inflight: set[int] = set()  # devices with a refresh queued or running
+        self._tasks: set[asyncio.Task[None]] = set()
+        self._retry_at: dict[int, datetime] = {}  # devices that keep failing: next attempt
 
     async def run(self) -> None:
-        while True:
-            try:
-                await self.tick()
-            except asyncio.CancelledError:
-                raise
-            except Exception as e:
-                log_loop_error(log, "keepalive", e)
-            await asyncio.sleep(self.tick_s)
+        try:
+            while True:
+                try:
+                    await self._start(TickResult())
+                except asyncio.CancelledError:
+                    raise
+                except Exception as e:
+                    log_loop_error(log, "keepalive", e)
+                await asyncio.sleep(self.tick_s)
+        finally:
+            for task in self._tasks:
+                task.cancel()
+            await asyncio.gather(*self._tasks, return_exceptions=True)
 
     async def tick(self) -> TickResult:
+        """One pass, waiting for every refresh it started (``run`` does not wait)."""
         out = TickResult()
+        await asyncio.gather(*await self._start(out))
+        return out
+
+    async def _start(self, out: TickResult) -> list[asyncio.Task[None]]:
+        """Start refreshing the due limits; returns the started tasks, which add their counts to ``out``."""
+        seen = self.gate.claims()
         async with self.sessions() as s, s.begin():
             policy = await load_policy(s, self.org_id)
             t = self.now()
+            half = timedelta(seconds=policy.dynamic_timeout_s / 2)
             out.lapsed = await self._lapse(s, t)
             due = await s.execute(
                 select(CurtailmentRow, DeviceRow, GatewayRow.code)
@@ -178,58 +235,109 @@ class KeepAlive:
                 .where(
                     CurtailmentRow.org_id == self.org_id,
                     CurtailmentRow.mode == "dynamic",
-                    CurtailmentRow.refreshed_at <= t - timedelta(seconds=policy.dynamic_timeout_s / 2),
+                    CurtailmentRow.refreshed_at <= t - half,
                 )
                 .order_by(CurtailmentRow.device_id)
             )
-            rows = list(due.all())
-            async with self.gate.lock:
-                rows = [r for r in rows if r[0].device_id not in self.gate.busy]
-                by_pct: dict[float, list[DeviceRef]] = {}
-                for c, d, code in rows:
-                    by_pct.setdefault(c.pct, []).append(
-                        DeviceRef(d.id, code, d.slave_id, d.profile, d.nominal_kw * 1000)
-                    )
-                results: dict[int, DeviceResult] = {}
-                for pct, refs in by_pct.items():
-                    results |= await self.executor.execute(
-                        CommandType.SET_POWER, {"pct": pct}, "dynamic", refs, verify_ceiling=False
-                    )
-            t = self.now()
-            for c, d, _ in rows:
-                r = results.get(d.id)
-                if r is not None and r.ok:
-                    c.refreshed_at, c.failures, c.last_error = t, 0, None
-                    out.refreshed += 1
+            batches: dict[tuple[str, bool], list[_Due]] = {}  # failing devices apart from the healthy ones
+            for c, d, code in due.all():
+                if d.id in self._inflight or d.id in self.gate.busy:
                     continue
-                c.failures += 1
-                c.last_error = (r.error if r else None) or "bilinmeyen hata"
-                out.failed += 1
-                s.add(
-                    AuditRow(
-                        org_id=self.org_id,
-                        actor="system",
-                        action="keepalive.failed",
-                        target=f"device:{d.id}",
-                        data={"command_id": c.command_id, "pct": c.pct, "failures": c.failures, "error": c.last_error},
-                    )
+                if c.failures > FAIL_EVENT_AFTER and self._retry_at.get(d.id, t) > t:
+                    continue
+                ref = DeviceRef(d.id, code, d.slave_id, d.profile, d.nominal_kw * 1000)
+                batches.setdefault((code, c.failures > 0), []).append(
+                    _Due(ref, d.name, c.site_id, c.command_id, c.pct, c.set_at, c.until, c.failures)
                 )
-                if c.failures == FAIL_EVENT_AFTER:
-                    s.add(
-                        EventRow(
-                            org_id=self.org_id,
-                            ts=t,
-                            site_id=c.site_id,
-                            device_id=d.id,
-                            kind="command",
-                            severity="warning",
-                            code="keepalive_failed",
-                            message=f"{d.name}: %{c.pct:g} kısıtlaması yenilenemiyor; zaman aşımında %100'e döner",
-                            data={"command_id": c.command_id, "error": c.last_error},
-                        )
-                    )
             out.warned = await self._forgotten(s, t, policy.permanent_reminder_h)
-        return out
+        tasks: list[asyncio.Task[None]] = []
+        for (code, failing), batch in batches.items():
+            ids = {x.ref.device_id for x in batch}
+            self._inflight |= ids
+            task = asyncio.create_task(self._refresh(batch, failing, seen, half, out), name=f"keepalive-{code}")
+            self._tasks.add(task)
+            task.add_done_callback(lambda done, ids=ids: self._done(done, ids))
+            tasks.append(task)
+        return tasks
+
+    def _done(self, task: asyncio.Task[None], ids: set[int]) -> None:
+        self._tasks.discard(task)
+        self._inflight -= ids
+        if not task.cancelled() and (e := task.exception()) is not None:
+            log_loop_error(log, "keepalive", e)
+
+    async def _refresh(
+        self, batch: list[_Due], failing: bool, seen: Counter[int], half: timedelta, out: TickResult
+    ) -> None:
+        """Re-write the limits of one gateway. Failing devices go one by one and without retries, so they
+        hold at most one place in the line queue."""
+        if failing:
+            results = [await self._write(x, seen, 0) for x in batch]
+        else:
+            results = await asyncio.gather(*(self._write(x, seen, None) for x in batch))
+        async with self.sessions() as s, s.begin():
+            for x, res in zip(batch, results, strict=True):
+                if res is not None:
+                    await self._store(s, x, *res, half, out)
+
+    async def _write(self, x: _Due, seen: Counter[int], retries: int | None) -> tuple[DeviceResult, datetime] | None:
+        async with self.gate.refresh(x.ref.device_id, seen) as current:
+            if not current or (x.until is not None and x.until <= self.now()):
+                return None
+            started = self.now()
+            try:
+                results = await self.executor.execute(
+                    CommandType.SET_POWER, {"pct": x.pct}, "dynamic", [x.ref], verify_ceiling=False, retries=retries
+                )
+                res = results[x.ref.device_id]
+            except Exception as e:
+                res = DeviceResult(error=f"{type(e).__name__}: {e}")
+            return res, started  # before the write: the inverter's own timeout never runs out earlier than we think
+
+    async def _store(
+        self, s: AsyncSession, x: _Due, r: DeviceResult, at: datetime, half: timedelta, out: TickResult
+    ) -> None:
+        dev = x.ref.device_id
+        c = await s.scalar(
+            select(CurtailmentRow)
+            .where(CurtailmentRow.device_id == dev, CurtailmentRow.set_at == x.set_at)
+            .with_for_update()
+        )
+        if c is None or c.command_id != x.command_id:  # a command replaced or lifted the limit meanwhile
+            return
+        if r.ok:
+            c.refreshed_at, c.failures, c.last_error = at, 0, None
+            self._retry_at.pop(dev, None)
+            out.refreshed += 1
+            return
+        t = self.now()
+        self._retry_at[dev] = t + half
+        c.failures += 1
+        c.last_error = r.error or "bilinmeyen hata"
+        out.failed += 1
+        s.add(
+            AuditRow(
+                org_id=self.org_id,
+                actor="system",
+                action="keepalive.failed",
+                target=f"device:{dev}",
+                data={"command_id": c.command_id, "pct": c.pct, "failures": c.failures, "error": c.last_error},
+            )
+        )
+        if c.failures == FAIL_EVENT_AFTER:
+            s.add(
+                EventRow(
+                    org_id=self.org_id,
+                    ts=t,
+                    site_id=c.site_id,
+                    device_id=dev,
+                    kind="command",
+                    severity="warning",
+                    code="keepalive_failed",
+                    message=f"{x.name}: %{c.pct:g} kısıtlaması yenilenemiyor; zaman aşımında %100'e döner",
+                    data={"command_id": c.command_id, "error": c.last_error},
+                )
+            )
 
     async def _lapse(self, s: AsyncSession, t: datetime) -> int:
         """Dynamic limits past their ``until`` (e.g. a scheduler lease that was not extended) are no longer

@@ -74,4 +74,4 @@ def log_loop_error(log: logging.Logger, what: str, e: BaseException) -> None:
     if unavailable(e):
         log.warning("%s: database unavailable (%s: %s)", what, type(e).__name__, e)
     else:
-        log.exception(what)
+        log.error(what, exc_info=e)  # also usable outside an except block (task callbacks)

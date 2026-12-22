@@ -112,6 +112,9 @@ henüz hiçbiri denenmedi. Gerçek cihaz ilk kez Faz 10'da kullanılacak.
 
 ## 5. Pilot öncesi değerlendirme: yeterli mi, ne eksik? (2026-12-04)
 
+> Güncelleme 2026-12-22: reaktif izleme ve kontrol (ek/04a, 04b) tamam, sahada doğrulama bekliyor; yazma kilidi, bakım modu
+> ve eskalasyon tamam. Yeni eksik: giriş denemesi sınırı ve şifre değiştirme/sıfırlama (internete açmadan önce gerekli).
+
 **Sonuç:** Pilot (10 saha × 35 ABB TRIO: izleme, alarm, elle ve otomatik kısıtlama) için yazılım **yeterli**. Pilotu
 engelleyen yazılım eksiği yok. Asıl açıklar sahada çıkacak (register doğrulaması, RS-485 süreleri). Ürün olarak satmak
 için ise aşağıdaki boşluklar var. En önemlileri reaktif güç ve bakım modu.

@@ -146,11 +146,14 @@ class Executor:
         *,
         gateway_slaves: Mapping[str, set[int]] | None = None,
         verify_ceiling: bool = True,
+        retries: int | None = None,
     ) -> dict[int, DeviceResult]:
         """Run one command on ``devices``; gateways in parallel, per-device result.
 
-        ``gateway_slaves`` lists every enabled slave per gateway; a gateway whose slaves are all
+        ``gateway_slaves`` lists every known slave per gateway, disabled ones too; a gateway whose slaves are all
         targeted (and share one broadcast-capable profile) gets a single broadcast write.
+        ``retries`` overrides the configured extra attempts per device.;
+
         """
         results: dict[int, DeviceResult] = {}
         by_gw: dict[str, list[DeviceRef]] = {}
@@ -162,7 +165,7 @@ class Executor:
             else:
                 by_gw.setdefault(d.gateway, []).append(d)
         jobs = [
-            self._gateway(gw, devs, cmd_type, params, mode, (gateway_slaves or {}).get(gw), verify_ceiling)
+            self._gateway(gw, devs, cmd_type, params, mode, (gateway_slaves or {}).get(gw), verify_ceiling, retries)
             for gw, devs in by_gw.items()
         ]
         for part in await asyncio.gather(*jobs):
@@ -178,6 +181,7 @@ class Executor:
         mode: str | None,
         all_slaves: set[int] | None,
         verify_ceiling: bool = True,
+        retries: int | None = None,
     ) -> dict[int, DeviceResult]:
         worker = self.workers[gw]
         plans: dict[int, Plan] = {}
@@ -199,7 +203,10 @@ class Executor:
             except Exception:  # fall back to unicast writes
                 broadcast_done = False
         outs = await asyncio.gather(
-            *(self._device(worker, d, plans[d.device_id], skip_first_write=broadcast_done) for d in todo)
+            *(
+                self._device(worker, d, plans[d.device_id], skip_first_write=broadcast_done, retries=retries)
+                for d in todo
+            )
         )
         results.update({d.device_id: r for d, r in zip(todo, outs, strict=True)})
         return results
@@ -250,11 +257,13 @@ class Executor:
             v = apply_sf(v, decode_point(sp, sregs, profile.word_order_of(sp)))
         return float(v) if isinstance(v, int | float) else None
 
-    async def _device(self, worker: Worker, d: DeviceRef, plan: Plan, *, skip_first_write: bool) -> DeviceResult:
+    async def _device(
+        self, worker: Worker, d: DeviceRef, plan: Plan, *, skip_first_write: bool, retries: int | None = None
+    ) -> DeviceResult:
         profile = self.profiles[d.profile]
         res = DeviceResult(broadcast=skip_first_write)
         t0 = self._now()
-        for attempt in range(1 + self.cfg.retries):
+        for attempt in range(1 + (self.cfg.retries if retries is None else retries)):
             res.attempts = attempt + 1
             try:
                 if attempt > 0 or not skip_first_write:

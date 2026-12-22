@@ -137,7 +137,7 @@ class ControlPolicy(_Model):
     site_wide_needs_approval: bool = True  # target = whole site or a tag
     approver_role: Literal["operator", "admin"] = "admin"
     approval_ttl_min: int = Field(default=30, ge=1, le=24 * 60)  # requested/approved commands expire after this
-    execute_ttl_min: int = Field(default=10, ge=1, le=24 * 60)  # queued/sent commands must finish within this
+    execute_ttl_min: int = Field(default=10, ge=1, le=24 * 60)  # queued commands must start within this
     # dynamic limits: inverter falls back to 100% after this (ABB reg 504, default 2 min); refreshed at half of it
     dynamic_timeout_s: int = Field(default=120, ge=20, le=24 * 3600)
     permanent_reminder_h: int = Field(default=24, ge=1, le=24 * 365)  # permanent limit without 'until' -> warning

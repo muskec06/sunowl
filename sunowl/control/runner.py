@@ -25,16 +25,19 @@ from sunowl.core.logs import log_loop_error
 from sunowl.db.engine import make_engine, session_factory
 from sunowl.db.license import READONLY_MSG, is_release, license_status
 from sunowl.db.notify import Listener
-from sunowl.db.schema import CommandRow, DeviceRow, GatewayRow
+from sunowl.db.schema import CommandRow, DeviceRow, EventRow, GatewayRow
 
 log = logging.getLogger(__name__)
 NOTIFY_CHANNEL = "commands"
+INTERRUPTED_MSG = "yürütme yarıda kaldı (toplayıcı durdu); sonuç doğrulanmadı"
 
 
 async def target_devices(
     session: AsyncSession, org_id: str, target: dict[str, Any]
 ) -> tuple[list[DeviceRef], dict[str, set[int]]]:
-    """Resolve a command target to enabled devices, plus every enabled slave per involved gateway."""
+    """Resolve a command target to enabled devices, plus every known slave per involved gateway.
+
+    Disabled devices count too: they may still be on the line and would obey a broadcast (D-098)."""
     t = target
     q = (
         select(DeviceRow, GatewayRow.code)
@@ -57,7 +60,7 @@ async def target_devices(
         rows = await session.execute(
             select(GatewayRow.code, DeviceRow.slave_id)
             .join(GatewayRow, GatewayRow.id == DeviceRow.gateway_id)
-            .where(GatewayRow.org_id == org_id, GatewayRow.code.in_(codes), DeviceRow.enabled.is_(True))
+            .where(GatewayRow.org_id == org_id, GatewayRow.code.in_(codes))
         )
         for code, slave in rows.all():
             slaves.setdefault(code, set()).add(slave)
@@ -93,6 +96,7 @@ class CommandRunner:
         self._listener = Listener(url, NOTIFY_CHANNEL, self._on_notify)
         self.executed = 0
         self._inflight: dict[asyncio.Task[None], set[int]] = {}
+        self._running: set[int] = set()  # command ids of the tasks above
         self.gate = gate or ControlGate()
         self.now = now  # clock for status times, expiry and curtailments (keepalive uses the same one)
 
@@ -139,6 +143,7 @@ class CommandRunner:
         earlier one waits for it, so writes to one device keep their order.
         """
         async with self._sessions() as s, s.begin():
+            await self._fail_interrupted(s)
             await expire_due(s, org_id=self.org_id, now=self.now())
         n = 0
         while (claimed := await self._claim()) is not None:
@@ -150,8 +155,48 @@ class CommandRunner:
             deps = [t for t, d in self._inflight.items() if d & ids]
             task = asyncio.create_task(self._execute(cmd_id, refs, slaves, deps), name=f"command-{cmd_id}")
             self._inflight[task] = ids
-            task.add_done_callback(lambda t: self._inflight.pop(t, None))
+            self._running.add(cmd_id)
+            task.add_done_callback(lambda t, cmd_id=cmd_id: self._finished(t, cmd_id))
         return n
+
+    def _finished(self, task: asyncio.Task[None], cmd_id: int) -> None:
+        self._inflight.pop(task, None)
+        self._running.discard(cmd_id)
+        if not task.cancelled() and (e := task.exception()) is not None:
+            log_loop_error(log, f"command {cmd_id}", e)
+
+    async def _fail_interrupted(self, s: AsyncSession) -> None:
+        """Close commands left in 'sent' by a stopped collector or a lost database write (D-098).
+
+        One collector executes an org's commands, so a sent command that is not running here has no owner.
+        Left open it would block the scheduler on its devices forever.
+        """
+        rows = await s.scalars(
+            select(CommandRow)
+            .where(
+                CommandRow.org_id == self.org_id,
+                CommandRow.status == Status.SENT.value,
+                CommandRow.id.not_in(self._running),
+            )
+            .with_for_update(skip_locked=True)
+        )
+        for cmd in rows.all():
+            cmd.result = {"ok": 0, "failed": 0, "devices": {}, "error": INTERRUPTED_MSG}
+            await advance(s, cmd, Status.FAILED, data={"error": INTERRUPTED_MSG}, now=self.now())
+            s.add(
+                EventRow(
+                    org_id=cmd.org_id,
+                    ts=self.now(),
+                    site_id=cmd.site_id,
+                    device_id=cmd.device_id,
+                    kind="command",
+                    severity="warning",
+                    code="command_interrupted",
+                    message=f"Komut #{cmd.id} yarıda kaldı; cihazlara yazılmış olabilir, durumlarını kontrol edin",
+                    data={"command_id": cmd.id},
+                )
+            )
+            log.warning("command %s: interrupted, marked failed", cmd.id)
 
     async def _claim(self) -> tuple[int, list[DeviceRef], dict[str, set[int]]] | None:
         async with self._sessions() as s, s.begin():
