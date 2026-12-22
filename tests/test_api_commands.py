@@ -89,6 +89,7 @@ async def test_create_approve_flow_and_roles(api: Api) -> None:
     cmd = r.json()
     assert cmd["status"] == "requested" and cmd["approval_required"] and cmd["requested_by"] == "op@demo.io"
     assert cmd["params"] == {"pct": 60, "reason": "test"} and cmd["mode"] == "dynamic"
+    assert cmd["scope"] == {"sites": ["GES01"], "devices": 3, "nominal_kw": 82.8, "names": []}
     assert (await op.post(f"/commands/{cmd['id']}/approve")).status_code == 403  # operator cannot approve
     r = await admin.post(f"/commands/{cmd['id']}/approve")
     assert r.status_code == 200 and r.json()["status"] == "approved" and r.json()["approved_by"] == "a@demo.io"
@@ -104,11 +105,16 @@ async def test_create_approve_flow_and_roles(api: Api) -> None:
         await op.post("/commands", json={"cmd_type": "set_power", "target": {"devices": [api.ids["dev"]]}, "pct": 70})
     ).json()
     assert auto["status"] == "approved" and auto["device_id"] == api.ids["dev"]
+    assert auto["scope"]["sites"] == ["GES01"] and auto["scope"]["names"] == ["GES01-INV11"]
 
     page = (await viewer.get("/commands", params={"limit": 2})).json()
     assert [c["id"] for c in page["items"]] == [auto["id"], own["id"]] and page["next_before_id"] == own["id"]
     rest = (await viewer.get("/commands", params={"before_id": page["next_before_id"]})).json()
     assert [c["id"] for c in rest["items"]] == [cmd["id"]] and rest["next_before_id"] is None
+    assert [c["scope"]["devices"] for c in page["items"]] == [1, 3]
+    tagged = (await op.post("/commands", json={**body, "target": {"tag": "string1"}})).json()
+    assert tagged["scope"]["sites"] == ["GES01", "GES02"]  # a tag reaches every site that carries it
+    assert (await op.post(f"/commands/{tagged['id']}/cancel")).status_code == 200
     only = (await viewer.get("/commands", params={"device_id": api.ids["dev"]})).json()["items"]
     assert [c["id"] for c in only] == [auto["id"]]
     assert len((await viewer.get("/commands", params={"status": "approved,requested"})).json()["items"]) == 3

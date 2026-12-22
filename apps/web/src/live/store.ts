@@ -53,14 +53,21 @@ export function mergeSummary(summary: SiteSummary | undefined, live: SiteLive | 
   return { ...summary, ...live, unknown: live.devices - live.online - live.offline };
 }
 
+/** Colour of an alarm count: red only for critical alarms, like the alarm list. */
+export function alarmTone(s: SiteSummary | undefined): "default" | "warn" | "fault" {
+  if (!s?.active_alarms || s.worst_alarm === "info") return "default";
+  return s.worst_alarm === "critical" ? "fault" : "warn";
+}
+
 export type SiteHealth = "online" | "warning" | "fault" | "offline" | "unknown";
 
-/** Card status: alarms > all offline > some offline/gateway down > running. */
+/** Site status follows the worst alarm: all offline > critical > warning alarm, some offline or gateway down > running. */
 export function siteHealth(s: SiteSummary | undefined): SiteHealth {
   if (!s || s.devices === 0) return "unknown";
-  if (s.active_alarms > 0) return "fault";
-  if (s.offline === s.devices) return "offline";
-  if (s.offline > 0 || s.gateways_down > 0) return "warning";
+  // a gateway that never answered leaves its devices "unknown", not "offline": no line is still no connection
+  if (s.offline === s.devices || (s.online === 0 && s.gateways_down > 0 && s.gateways_up === 0)) return "offline";
+  if (s.worst_alarm === "critical") return "fault";
+  if (s.worst_alarm === "warning" || s.offline > 0 || s.gateways_down > 0) return "warning";
   if (s.online === 0) return "unknown";
   return "online";
 }

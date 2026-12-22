@@ -28,8 +28,8 @@ def test_committed_profile_matches_generator() -> None:
 
 
 class Rig:
-    def __init__(self, sf: SimFleet, w: GatewayWorker) -> None:
-        self.sf, self.w = sf, w
+    def __init__(self, sf: SimFleet, w: GatewayWorker, clock: SimClock) -> None:
+        self.sf, self.w, self.clock = sf, w, clock
         self.gw = sf.fleet.sites[0].gateways[0]
 
     def dev(self, slave: int) -> SimInverter:
@@ -42,7 +42,8 @@ class Rig:
 @pytest.fixture
 async def rig() -> AsyncIterator[Rig]:
     fleet = sim_fleet(1, 2, profile=SIM_ID)
-    sf = SimFleet(fleet, SimClock(NOON, speed=60), seed=1, delay_ms=1)
+    clock = SimClock(NOON, speed=60)
+    sf = SimFleet(fleet, clock, seed=1, delay_ms=1)
     ports = await sf.start(port_override=0)
     gw = (
         fleet.sites[0].gateways[0].model_copy(update={"port": ports[GW], "timeout_s": 0.3, "inter_request_delay_ms": 0})
@@ -50,7 +51,7 @@ async def rig() -> AsyncIterator[Rig]:
     w = GatewayWorker(gw, offline_after=100)
     w.start()
     try:
-        yield Rig(sf, w)
+        yield Rig(sf, w, clock)
     finally:
         await w.stop()
         await sf.stop()
@@ -67,6 +68,7 @@ async def test_discovery_over_network_gives_the_profile(rig: Rig) -> None:
 
 
 async def test_poll_decodes_scaled_values(rig: Rig) -> None:
+    rig.clock.speed = 0  # freeze the plant: at 60x a slow machine compares the reading with a later truth
     out: asyncio.Queue[Reading] = asyncio.Queue()
     p = GatewayPoller(rig.gw, rig.w, PROFILES, out, rig.sf.fleet.polling)
     for g in (Group.STATIC, Group.FAST, Group.SLOW):

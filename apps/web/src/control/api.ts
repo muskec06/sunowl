@@ -72,6 +72,7 @@ export interface Command {
   approved_at: string | null;
   expires_at: string | null;
   attempts: number;
+  scope: { sites: string[]; devices: number; nominal_kw: number; names: string[] };
   result: { ok: number; failed: number; devices: Record<string, DeviceResult>; error?: string } | null;
 }
 

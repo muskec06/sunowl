@@ -15,10 +15,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sunowl.analytics.reactive import month_reactive
 from sunowl.api.auth import CurrentUser, current_user
 from sunowl.api.deps import get_session
+from sunowl.control.service import load_policy
 from sunowl.db.schema import (
     MEASUREMENT_COLUMNS,
     MEASUREMENT_INT_COLUMNS,
     CommandRow,
+    CurtailmentRow,
     DeviceRow,
     DeviceStatusRow,
     EventRow,
@@ -59,6 +61,10 @@ class SiteSummary(BaseModel):
     offline: int
     unknown: int
     active_alarms: int
+    worst_alarm: str | None = None  # highest severity among the active alarms
+    curtailed: int = 0  # inverters under an active power limit below 100 %
+    curtail_min_pct: float | None = None
+    curtail_max_pct: float | None = None
     gateways_up: int
     gateways_down: int
     export_w: float | None = None  # grid meter (positive = export), when the site has one online
@@ -204,16 +210,36 @@ async def site_summary(
         .where(GatewayRow.site_id == site.id, DeviceRow.enabled, DeviceRow.org_id == user.org_id)
     )
     total, online, offline, power, energy = (await session.execute(q)).one()
-    alarms = await session.scalar(
-        select(func.count())
-        .select_from(EventRow)
-        .where(
-            EventRow.org_id == user.org_id,
-            EventRow.site_id == site.id,
-            EventRow.kind == "alarm",
-            EventRow.cleared_at.is_(None),
+    by_severity: dict[str, int] = {
+        sev: n
+        for sev, n in (
+            await session.execute(
+                select(EventRow.severity, func.count())
+                .where(
+                    EventRow.org_id == user.org_id,
+                    EventRow.site_id == site.id,
+                    EventRow.kind == "alarm",
+                    EventRow.cleared_at.is_(None),
+                )
+                .group_by(EventRow.severity)
+            )
+        ).all()
+    }
+    # A dynamic limit that was not refreshed within the inverter timeout has already lapsed on the device (D-007).
+    timeout = timedelta(seconds=(await load_policy(session, user.org_id)).dynamic_timeout_s)
+    limited, min_pct, max_pct = (
+        await session.execute(
+            select(func.count(), func.min(CurtailmentRow.pct), func.max(CurtailmentRow.pct))
+            .join(DeviceRow, DeviceRow.id == CurtailmentRow.device_id)
+            .where(
+                CurtailmentRow.org_id == user.org_id,
+                CurtailmentRow.site_id == site.id,
+                CurtailmentRow.pct < 100,
+                DeviceRow.enabled,
+                or_(CurtailmentRow.mode == "permanent", CurtailmentRow.refreshed_at > datetime.now(UTC) - timeout),
+            )
         )
-    )
+    ).one()
     gw = (
         await session.execute(
             select(GatewayHealthRow.connected, func.count())
@@ -257,7 +283,11 @@ async def site_summary(
         online=online,
         offline=offline,
         unknown=total - online - offline,
-        active_alarms=alarms or 0,
+        active_alarms=sum(by_severity.values()),
+        worst_alarm=next((sev for sev in ("critical", "warning", "info") if sev in by_severity), None),
+        curtailed=limited,
+        curtail_min_pct=min_pct,
+        curtail_max_pct=max_pct,
         gateways_up=up,
         gateways_down=sum(n for c, n in gw if not c),
         **extra,

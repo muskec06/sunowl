@@ -47,6 +47,10 @@ export interface SiteSummary {
   offline: number;
   unknown: number;
   active_alarms: number;
+  worst_alarm?: string | null; // critical | warning | info
+  curtailed?: number; // inverters under an active limit below 100 %
+  curtail_min_pct?: number | null;
+  curtail_max_pct?: number | null;
   gateways_up: number;
   gateways_down: number;
   export_w?: number | null; // grid meter, positive = export

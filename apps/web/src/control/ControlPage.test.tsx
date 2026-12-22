@@ -37,12 +37,14 @@ function cmd(over: Record<string, unknown>) {
     expires_at: null,
     attempts: 0,
     result: null,
+    scope: { sites: ["GES01"], devices: 3, nominal_kw: 82.8, names: [] },
     ...over,
   };
 }
 
 let role = "operator";
 let locked: string[] = [];
+let failing: string[] = [];
 let calls: { method: string; url: string; body: unknown }[] = [];
 let tracked: Record<string, unknown>[] = [];
 let pending: Record<string, unknown>[] = [];
@@ -80,12 +82,14 @@ describe("ControlPage", () => {
     calls = [];
     pending = [];
     locked = [];
+    failing = [];
     tracked = [];
     vi.stubGlobal(
       "fetch",
       vi.fn(async (url: string, init?: RequestInit) => {
         const method = init?.method ?? "GET";
         calls.push({ method, url, body: init?.body ? JSON.parse(String(init.body)) : undefined });
+        if (failing.some((f) => url.startsWith(f))) return new Response("{}", { status: 500 });
         const [status, body] = respond(method, url);
         return new Response(JSON.stringify(body), { status });
       }),
@@ -169,13 +173,37 @@ describe("ControlPage", () => {
 
   it("lets an admin approve someone else's pending command", async () => {
     role = "admin";
-    pending = [cmd({ id: 5 })];
+    pending = [
+      cmd({
+        id: 5,
+        site_id: 6,
+        target: { site_id: 6 },
+        params: { pct: 60, reason: "EDAŞ talebi" },
+        scope: { sites: ["GES06"], devices: 35, nominal_kw: 966, names: [] },
+      }),
+    ];
     renderPage();
     const box = await screen.findByRole("region", { name: "Onay bekleyen komutlar" });
-    expect(box).toHaveTextContent("Güç limiti %30 → Tüm saha · op@demo.io");
+    expect(box).toHaveTextContent("Güç limiti %60 → GES06 · tüm saha · op@demo.io");
     fireEvent.click(within(box).getByRole("button", { name: "Onayla" }));
+    // the first click only shows what is about to happen; the page's site selector (GES01) does not matter
+    const confirm = within(box).getByRole("group", { name: "#5 komutunu onayla" });
+    expect(confirm).toHaveTextContent("35 inverter etkilenecek (966,0 kW nominal; GES06)");
+    expect(confirm).toHaveTextContent("Toplam güç tavanı: 579,6 kW");
+    expect(confirm).toHaveTextContent("Gerekçe: EDAŞ talebi");
+    expect(calls.some((c) => c.url === "/api/commands/5/approve")).toBe(false);
+    fireEvent.click(within(confirm).getByRole("button", { name: "GES06 için onayla" }));
     await vi.waitFor(() => expect(calls.some((c) => c.method === "POST" && c.url === "/api/commands/5/approve")).toBe(true));
   });
+  it("does not hide pending approvals or limits when their request fails", async () => {
+    role = "admin";
+    failing = ["/api/commands?", "/api/curtailments"];
+    renderPage();
+    expect(await screen.findByText(/Veri alınamadı.*\(Onay bekleyen komutlar\)/)).toBeInTheDocument();
+    expect(await screen.findAllByText("Bu veri alınamadı.")).toHaveLength(2);
+    expect(screen.queryByText("Aktif kısıtlama yok")).toBeNull();
+  });
+
   it("shows the write-lock notice for locked gateways", async () => {
     locked = ["GES01-GW1"];
     renderPage();

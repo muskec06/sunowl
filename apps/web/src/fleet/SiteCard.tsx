@@ -2,9 +2,12 @@ import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import type { SiteAlarmCount } from "../alarms/api";
 import type { Site, SiteSummary } from "../api/types";
+import { CurtailBadge } from "../components/CurtailBadge";
 import { formatSi } from "../components/format";
 import { StatusBadge } from "../components/StatusBadge";
-import { siteHealth } from "../live/store";
+import { alarmTone, siteHealth } from "../live/store";
+
+const ALARM_CLS = { default: "", warn: "font-semibold text-warn", fault: "font-semibold text-fault" } as const;
 
 export function SiteCard({
   site,
@@ -37,6 +40,11 @@ export function SiteCard({
         {formatSi(summary?.power_w, "W", lang, 1)}
         <span className="text-sm font-normal whitespace-nowrap text-muted"> / {formatSi(installedW, "W", lang, 1)}</span>
       </p>
+      {summary?.curtailed ? (
+        <p className="mt-1">
+          <CurtailBadge summary={summary} />
+        </p>
+      ) : null}
       <div
         className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-2"
         role="meter"
@@ -55,7 +63,7 @@ export function SiteCard({
           {summary ? t("overview.online", { online: summary.online, total: summary.devices }) : "—"}
         </dd>
         <dt className="text-muted">{t("overview.alarms")}</dt>
-        <dd className={`text-right ${summary?.active_alarms ? "font-semibold text-fault" : ""}`}>
+        <dd className={`text-right ${ALARM_CLS[alarmTone(summary)]}`}>
           {summary?.active_alarms ?? "—"}
           {alarms?.critical ? <span className="ml-1 text-xs">({t("alarms.critical", { n: alarms.critical })})</span> : null}
         </dd>

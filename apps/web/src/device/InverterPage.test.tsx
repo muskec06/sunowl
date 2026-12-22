@@ -149,4 +149,19 @@ describe("InverterPage", () => {
     renderPage();
     expect(await screen.findByRole("alert")).toHaveTextContent("İnverter bulunamadı");
   });
+
+  it("reports a failed request instead of loading forever", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 500 })));
+    renderPage();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Veri alınamadı");
+    expect(screen.getByRole("button", { name: "Yeniden dene" })).toBeInTheDocument();
+    expect(screen.queryByText("Yükleniyor…")).toBeNull();
+  });
+
+  it("labels events by severity, not by device status", async () => {
+    renderPage();
+    const box = await screen.findByRole("region", { name: "Olaylar" });
+    expect(await within(box).findByText("Kritik")).toBeInTheDocument();
+    expect(within(box).queryByText("Arıza")).toBeNull();
+  });
 });

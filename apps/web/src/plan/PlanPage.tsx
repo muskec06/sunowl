@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { LoadError } from "../components/LoadError";
 import { useTranslation } from "react-i18next";
 import { useMe } from "../auth/useAuth";
 import { EChart, token } from "../charts/EChart";
@@ -254,6 +255,7 @@ function RuleEditor({ admin }: { admin: boolean }) {
           </button>
         ) : null}
       </div>
+      <LoadError queries={[rules]} />
       <ul className="divide-y divide-border">
         {(rules.data ?? []).map((r) => (
           <li key={r.id} className="flex flex-wrap items-center gap-2 py-1" data-rule={r.name}>

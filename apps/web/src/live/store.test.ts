@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LiveDevice, SiteSummary } from "../api/types";
-import { aggregate, applyMessage, mergeSummary, siteHealth } from "./store";
+import { aggregate, alarmTone, applyMessage, mergeSummary, siteHealth } from "./store";
 
 const dev = (site_id: number, status: string, p: number | null, e = 100): LiveDevice => ({
   site_id,
@@ -59,6 +59,14 @@ describe("live store", () => {
     expect(siteHealth(summary({ offline: 1, online: 1 }))).toBe("warning");
     expect(siteHealth(summary({ gateways_down: 1 }))).toBe("warning");
     expect(siteHealth(summary({ offline: 2, online: 0 }))).toBe("offline");
-    expect(siteHealth(summary({ active_alarms: 1 }))).toBe("fault");
+    // the badge follows the worst alarm (same wording as the alarm list)
+    expect(siteHealth(summary({ active_alarms: 2, worst_alarm: "critical" }))).toBe("fault");
+    expect(siteHealth(summary({ active_alarms: 1, worst_alarm: "warning", offline: 1, online: 1 }))).toBe("warning");
+    expect(siteHealth(summary({ active_alarms: 1, worst_alarm: "info" }))).toBe("online");
+    expect(siteHealth(summary({ active_alarms: 1, worst_alarm: "critical", offline: 2, online: 0 }))).toBe("offline");
+    expect(siteHealth(summary({ online: 0, unknown: 2, gateways_up: 0, gateways_down: 1 }))).toBe("offline");
+    expect(alarmTone(summary({ active_alarms: 1, worst_alarm: "warning" }))).toBe("warn");
+    expect(alarmTone(summary({ active_alarms: 1, worst_alarm: "critical" }))).toBe("fault");
+    expect(alarmTone(summary())).toBe("default");
   });
 });

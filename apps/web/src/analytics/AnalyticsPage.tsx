@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { API_PREFIX } from "../api/client";
 import { formatNum, pctText } from "../components/format";
+import { LoadError, NoData } from "../components/LoadError";
 import { useSites } from "../fleet/hooks";
 import { TIME_ZONE } from "../i18n";
 import { type EnergyRow, monthRange, useEnergy, usePerformance } from "./api";
@@ -50,6 +51,7 @@ export function AnalyticsPage() {
   );
   return (
     <div className="space-y-4 p-4 text-sm">
+      <LoadError queries={[energy, perf, sites]} />
       <section aria-label={t("analytics.energy")} className="space-y-2 card p-2">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <h2 className="font-semibold">{t("analytics.energy")}</h2>
@@ -78,8 +80,10 @@ export function AnalyticsPage() {
               </tbody>
             </table>
           </div>
+        ) : energy.data ? (
+          <p className="text-muted">{t("analytics.noData")}</p>
         ) : (
-          <p className="text-muted">{energy.isPending ? t("common.loading") : t("analytics.noData")}</p>
+          <NoData query={energy} />
         )}
       </section>
       <section aria-label={t("analytics.performance")} className="space-y-2 card p-2">
@@ -126,8 +130,10 @@ export function AnalyticsPage() {
               ))}
             </tbody>
           </table>
+        ) : perf.data ? (
+          <p className="text-muted">{t("analytics.noWeak")}</p>
         ) : (
-          <p className="text-muted">{perf.isPending ? t("common.loading") : t("analytics.noWeak")}</p>
+          <NoData query={perf} />
         )}
       </section>
     </div>

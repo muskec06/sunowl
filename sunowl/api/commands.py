@@ -23,6 +23,15 @@ from sunowl.db.schema import CommandRow, CurtailmentRow, DeviceRow, GatewayRow, 
 router = APIRouter(tags=["control"])
 
 
+class CommandScope(BaseModel):
+    """What a command touches, so nobody has to approve a bare "whole site"."""
+
+    sites: list[str]
+    devices: int
+    nominal_kw: float
+    names: list[str]  # first few devices of a device-list target
+
+
 class CommandOut(BaseModel):
     id: int
     created_at: datetime
@@ -41,6 +50,7 @@ class CommandOut(BaseModel):
     expires_at: datetime | None
     attempts: int
     result: dict[str, Any] | None
+    scope: CommandScope
 
 
 class CommandPage(BaseModel):
@@ -80,26 +90,67 @@ class CurtailmentOut(BaseModel):
     last_error: str | None
 
 
-def _out(c: CommandRow) -> CommandOut:
-    return CommandOut(
-        id=c.id,
-        created_at=c.created_at,
-        updated_at=c.updated_at,
-        requested_by=c.requested_by,
-        site_id=c.site_id,
-        device_id=c.device_id,
-        cmd_type=c.cmd_type,
-        target=c.target or {},
-        mode=c.mode,
-        params=c.params or {},
-        status=c.status,
-        approval_required=c.approval_required,
-        approved_by=c.approved_by,
-        approved_at=c.approved_at,
-        expires_at=c.expires_at,
-        attempts=c.attempts,
-        result=c.result,
-    )
+SCOPE_NAMES = 5
+
+
+async def _outs(session: AsyncSession, org_id: str, rows: list[CommandRow]) -> list[CommandOut]:
+    """Commands with their resolved scope; one inverter query for the whole page."""
+    if not rows:
+        return []
+    fleet = (
+        await session.execute(
+            select(DeviceRow.id, DeviceRow.name, DeviceRow.nominal_kw, DeviceRow.tags, SiteRow.id, SiteRow.code)
+            .join(GatewayRow, GatewayRow.id == DeviceRow.gateway_id)
+            .join(SiteRow, SiteRow.id == GatewayRow.site_id)
+            .where(DeviceRow.org_id == org_id, DeviceRow.enabled, DeviceRow.kind == "inverter")
+            .order_by(SiteRow.code, DeviceRow.name)
+        )
+    ).all()
+
+    def scope(target: dict[str, Any]) -> CommandScope:  # same rules as runner.target_devices
+        names: list[str] = []
+        if target.get("site_id") is not None:
+            hit = [d for d in fleet if d[4] == int(target["site_id"])]
+        elif target.get("tag") is not None:
+            hit = [d for d in fleet if str(target["tag"]) in (d[3] or [])]
+        else:
+            ids = {int(x) for x in target.get("devices", [])}
+            hit = [d for d in fleet if d[0] in ids]
+            names = [d[1] for d in hit[:SCOPE_NAMES]]
+        return CommandScope(
+            sites=sorted({d[5] for d in hit}),
+            devices=len(hit),
+            nominal_kw=round(sum(d[2] for d in hit), 1),
+            names=names,
+        )
+
+    return [
+        CommandOut(
+            id=c.id,
+            created_at=c.created_at,
+            updated_at=c.updated_at,
+            requested_by=c.requested_by,
+            site_id=c.site_id,
+            device_id=c.device_id,
+            cmd_type=c.cmd_type,
+            target=c.target or {},
+            mode=c.mode,
+            params=c.params or {},
+            status=c.status,
+            approval_required=c.approval_required,
+            approved_by=c.approved_by,
+            approved_at=c.approved_at,
+            expires_at=c.expires_at,
+            attempts=c.attempts,
+            result=c.result,
+            scope=scope(c.target or {}),
+        )
+        for c in rows
+    ]
+
+
+async def _out(session: AsyncSession, c: CommandRow) -> CommandOut:
+    return (await _outs(session, c.org_id, [c]))[0]
 
 
 def _raise(e: Exception) -> NoReturn:
@@ -172,7 +223,7 @@ async def create(
     except ERRORS as e:
         _raise(e)
     await session.commit()
-    return _out(cmd)
+    return await _out(session, cmd)
 
 
 @router.get("/commands", response_model=CommandPage)
@@ -197,7 +248,7 @@ async def list_commands(
     rows = list(await session.scalars(q.order_by(CommandRow.id.desc()).limit(limit + 1)))
     more = len(rows) > limit
     rows = rows[:limit]
-    return CommandPage(items=[_out(c) for c in rows], next_before_id=rows[-1].id if more else None)
+    return CommandPage(items=await _outs(session, user.org_id, rows), next_before_id=rows[-1].id if more else None)
 
 
 @router.get("/commands/{cmd_id}", response_model=CommandOut)
@@ -205,7 +256,7 @@ async def get_command(
     cmd_id: int, user: CurrentUser = Depends(current_user), session: AsyncSession = Depends(get_session)
 ) -> CommandOut:
     try:
-        return _out(await service.get_command(session, user.org_id, cmd_id))
+        return await _out(session, await service.get_command(session, user.org_id, cmd_id))
     except ERRORS as e:
         _raise(e)
 
@@ -219,7 +270,7 @@ async def approve(
     except ERRORS as e:
         _raise(e)
     await session.commit()
-    return _out(cmd)
+    return await _out(session, cmd)
 
 
 @router.post("/commands/{cmd_id}/reject", response_model=CommandOut)
@@ -236,7 +287,7 @@ async def reject(
     except ERRORS as e:
         _raise(e)
     await session.commit()
-    return _out(cmd)
+    return await _out(session, cmd)
 
 
 @router.post("/commands/{cmd_id}/cancel", response_model=CommandOut)
@@ -248,7 +299,7 @@ async def cancel(
     except ERRORS as e:
         _raise(e)
     await session.commit()
-    return _out(cmd)
+    return await _out(session, cmd)
 
 
 @router.get("/curtailments", response_model=list[CurtailmentOut])

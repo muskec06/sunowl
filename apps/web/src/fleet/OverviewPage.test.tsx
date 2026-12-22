@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider, createMemoryHistory, createRootRoute, createRoute, createRouter } from "@tanstack/react-router";
-import { act, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "../i18n";
 import { FakeWebSocket } from "../test/fakeWs";
@@ -56,21 +56,25 @@ function renderPage() {
   );
 }
 
+let failing: string[] = [];
+
 describe("OverviewPage", () => {
   beforeEach(async () => {
     FakeWebSocket.instances = [];
+    failing = [];
     await i18n.changeLanguage("tr");
     vi.stubGlobal(
       "fetch",
       vi.fn(async (url: string) => {
+        if (failing.includes(url)) return new Response("{}", { status: 500 });
         const body =
           url === "/api/sites"
             ? SITES
             : url === "/api/alarms/summary"
               ? [{ site_id: 2, critical: 1, warning: 1, info: 0, unacked: 2 }]
               : url === "/api/sites/1/summary"
-              ? summary(1)
-              : summary(2, { active_alarms: 2, offline: 1, online: 1 });
+              ? summary(1, { curtailed: 2, curtail_min_pct: 30, curtail_max_pct: 30 })
+              : summary(2, { active_alarms: 2, worst_alarm: "critical", offline: 1, online: 1 });
         return new Response(JSON.stringify(body), { status: 200 });
       }),
     );
@@ -111,5 +115,25 @@ describe("OverviewPage", () => {
     const card1 = screen.getByRole("link", { name: "GES01 Saha 1" });
     expect(within(card1).getByRole("meter")).toHaveAttribute("aria-valuenow", "100");
     expect(card1).toHaveAttribute("href", "/sites/1");
+    expect(card1).toHaveTextContent("Kısıtlı %30 · 2 inverter"); // low output is explained
+    expect(card2).not.toHaveTextContent("Kısıtlı");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("names the sites whose summary failed instead of counting them as zero", async () => {
+    failing = ["/api/sites/2/summary"];
+    renderPage();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Veri alınamadı. Bağlantı veya sunucu hatası. (GES02)");
+    failing = [];
+    fireEvent.click(screen.getByRole("button", { name: "Yeniden dene" }));
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+  });
+
+  it("shows dashes, not zeros, when no summary arrives", async () => {
+    failing = ["/api/sites/1/summary", "/api/sites/2/summary"];
+    renderPage();
+    await screen.findByRole("alert");
+    expect(screen.getByRole("region", { name: "Aktif alarm" })).toHaveTextContent("—");
+    expect(screen.getByRole("region", { name: "Anlık güç" })).not.toHaveTextContent("0 W");
   });
 });

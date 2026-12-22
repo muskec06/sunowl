@@ -6,6 +6,7 @@ import { api } from "../api/client";
 import type { Device } from "../api/types";
 import { useMe } from "../auth/useAuth";
 import { formatNum, formatTime, pctText } from "../components/format";
+import { LoadError, NoData } from "../components/LoadError";
 import { useSites } from "../fleet/hooks";
 import {
   CMD_TYPES,
@@ -61,6 +62,7 @@ export function ControlPage() {
           ))}
         </select>
       </label>
+      <LoadError queries={[sites, devices]} />
       {locked.length > 0 && (
         <p role="status" className="card border-warn/40 bg-warn/10 p-3 text-sm text-warn">
           {t("control.locked", { gws: locked.join(", ") })}
@@ -343,8 +345,7 @@ function Tracker({ id, names }: { id: number | null; names: Map<number, string> 
       ) : (
         <>
           <p>
-            #{c.id} · {t(`control.cmd.${c.cmd_type}`)}
-            {paramText(c.params, t, i18n.language) ? ` ${paramText(c.params, t, i18n.language)}` : ""} ·{" "}
+            #{c.id} · {describe(c, t, i18n.language)} ·{" "}
             <span className={statusClass(c.status)} data-status={c.status}>
               {t(`control.status.${c.status}`)}
             </span>
@@ -371,42 +372,85 @@ function Tracker({ id, names }: { id: number | null; names: Map<number, string> 
 
 function Pending({ role, email, onTrack }: { role: string; email: string; onTrack: (id: number) => void }) {
   const { t, i18n } = useTranslation();
+  const lang = i18n.language;
   const list = useCommands({ status: "requested", limit: "50" });
   const action = useCommandAction();
+  const [confirming, setConfirming] = useState<number | null>(null);
   const items = list.data?.items ?? [];
-  if (!items.length) return null;
+  if (!items.length) return <LoadError queries={[list]} what={t("control.pending")} />;
   return (
-    <section aria-label={t("control.pending")} className="rounded-xl border border-warn/50 bg-surface p-4 text-sm">
-      <h2 className="mb-2 font-semibold">{t("control.pending")}</h2>
-      <ul className="space-y-2">
+    <section aria-label={t("control.pending")} className="space-y-3 rounded-xl border border-warn/50 bg-surface p-4 text-sm">
+      <h2 className="font-semibold">{t("control.pending")}</h2>
+      <LoadError queries={[list]} />
+      <ul className="space-y-3">
         {items.map((c) => (
-          <li key={c.id} className="flex flex-wrap items-center gap-2">
-            <button type="button" className="underline" onClick={() => onTrack(c.id)}>
-              #{c.id}
-            </button>
-            <span>
-              {describe(c, t, i18n.language)} · {c.requested_by} · {formatTime(c.created_at, i18n.language)}
-            </span>
-            {role === "admin" && c.requested_by !== email ? (
-              <>
-                <button type="button" className={primary} onClick={() => action.mutate({ kind: "approve", id: c.id })}>
-                  {t("control.approve")}
-                </button>
-                <button type="button" className={btn} onClick={() => action.mutate({ kind: "reject", id: c.id })}>
-                  {t("control.reject")}
-                </button>
-              </>
-            ) : null}
-            {c.requested_by === email || role === "admin" ? (
-              <button type="button" className={btn} onClick={() => action.mutate({ kind: "cancel", id: c.id })}>
-                {t("control.cancel")}
+          <li key={c.id} className="space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <button type="button" className="underline" onClick={() => onTrack(c.id)}>
+                #{c.id}
               </button>
+              <span>
+                <span className="font-medium">{describe(c, t, lang)}</span> · {c.requested_by} · {formatTime(c.created_at, lang)}
+              </span>
+              {role === "admin" && c.requested_by !== email ? (
+                <>
+                  <button type="button" className={primary} aria-expanded={confirming === c.id} onClick={() => setConfirming(c.id)}>
+                    {t("control.approve")}
+                  </button>
+                  <button type="button" className={btn} onClick={() => action.mutate({ kind: "reject", id: c.id })}>
+                    {t("control.reject")}
+                  </button>
+                </>
+              ) : null}
+              {c.requested_by === email || role === "admin" ? (
+                <button type="button" className={btn} onClick={() => action.mutate({ kind: "cancel", id: c.id })}>
+                  {t("control.cancel")}
+                </button>
+              ) : null}
+            </div>
+            {confirming === c.id ? (
+              <div role="group" aria-label={t("control.approveTitle", { id: c.id })} className="space-y-2 rounded-lg border border-accent p-3">
+                <p className="font-semibold">{describe(c, t, lang)}</p>
+                <p>
+                  {t("control.affects", {
+                    n: c.scope.devices,
+                    kw: formatNum(c.scope.nominal_kw, lang, 1),
+                    sites: c.scope.sites.join(", ") || "—",
+                  })}
+                </p>
+                {c.cmd_type === "set_power" && c.params.pct !== undefined ? (
+                  <p>{t("control.limitKw", { kw: formatNum((c.scope.nominal_kw * c.params.pct) / 100, lang, 1) })}</p>
+                ) : null}
+                {c.mode ? (
+                  <p>
+                    {t("control.mode")}: {t(`control.modes.${c.mode}`)}
+                  </p>
+                ) : null}
+                {c.params.reason ? (
+                  <p>
+                    {t("control.reasonShort")}: {c.params.reason}
+                  </p>
+                ) : null}
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    className={primary}
+                    disabled={action.isPending}
+                    onClick={() => action.mutate({ kind: "approve", id: c.id }, { onSuccess: () => setConfirming(null) })}
+                  >
+                    {t("control.approveFor", { sites: c.scope.sites.join(", ") || `#${c.id}` })}
+                  </button>
+                  <button type="button" className={btn} onClick={() => setConfirming(null)}>
+                    {t("control.back")}
+                  </button>
+                </div>
+              </div>
             ) : null}
           </li>
         ))}
       </ul>
       {action.error ? (
-        <p role="alert" className="mt-2 text-fault">
+        <p role="alert" className="text-fault">
           {action.error.message}
         </p>
       ) : null}
@@ -414,23 +458,33 @@ function Pending({ role, email, onTrack }: { role: string; email: string; onTrac
   );
 }
 
+/** "Güç limiti %60 → GES06 · tüm saha": the site always comes first. */
 function describe(c: Command, t: TFunction, lang: string): string {
-  const tgt = c.target.site_id !== undefined
-    ? t("control.targetKind.site")
-    : c.target.tag !== undefined
-      ? `${t("control.targetKind.tag")}: ${c.target.tag}`
-      : t("control.nDevices", { n: c.target.devices?.length ?? 0 });
+  const { sites, names, devices } = c.scope;
+  const more = devices - names.length;
+  const what =
+    c.target.site_id !== undefined
+      ? t("control.wholeSite")
+      : c.target.tag !== undefined
+        ? `${t("control.targetKind.tag")}: ${c.target.tag}`
+        : names.length
+          ? `${names.join(", ")}${more > 0 ? ` +${more}` : ""}`
+          : t("control.nDevices", { n: c.target.devices?.length ?? 0 });
   const p = paramText(c.params, t, lang);
-  return `${t(`control.cmd.${c.cmd_type}`)}${p ? ` ${p}` : ""} → ${tgt}`;
+  return `${t(`control.cmd.${c.cmd_type}`)}${p ? ` ${p}` : ""} → ${[sites.join(", "), what].filter(Boolean).join(" · ")}`;
 }
 
 function Curtailments({ siteId }: { siteId: number | undefined }) {
   const { t, i18n } = useTranslation();
-  const rows = useCurtailments(siteId).data ?? [];
+  const list = useCurtailments(siteId);
+  const rows = list.data ?? [];
   return (
     <section aria-label={t("control.active")} className="card p-4 text-sm">
       <h2 className="mb-2 font-semibold">{t("control.active")}</h2>
-      {rows.length === 0 ? (
+      <LoadError queries={list.data ? [list] : []} />
+      {!list.data ? (
+        <NoData query={list} />
+      ) : rows.length === 0 ? (
         <p className="text-muted">{t("control.noActive")}</p>
       ) : (
         <table className="w-full text-left">
@@ -465,7 +519,9 @@ function History({ siteId, onTrack }: { siteId: number | undefined; onTrack: (id
   return (
     <section aria-label={t("control.history")} className="card p-4 text-sm">
       <h2 className="mb-2 font-semibold">{t("control.history")}</h2>
-      {items.length === 0 ? (
+      {!list.data ? (
+        <NoData query={list} />
+      ) : items.length === 0 ? (
         <p className="text-muted">{t("common.empty")}</p>
       ) : (
         <ul className="divide-y divide-border">

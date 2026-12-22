@@ -2,12 +2,16 @@ import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import type { Severity } from "../alarms/api";
+import { SeverityBadge } from "../alarms/SeverityBadge";
 import { ApiError } from "../api/client";
 import type { Setpoint } from "../api/types";
 import { formatNum, formatSi, formatTime, pctText } from "../components/format";
+import { LoadError, NoData, hasFailed } from "../components/LoadError";
 import { KpiCard } from "../components/KpiCard";
 import { StatusBadge } from "../components/StatusBadge";
 import { useSites } from "../fleet/hooks";
+import { LiveIndicator } from "../live/LiveIndicator";
 import { useLive } from "../live/useLive";
 import { StringGrid } from "./StringGrid";
 import { useDevice, useDeviceEvents, useProfileEnums, useProfileStrings, useSetpoint } from "./hooks";
@@ -45,10 +49,9 @@ function ValueList({ entries }: { entries: [label: string, value: string][] }) {
   );
 }
 
-function SetpointView({ sp }: { sp: Setpoint | undefined }) {
+function SetpointView({ sp }: { sp: Setpoint }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
-  if (!sp) return <p className="text-muted">{t("common.loading")}</p>;
   const pct = (v: number | null) => (v === null ? "—" : pctText(formatNum(v, lang, 0), lang));
   const mismatch = sp.target_pct !== null && sp.actual_pct !== null && Math.abs(sp.target_pct - sp.actual_pct) > 1;
   return (
@@ -89,7 +92,7 @@ export function InverterPage({ deviceId, socket }: { deviceId: number; socket?: 
     return <p role="alert">{t("device.notFound")}</p>;
   }
   const d = device.data;
-  if (!d) return <p className="text-muted">{t("common.loading")}</p>;
+  if (!d) return hasFailed(device) ? <LoadError queries={[device]} /> : <p className="text-muted">{t("common.loading")}</p>;
 
   const l = live.devices.get(d.id);
   const values: Record<string, unknown> = { ...(d.last_values ?? {}) };
@@ -125,6 +128,7 @@ export function InverterPage({ deviceId, socket }: { deviceId: number; socket?: 
         <div className="mt-1 flex flex-wrap items-center gap-3">
           <h1 className="text-xl font-semibold">{d.name}</h1>
           <StatusBadge status={status} />
+          {live.state === "closed" ? <LiveIndicator state={live.state} /> : null}
         </div>
         <Link
           to="/charts"
@@ -138,6 +142,7 @@ export function InverterPage({ deviceId, socket }: { deviceId: number; socket?: 
           {t("device.lastSeen", { time: formatTime(lastSeen, lang) })}
         </p>
       </header>
+      <LoadError queries={[device, setpoint, events]} />
 
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="KPI">
         <KpiCard
@@ -164,7 +169,7 @@ export function InverterPage({ deviceId, socket }: { deviceId: number; socket?: 
           <ValueList entries={show([...STATE_POINTS, ...THERMAL_POINTS.slice(1)])} />
         </Panel>
         <Panel title={t("device.setpoint")}>
-          <SetpointView sp={setpoint.data} />
+          {setpoint.data ? <SetpointView sp={setpoint.data} /> : <NoData query={setpoint} />}
         </Panel>
         <Panel title={t("device.dc")}>
           <table className="tabular w-full text-sm">
@@ -212,14 +217,21 @@ export function InverterPage({ deviceId, socket }: { deviceId: number; socket?: 
           <ValueList entries={show(ENERGY_POINTS)} />
         </Panel>
         <Panel title={t("device.events")}>
-          {events.data?.items.length ? (
+          {!events.data ? (
+            <NoData query={events} />
+          ) : events.data.items.length ? (
             <ul className="space-y-2 text-sm">
               {events.data.items.map((e) => (
                 <li key={e.id} className="flex gap-2">
-                  <StatusBadge status={e.cleared_at ? "online" : e.severity === "critical" ? "fault" : "warning"} />
+                  <span className={e.cleared_at ? "opacity-60" : ""}>
+                    <SeverityBadge severity={e.severity as Severity} />
+                  </span>
                   <span>
                     <span className="block">{e.message || e.code}</span>
-                    <span className="text-xs text-muted">{formatTime(e.ts, lang)}</span>
+                    <span className="text-xs text-muted">
+                      {formatTime(e.ts, lang)}
+                      {e.cleared_at ? ` · ${t("alarms.closedAt", { at: formatTime(e.cleared_at, lang) })}` : ""}
+                    </span>
                   </span>
                 </li>
               ))}

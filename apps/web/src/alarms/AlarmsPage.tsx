@@ -4,27 +4,11 @@ import { useTranslation } from "react-i18next";
 import { useMe } from "../auth/useAuth";
 import { formatTime } from "../components/format";
 import { useSites } from "../fleet/hooks";
+import { SeverityBadge } from "./SeverityBadge";
 import { MaintenancePanel } from "./MaintenancePanel";
 import { type Alarm, type AlarmFilter, type AlarmState, SEVERITIES, STATES, type Severity, useAlarmAction, useAlarms } from "./api";
 
 const field = "rounded-lg border border-border bg-surface-2 px-2 py-1.5";
-// Colour + glyph + text (readable without colour vision), like StatusBadge.
-const SEV: Record<Severity, { glyph: string; cls: string }> = {
-  critical: { glyph: "■", cls: "text-fault border-fault/40 bg-fault/10" },
-  warning: { glyph: "▲", cls: "text-warn border-warn/40 bg-warn/10" },
-  info: { glyph: "●", cls: "text-muted border-border bg-surface-2" },
-};
-
-export function SeverityBadge({ severity }: { severity: Severity }) {
-  const { t } = useTranslation();
-  const s = SEV[severity] ?? SEV.info;
-  return (
-    <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium ${s.cls}`} data-severity={severity}>
-      <span aria-hidden="true">{s.glyph}</span>
-      {t(`alarms.severity.${severity}`)}
-    </span>
-  );
-}
 
 export function AlarmsPage({ initialSite }: { initialSite?: number }) {
   const { t } = useTranslation();

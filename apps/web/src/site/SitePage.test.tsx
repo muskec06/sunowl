@@ -68,13 +68,17 @@ function renderPage() {
   );
 }
 
+let failing = false;
+
 describe("SitePage", () => {
   beforeEach(async () => {
     FakeWebSocket.instances = [];
+    failing = false;
     await i18n.changeLanguage("tr");
     vi.stubGlobal(
       "fetch",
       vi.fn(async (url: string) => {
+        if (failing) return new Response("{}", { status: 500 });
         if (url.startsWith("/api/sites/1/power?")) {
           expect(url).toMatch(/from=.*Z&to=.*Z/);
           return new Response(JSON.stringify({ site_id: 1, bucket: "5m", unit: "W", points: [["2026-06-21T07:00:00Z", 1000]] }));
@@ -118,6 +122,23 @@ describe("SitePage", () => {
 
     act(() => ws.push({ type: "delta", ts: "", devices: { "13": { ac_power_w: 22_000 } } }));
     expect(within(heat).getByText("Akranlarından belirgin sapan inverter yok")).toBeInTheDocument();
+  });
+
+  it("says so when the server fails, instead of looking healthy", async () => {
+    failing = true;
+    renderPage();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Veri alınamadı");
+    const heat = screen.getByRole("region", { name: "İnverter ısı haritası" });
+    expect(heat).toHaveTextContent("Bu veri alınamadı.");
+    expect(heat).not.toHaveTextContent("Akranlarından belirgin sapan inverter yok");
+    expect(screen.getByRole("region", { name: "Gateway sağlığı" })).toHaveTextContent("Bu veri alınamadı.");
+    expect(screen.queryByText(/%0/)).toBeNull();
+  });
+
+  it("does not claim a peer comparison without live data", async () => {
+    renderPage();
+    const heat = await screen.findByRole("region", { name: "İnverter ısı haritası" });
+    expect(await within(heat).findByText("Akran karşılaştırması için yeterli canlı üretim verisi yok")).toBeInTheDocument();
   });
 
   it("shows the month's reactive ratios against the limits", async () => {

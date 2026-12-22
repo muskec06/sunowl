@@ -4,15 +4,18 @@ import { useTranslation } from "react-i18next";
 import { siteInMaintenance, useMaintenance } from "../alarms/maintenance";
 import { ApiError } from "../api/client";
 import { formatSi, formatTime } from "../components/format";
+import { CurtailBadge } from "../components/CurtailBadge";
+import { LoadError, NoData } from "../components/LoadError";
 import { KpiCard } from "../components/KpiCard";
 import { StatusBadge } from "../components/StatusBadge";
 import { startOfDay } from "../components/time";
 import { useSites } from "../fleet/hooks";
-import { aggregate, mergeSummary, siteHealth } from "../live/store";
+import { LiveIndicator } from "../live/LiveIndicator";
+import { aggregate, alarmTone, mergeSummary, siteHealth } from "../live/store";
 import { useLive } from "../live/useLive";
 import { GatewayPanel } from "./GatewayPanel";
 import { Heatmap } from "./Heatmap";
-import { buildHeatmap } from "./heatmap";
+import { OUTLIER_MIN_MEDIAN, buildHeatmap } from "./heatmap";
 import { PowerChart } from "./PowerChart";
 import { ReactiveCard } from "./ReactiveCard";
 import { useGateways, useSiteDevices, useSiteReactive, useSiteSummary, useTodayPower } from "./hooks";
@@ -61,6 +64,8 @@ export function SitePage({ siteId, socket }: { siteId: number; socket?: (url: st
             {site?.code ?? "…"} <span className="font-normal text-muted">{site?.name}</span>
           </h1>
           <StatusBadge status={siteHealth(merged)} />
+          <CurtailBadge summary={merged} />
+          {live.state === "closed" ? <LiveIndicator state={live.state} /> : null}
           {maint ? (
             <span role="status" className="rounded-full border border-warn/40 bg-warn/10 px-2 py-0.5 text-xs font-medium text-warn">
               🛠 {t("maint.siteBadge", { reason: maint.reason, until: formatTime(maint.ended_at ?? maint.ends_at, lang) })}
@@ -68,14 +73,15 @@ export function SitePage({ siteId, socket }: { siteId: number; socket?: (url: st
           ) : null}
         </div>
       </header>
+      <LoadError queries={[sites, summary, devices, gateways, power, reactive]} />
 
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="KPI">
         <KpiCard
           label={t("overview.power")}
           value={formatSi(merged?.power_w, "W", lang)}
-          hint={site ? t("overview.capacity", {
+          hint={site && merged ? t("overview.capacity", {
             kw: formatSi(site.installed_kw * 1000, "W", lang),
-            pct: merged && site.installed_kw ? Math.round((merged.power_w / (site.installed_kw * 1000)) * 100) : 0,
+            pct: site.installed_kw ? Math.round((merged.power_w / (site.installed_kw * 1000)) * 100) : 0,
           }) : undefined}
         />
         <KpiCard label={t("overview.energy")} value={formatSi(merged?.energy_today_wh, "Wh", lang)} />
@@ -89,20 +95,24 @@ export function SitePage({ siteId, socket }: { siteId: number; socket?: (url: st
         <KpiCard
           label={t("overview.devices")}
           value={merged ? `${merged.online}/${merged.devices}` : "—"}
-          tone={merged && merged.offline > 0 ? "warn" : "ok"}
+          tone={!merged ? "default" : merged.online < merged.devices ? "warn" : "ok"}
         />
         <KpiCard
           label={t("overview.alarms")}
           value={String(merged?.active_alarms ?? "—")}
-          tone={merged?.active_alarms ? "fault" : "default"}
+          tone={alarmTone(merged)}
         />
       </section>
 
       <Panel title={t("site.heatmap")}>
-        {devices.isPending ? <p className="text-muted">{t("common.loading")}</p> : <Heatmap rows={heat.rows} />}
+        {devices.data ? <Heatmap rows={heat.rows} /> : <NoData query={devices} />}
         <div className="mt-4 text-sm" aria-live="polite">
           {outliers.length === 0 ? (
-            <p className="text-muted">{t("site.noOutliers")}</p>
+            devices.data ? (
+              <p className="text-muted">
+                {t(heat.median !== null && heat.median >= OUTLIER_MIN_MEDIAN ? "site.noOutliers" : "site.noPeerData")}
+              </p>
+            ) : null
           ) : (
             <>
               <h3 className="font-medium text-fault">
@@ -130,13 +140,17 @@ export function SitePage({ siteId, socket }: { siteId: number; socket?: (url: st
 
       <div className="grid gap-6 xl:grid-cols-2">
         <Panel title={t("site.power")}>
-          {power.data ? <PowerChart data={power.data} dayStart={startOfDay()} /> : <p className="text-muted">{t("common.loading")}</p>}
+          {power.data ? <PowerChart data={power.data} dayStart={startOfDay()} /> : <NoData query={power} />}
         </Panel>
         <Panel title={t("site.gateways")}>
-          <GatewayPanel gateways={gateways.data ?? []} />
+          {gateways.data ? <GatewayPanel gateways={gateways.data} /> : <NoData query={gateways} />}
         </Panel>
         <Panel title={t("reactive.title")}>
-          <ReactiveCard data={reactive.data} cosPhi={summary.data?.cos_phi} q={summary.data?.reactive_var} />
+          {reactive.data ? (
+            <ReactiveCard data={reactive.data} cosPhi={summary.data?.cos_phi} q={summary.data?.reactive_var} />
+          ) : (
+            <NoData query={reactive} />
+          )}
         </Panel>
       </div>
     </div>

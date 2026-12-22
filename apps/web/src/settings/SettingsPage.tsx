@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
+import { LoadError } from "../components/LoadError";
 import { useTranslation } from "react-i18next";
 import { encode } from "uqr";
 import { api } from "../api/client";
@@ -183,7 +184,7 @@ function OrgSection({ me }: { me: User }) {
     mutationFn: (require_2fa: boolean) => api<OrgInfo>("/org/security", { method: "PUT", body: { require_2fa } }),
     onSuccess: (o) => qc.setQueryData(ORG_KEY, o),
   });
-  if (!org.data) return null;
+  if (!org.data) return <LoadError queries={[org]} />;
   const o = org.data;
   const cap = (x: { used: number; max: number | null }) => `${x.used} / ${x.max ?? t("settings.unlimited")}`;
   return (

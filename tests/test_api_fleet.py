@@ -14,7 +14,16 @@ from sunowl.core.fleet import sim_fleet
 from sunowl.core.models import Org
 from sunowl.db.engine import make_engine, session_factory
 from sunowl.db.migrate import upgrade
-from sunowl.db.schema import CommandRow, DeviceRow, DeviceStatusRow, EventRow, GatewayHealthRow, MeasurementRow, SiteRow
+from sunowl.db.schema import (
+    CommandRow,
+    CurtailmentRow,
+    DeviceRow,
+    DeviceStatusRow,
+    EventRow,
+    GatewayHealthRow,
+    MeasurementRow,
+    SiteRow,
+)
 from sunowl.db.sync import sync_fleet
 
 PW = "correct-horse-1"
@@ -91,8 +100,43 @@ async def test_sites_and_summary(api: tuple[httpx.AsyncClient, dict[str, int]]) 
     s = (await c.get(f"/sites/{ids['site']}/summary")).json()
     assert s["devices"] == 3 and s["online"] == 2 and s["offline"] == 1 and s["unknown"] == 0
     assert s["power_w"] == 3000.0 and s["energy_today_wh"] == 1500.0 and s["active_alarms"] == 1
+    assert s["worst_alarm"] == "warning" and s["curtailed"] == 0 and s["curtail_min_pct"] is None
     assert (await c.get(f"/sites/{ids['zsite']}/summary")).status_code == 404
     assert (await c.get("/sites/999999/summary")).status_code == 404
+
+
+async def test_summary_shows_live_curtailment_only(db_url: str, api: tuple[httpx.AsyncClient, dict[str, int]]) -> None:
+    c, ids = api
+    now = datetime.now(UTC)
+    eng = make_engine(db_url)
+    async with session_factory(eng)() as s, s.begin():
+        devs = list(await s.scalars(select(DeviceRow.id).where(DeviceRow.org_id == "demo").order_by(DeviceRow.id)))[:3]
+        rows = [
+            ("dynamic", 30.0, now),
+            ("permanent", 60.0, now - timedelta(days=2)),  # stays on the device until reset
+            ("dynamic", 10.0, now - timedelta(hours=1)),  # not refreshed: the inverter is back at 100 %
+        ]
+        for dev, (mode, pct, at) in zip(devs, rows, strict=True):
+            s.add(
+                CurtailmentRow(
+                    device_id=dev, org_id="demo", site_id=ids["site"], mode=mode, pct=pct, set_at=at, refreshed_at=at
+                )
+            )
+        s.add(
+            EventRow(
+                org_id="demo",
+                ts=now,
+                site_id=ids["site"],
+                kind="alarm",
+                severity="critical",
+                message="x",
+                cleared_at=None,
+            )
+        )
+    await eng.dispose()
+    r = (await c.get(f"/sites/{ids['site']}/summary")).json()
+    assert (r["curtailed"], r["curtail_min_pct"], r["curtail_max_pct"]) == (2, 30, 60)
+    assert r["worst_alarm"] == "critical" and r["active_alarms"] == 2
 
 
 async def test_devices(api: tuple[httpx.AsyncClient, dict[str, int]]) -> None:

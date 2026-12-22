@@ -55,7 +55,11 @@
   "common": {
     "loading": "Loading…",
     "empty": "No records",
-    "comingSoon": "This screen arrives in a later step."
+    "comingSoon": "This screen arrives in a later step.",
+    "loadError": "Data could not be loaded. Connection or server error.",
+    "staleError": "Data is not refreshing; the values shown may be old.",
+    "panelError": "This data could not be loaded.",
+    "retry": "Try again"
   },
   "role": {
     "viewer": "Viewer",
@@ -77,10 +81,12 @@
     "connecting": "Connecting…",
     "closed": "Live connection lost, retrying",
     "updated": "Updated {{time}}",
-    "error": "Could not load sites",
     "export": "Site output (meter)",
     "irradiance": "Irradiance {{v}} W/m²",
-    "subtitle": "{{sites}} sites · {{kw}} installed"
+    "subtitle": "{{sites}} sites · {{kw}} installed",
+    "curtailed": "Limited to {{pct}}",
+    "curtailedN": "{{n}} inverters",
+    "curtailedHint": "{{n}} inverters have an active power limit; low output may come from this limit."
   },
   "site": {
     "back": "← Overview",
@@ -104,7 +110,8 @@
     "noData": "No data yet",
     "legendLow": "0%",
     "legendHigh": "100%",
-    "more": "+{{count}} more inverters"
+    "more": "+{{count}} more inverters",
+    "noPeerData": "Not enough live production data to compare inverters"
   },
   "device": {
     "back": "← {{site}}",
@@ -270,7 +277,11 @@
       "capacitive": "capacitive",
       "inductive": "inductive"
     },
-    "reactiveNote": "Capacitive = over-excited, injects reactive power; inductive = absorbs it. The setting is permanent and survives inverter restarts; undo with “Reset reactive”."
+    "reactiveNote": "Capacitive = over-excited, injects reactive power; inductive = absorbs it. The setting is permanent and survives inverter restarts; undo with “Reset reactive”.",
+    "wholeSite": "whole site",
+    "approveTitle": "Approve command #{{id}}",
+    "approveFor": "Approve for {{sites}}",
+    "reasonShort": "Reason"
   },
   "audit": {
     "title": "Audit log",

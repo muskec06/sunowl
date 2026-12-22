@@ -60,6 +60,18 @@ describe("AnalyticsPage", () => {
     expect(urls.some((u) => /\/api\/analytics\/energy\?start=\d{4}-\d{2}-01&end=.*&group=total/.test(u))).toBe(true);
     expect(urls.some((u) => u.includes("days=7&flagged_only=true"))).toBe(true);
   });
+
+  it("does not call a failed request 'no data' or 'no weak inverter'", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 500 })));
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <AnalyticsPage />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent("Veri alınamadı");
+    expect(await screen.findAllByText("Bu veri alınamadı.")).toHaveLength(2);
+    expect(screen.queryByText(/hesaplanmış veri yok/)).toBeNull();
+  });
 });
 
 describe("monthRange", () => {

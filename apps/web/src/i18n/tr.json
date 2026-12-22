@@ -55,7 +55,11 @@
   "common": {
     "loading": "Yükleniyor…",
     "empty": "Kayıt yok",
-    "comingSoon": "Bu ekran sonraki adımlarda gelecek."
+    "comingSoon": "Bu ekran sonraki adımlarda gelecek.",
+    "loadError": "Veri alınamadı. Bağlantı veya sunucu hatası.",
+    "staleError": "Veri yenilenemiyor; ekrandaki değerler eski olabilir.",
+    "panelError": "Bu veri alınamadı.",
+    "retry": "Yeniden dene"
   },
   "role": {
     "viewer": "İzleyici",
@@ -77,10 +81,12 @@
     "connecting": "Bağlanıyor…",
     "closed": "Canlı bağlantı koptu, yeniden deneniyor",
     "updated": "Son güncelleme {{time}}",
-    "error": "Saha listesi alınamadı",
     "export": "Saha çıkışı (sayaç)",
     "irradiance": "Işınım {{v}} W/m²",
-    "subtitle": "{{sites}} saha · {{kw}} kurulu güç"
+    "subtitle": "{{sites}} saha · {{kw}} kurulu güç",
+    "curtailed": "Kısıtlı {{pct}}",
+    "curtailedN": "{{n}} inverter",
+    "curtailedHint": "{{n}} inverterde etkin güç limiti var; düşük üretim bu limitten kaynaklanabilir."
   },
   "site": {
     "back": "← Genel bakış",
@@ -104,7 +110,8 @@
     "noData": "Henüz veri yok",
     "legendLow": "%0",
     "legendHigh": "%100",
-    "more": "+{{count}} inverter daha"
+    "more": "+{{count}} inverter daha",
+    "noPeerData": "Akran karşılaştırması için yeterli canlı üretim verisi yok"
   },
   "device": {
     "back": "← {{site}}",
@@ -270,7 +277,11 @@
       "capacitive": "kapasitif",
       "inductive": "endüktif"
     },
-    "reactiveNote": "Kapasitif = aşırı uyarmalı, şebekeye reaktif güç verir; endüktif = şebekeden reaktif çeker. Ayar kalıcıdır (permanent) ve inverter yeniden başlasa da korunur; geri almak için “Reaktif sıfırla”."
+    "reactiveNote": "Kapasitif = aşırı uyarmalı, şebekeye reaktif güç verir; endüktif = şebekeden reaktif çeker. Ayar kalıcıdır (permanent) ve inverter yeniden başlasa da korunur; geri almak için “Reaktif sıfırla”.",
+    "wholeSite": "tüm saha",
+    "approveTitle": "#{{id}} komutunu onayla",
+    "approveFor": "{{sites}} için onayla",
+    "reasonShort": "Gerekçe"
   },
   "audit": {
     "title": "Denetim kaydı",
