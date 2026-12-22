@@ -119,3 +119,10 @@
 - Çalıştır: uv run pytest -q tests/test_api_commands.py tests/test_commands.py
 - Karar: D-101 (güncellemede API ve toplayıcı birlikte yenilenir)
 - Açık/sorun: Etiketli komutun kısıtlama modu artık sahanın kendi ayarından gelir (eskiden hep dinamikti)
+
+### ek/11-arayuz-cila — tamam (79460bf)
+- Ne var: web components/theme.ts (`useThemeName`: grafikler tema değişince yeniden çizilir), components/title.ts (`usePageTitle`), components/ConfirmBox.tsx (odak kutuya, Esc kapatır, `returnTo` düğmesine döner), ControlPage `groupCurtailments` (eşit limitler tek satır, yenilenemeyenler ayrı), SitePage kart düzeni
+- Yüzdeler `pctText` ile (tr %12,5 · en 12.5%); analiz sayfası başlığı ve boşlukları diğerleriyle aynı
+- Doğrulama (simülatör): GES03 + `string1` komutu yalnız 7 inverteri kısıtladı; 390 px'te taşma 0
+- Çalıştır: bash scripts/check.sh
+- Açık/sorun: Takvim girişlerinin (ay/tarih) dili tarayıcıdan gelir; ısı haritası sayaç ve ışınım sensörünü de gösteriyor

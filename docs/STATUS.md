@@ -4,8 +4,8 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-10/01b-salt-okuma-ges01
-**Rapor sayacı:** 0/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Sıradaki adım:** ek/15-bildirim-kurallari
+**Rapor sayacı:** 1/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** [2026-12-22-faz-10-ara-4](reports/2026-12-22-faz-10-ara-4.md)
 **Tamamlanan fazlar:** Faz 0 (6b028fe), Faz 1 (8a5e60f), Faz 2 (6cc03c2), Faz 3 (c7a1ae9), Faz 4 (c6d9ae9), Faz 5 (03e7e73), Faz 6 (f1cab3d), Faz 7 (250a39e), Faz 8 (e829502), Faz 9 (f7c1159)
 
@@ -47,7 +47,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | [ek/11-arayuz-cila](steps/ek/11-arayuz-cila.md) (kullanıcı isteği) | tamam | 79460bf |
 | [ek/12-giris-guvenligi](steps/ek/12-giris-guvenligi.md) (kullanıcı isteği) | tamam | e11cea5 |
 | [ek/13-kullanici-ekrani](steps/ek/13-kullanici-ekrani.md) (kullanıcı isteği) | tamam | 870761b |
-| [ek/14-tatil-gunleri](steps/ek/14-tatil-gunleri.md) (kullanıcı isteği) | bekliyor | |
+| [ek/14-tatil-gunleri](steps/ek/14-tatil-gunleri.md) (kullanıcı isteği) | tamam | 3aefaa0 |
 | [ek/15-bildirim-kurallari](steps/ek/15-bildirim-kurallari.md) (kullanıcı isteği) | bekliyor | |
 | [01b-salt-okuma-ges01](steps/faz-10/01b-salt-okuma-ges01.md) | bekliyor | |
 | [02-tum-sahalar-okuma](steps/faz-10/02-tum-sahalar-okuma.md) | bekliyor | |
@@ -67,6 +67,14 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı · ertelendi
 
 ## Son devir notları (en fazla 3; eskiler docs/history/<faz>.md'ye)
 
+### ek/14-tatil-gunleri — tamam (3aefaa0)
+- Ne var: db/holidays.py (`holiday_dates`, `store_holidays`), api/holidays.py (`GET/POST /holidays`, `DELETE /holidays/{day}`); web plan/HolidayPanel.tsx, kural formunda tatil seçimi
+- Düzelen hata: web'de düzenlenen plan kuralının tatil, geçerlilik tarihi ve istisna günü ayarları siliniyordu
+- Sonraki adımın kullanacağı: `orgs.settings` satır kilidiyle (`with_for_update`) değiştirilir; `config sync` de kilitler
+- Çalıştır: uv run pytest -q tests/test_holidays.py
+- Karar: `settings.holidays` ISO tarih listesi olarak kaldı (zamanlayıcı biçimi değişmedi), adlar `holiday_names`'te
+- Açık/sorun: dini bayramlar elle girilir; yarım gün (arife) yok
+
 ### ek/13-kullanici-ekrani — tamam (870761b)
 - Ne var: web `/users` (users/UsersPage.tsx, yalnız yönetici): ekleme, rol, şifre/2FA sıfırlama, etkin/devre dışı; hepsi onay kutulu. API: `POST /users` şifresiz çağrılırsa `temporary_password` döner; `UserOut.active`
 - Sonraki adımın kullanacağı: `ConfirmBox.returnTo` artık her HTML öğesini kabul eder
@@ -81,10 +89,3 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı · ertelendi
 - Çalıştır: uv run pytest -q tests/test_login_security.py
 - Karar: D-102
 - Açık/sorun: deneme sayacı bellekte (API yeniden başlayınca sıfırlanır); açık WebSocket çıkışta sunucudan kapatılmaz; Caddy arkasında istemci IP'si gerçek kurulumda denenmedi
-
-### ek/11-arayuz-cila — tamam (79460bf)
-- Ne var: web components/theme.ts (`useThemeName`: grafikler tema değişince yeniden çizilir), components/title.ts (`usePageTitle`), components/ConfirmBox.tsx (odak kutuya, Esc kapatır, `returnTo` düğmesine döner), ControlPage `groupCurtailments` (eşit limitler tek satır, yenilenemeyenler ayrı), SitePage kart düzeni
-- Yüzdeler `pctText` ile (tr %12,5 · en 12.5%); analiz sayfası başlığı ve boşlukları diğerleriyle aynı
-- Doğrulama (simülatör): GES03 + `string1` komutu yalnız 7 inverteri kısıtladı; 390 px'te taşma 0
-- Çalıştır: bash scripts/check.sh
-- Açık/sorun: Takvim girişlerinin (ay/tarih) dili tarayıcıdan gelir; ısı haritası sayaç ve ışınım sensörünü de gösteriyor
