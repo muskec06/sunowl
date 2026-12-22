@@ -4,8 +4,8 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-10/01b-salt-okuma-ges01
-**Rapor sayacı:** 3/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Sıradaki adım:** ek/09-arayuz-tamamlama (saha adımları kullanıcı onayı bekliyor)
+**Rapor sayacı:** 0/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** [2026-12-22-faz-10-ara-3](reports/2026-12-22-faz-10-ara-3.md)
 **Tamamlanan fazlar:** Faz 0 (6b028fe), Faz 1 (8a5e60f), Faz 2 (6cc03c2), Faz 3 (c7a1ae9), Faz 4 (c6d9ae9), Faz 5 (03e7e73), Faz 6 (f1cab3d), Faz 7 (250a39e), Faz 8 (e829502), Faz 9 (f7c1159)
 
@@ -61,6 +61,14 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı · ertelendi
 
 ## Son devir notları (en fazla 3; eskiler docs/history/<faz>.md'ye)
 
+### ek/08-arayuz-guven — tamam (cdb5d19)
+- Ne var: api/commands.py `CommandScope` (`_outs`, sayfa başına tek sorgu); api/fleet.py `SiteSummary.worst_alarm/curtailed/curtail_min_pct/curtail_max_pct`; web components/LoadError.tsx (`LoadError`, `NoData`, `hasFailed`), CurtailBadge.tsx, live/LiveIndicator.tsx, live/store.ts `siteHealth/alarmTone`; ControlPage iki adımlı onay
+- Sonraki adımın kullanacağı: yeni ekranda `<LoadError queries={[...]}/>` + boş panelde `<NoData query/>`; `siteHealth(summary)`
+- Çalıştır: cd apps/web && pnpm exec vitest run ; bash scripts/check.sh (artık paralel)
+- Karar: D-099
+- Test: test_sunspec_sim'de saat donduruldu (yük altında kararsızdı)
+- Açık/sorun: kısıtlama rozeti komut doğrulanınca görünür (rampa ≤ 90 s); "Etiket" hedefi o etiketi taşıyan TÜM sahalara gider (önizleme ve onay sahaları listeler)
+
 ### ek/07-kontrol-yalitimi — tamam (29f3347)
 - Ne var: control/keepalive.py (`ControlGate.claim/refresh`, gateway başına `_refresh`), runner.py `_fail_interrupted`, `target_devices` devre dışı slave'leri de sayar
 - Sonraki adımın kullanacağı: olay kodu `command_interrupted`; `Executor.execute(..., retries=)`
@@ -75,10 +83,3 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı · ertelendi
 - Çalıştır: uv run pytest -q tests/test_epias.py
 - Karar: yok
 - Açık/sorun: hesap bilgileri bulut ortam değişkeninde düz metin (kullanıcı ekledi); üretim sunucusunda .env'e taşınmalı
-
-### ek/05-alarm-eskalasyonu — tamam (e062fa3)
-- Ne var: NotifyRule `escalate_after_min`; alarms/notify.py `Notifier.queue_escalations`, `escalation_key/escalation_min`, `skip_reason` eskalasyon yönlendirmesi, `format_item` "⏫ Eskalasyon"
-- Sonraki adımın kullanacağı: fleet.yaml `notify.rules: [{name: sef, channel: telegram, to: [...], min_severity: critical, escalate_after_min: 30}]`
-- Çalıştır: uv run pytest -q tests/test_escalation.py
-- Karar: D-096 (eskalasyon = gecikmeli bildirim kuralı; onay/kapanış/bakım düşürür; sessiz saat yok)
-- Açık/sorun: kural düzenleme arayüzü yok (fleet.yaml); gerçek Telegram hesabı hâlâ ertelendi

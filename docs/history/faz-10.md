@@ -76,3 +76,10 @@
 - Çalıştır: pnpm -C apps/web vitest run src/control
 - Karar: yok (D-095'e göre: kapasitif = negatif)
 - Açık/sorun: cihaz sayfası reaktif ayarı genel nokta listesinde gösteriyor (ayrı kart yok)
+
+### ek/05-alarm-eskalasyonu — tamam (e062fa3)
+- Ne var: NotifyRule `escalate_after_min`; alarms/notify.py `Notifier.queue_escalations`, `escalation_key/escalation_min`, `skip_reason` eskalasyon yönlendirmesi, `format_item` "⏫ Eskalasyon"
+- Sonraki adımın kullanacağı: fleet.yaml `notify.rules: [{name: sef, channel: telegram, to: [...], min_severity: critical, escalate_after_min: 30}]`
+- Çalıştır: uv run pytest -q tests/test_escalation.py
+- Karar: D-096 (eskalasyon = gecikmeli bildirim kuralı; onay/kapanış/bakım düşürür; sessiz saat yok)
+- Açık/sorun: kural düzenleme arayüzü yok (fleet.yaml); gerçek Telegram hesabı hâlâ ertelendi
