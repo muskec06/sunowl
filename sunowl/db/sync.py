@@ -37,7 +37,8 @@ async def sync_fleet(session: AsyncSession, fleet: Fleet, actor: str = "config")
     rep = SyncReport()
     org_id = fleet.org.id
     mwp_before = await usage_mwp(session)
-    org = await session.get(OrgRow, org_id)
+    # locked: the web also changes settings (holidays, notification rules)
+    org = await session.get(OrgRow, org_id, with_for_update=True, populate_existing=True)
     settings = {"control": fleet.control.model_dump(mode="json"), "alarms": fleet.alarms.model_dump(mode="json")}
     if org is None:
         session.add(OrgRow(id=org_id, name=fleet.org.name, settings=settings))

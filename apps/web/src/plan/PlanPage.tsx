@@ -7,11 +7,14 @@ import { formatNum, formatTime, pctText } from "../components/format";
 import { useThemeName } from "../components/theme";
 import { TIME_ZONE, locale } from "../i18n";
 import { DryRunPanel } from "./DryRunPanel";
+import { HolidayPanel } from "./HolidayPanel";
 import {
+  type HolidayMode,
   type PresetName,
   type Rule,
   type RuleBody,
   type RuleKind,
+  type RuleSpec,
   type SitePlan,
   formatTiers,
   parseTiers,
@@ -135,6 +138,7 @@ export function PlanPage() {
         </table>
       </section>
       <RuleEditor admin={isAdmin} />
+      <HolidayPanel admin={isAdmin} />
       <DryRunPanel />
       {action.error ? (
         <p role="alert" className="text-fault">
@@ -185,6 +189,9 @@ interface Draft {
   hysteresis: number;
   minHold: number;
   priority: number;
+  holidays: HolidayMode;
+  /** Fields the form does not show (valid_from, except_dates, ...): saved back unchanged. */
+  rest: RuleSpec;
 }
 
 const EMPTY: Draft = {
@@ -201,6 +208,8 @@ const EMPTY: Draft = {
   hysteresis: 0,
   minHold: 1,
   priority: 0,
+  holidays: "any",
+  rest: {},
 };
 
 const list = (s: string) => s.split(",").map((x) => x.trim()).filter(Boolean);
@@ -213,12 +222,15 @@ export function toBody(d: Draft): RuleBody | null {
     return { kind: "price", name: d.name.trim(), enabled: d.enabled, spec: { ...common, tiers, hysteresis: d.hysteresis, min_hold_h: d.minHold } };
   }
   const lvl = /^\d+(\.\d+)?$/.test(d.level) ? { pct: Number(d.level) } : { preset: d.level as PresetName };
-  return { kind: "schedule", name: d.name.trim(), enabled: d.enabled, spec: { ...common, ...lvl, days: d.days, start: d.start, end: d.end } };
+  return { kind: "schedule", name: d.name.trim(), enabled: d.enabled, spec: { ...d.rest, ...common, ...lvl, days: d.days, start: d.start, end: d.end, holidays: d.holidays } };
 }
 
 function fromRule(r: Rule): Draft {
   const s = r.spec;
+  const { valid_from, valid_to, except_dates } = s;
   return {
+    holidays: s.holidays ?? "any",
+    rest: r.kind === "schedule" ? { valid_from, valid_to, except_dates } : {},
     id: r.id,
     kind: r.kind,
     name: r.name,
@@ -242,10 +254,13 @@ function RuleEditor({ admin }: { admin: boolean }) {
   const action = useRuleAction();
   const [d, setD] = useState<Draft | null>(null);
   const body = d ? toBody(d) : null;
+  const validity = (s: RuleSpec) =>
+    (s.valid_from || s.valid_to ? ` · ${s.valid_from ?? "…"} – ${s.valid_to ?? "…"}` : "") +
+    (s.except_dates?.length ? ` · ${t("plan.except", { days: s.except_dates.join(", ") })}` : "");
   const summary = (r: Rule) =>
     r.kind === "price"
       ? `PTF ${formatTiers(r.spec.tiers)}`
-      : `${(r.spec.days ?? DAYS).map((x) => t(`plan.day.${x}`)).join(" ")} ${r.spec.start ?? "00:00"}–${r.spec.end ?? "24:00"} ${r.spec.pct != null ? pctText(r.spec.pct, i18n.language) : t(`plan.preset.${r.spec.preset}`)}`;
+      : `${(r.spec.days ?? DAYS).map((x) => t(`plan.day.${x}`)).join(" ")} ${r.spec.start ?? "00:00"}–${r.spec.end ?? "24:00"} ${r.spec.pct != null ? pctText(r.spec.pct, i18n.language) : t(`plan.preset.${r.spec.preset}`)}${r.spec.holidays && r.spec.holidays !== "any" ? ` · ${t(`plan.holidayMode.${r.spec.holidays}`)}` : ""}${validity(r.spec)}`;
 
   return (
     <section aria-label={t("plan.rules")} className="space-y-2 card p-2 text-sm">
@@ -331,6 +346,16 @@ function RuleEditor({ admin }: { admin: boolean }) {
                   <option value="med" />
                   <option value="low" />
                 </datalist>
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="text-muted">{t("plan.holidayLabel")}</span>
+                <select className={field} value={d.holidays} onChange={(e) => setD({ ...d, holidays: e.target.value as HolidayMode })}>
+                  {(["any", "skip", "only"] as const).map((m) => (
+                    <option key={m} value={m}>
+                      {t(`plan.holidayMode.${m}`)}
+                    </option>
+                  ))}
+                </select>
               </label>
             </>
           ) : (

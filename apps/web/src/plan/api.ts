@@ -4,6 +4,8 @@ import { api } from "../api/client";
 export type RuleKind = "schedule" | "price";
 export type PresetName = "high" | "med" | "low";
 
+export type HolidayMode = "any" | "skip" | "only";
+
 export interface Tier {
   max_price: number;
   preset?: PresetName | null;
@@ -19,7 +21,10 @@ export interface RuleSpec {
   tags?: string[];
   preset?: PresetName | null;
   pct?: number | null;
-  holidays?: "any" | "skip" | "only";
+  holidays?: HolidayMode;
+  valid_from?: string | null;
+  valid_to?: string | null;
+  except_dates?: string[];
   tiers?: Tier[];
   hysteresis?: number;
   min_hold_h?: number;
@@ -66,6 +71,27 @@ export interface Plan {
 
 export function usePlan(hours: number) {
   return useQuery({ queryKey: ["plan", hours], queryFn: () => api<Plan>(`/curtail/plan?hours=${hours}`) });
+}
+
+export interface Holiday {
+  day: string; // YYYY-MM-DD
+  name: string;
+}
+
+export function useHolidays() {
+  return useQuery({ queryKey: ["holidays"], queryFn: () => api<Holiday[]>("/holidays") });
+}
+
+export function useHolidayAction() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (a: { add: Holiday[] } | { remove: string }) =>
+      "add" in a ? api<Holiday[]>("/holidays", { method: "POST", body: { days: a.add } }) : api<Holiday[]>(`/holidays/${a.remove}`, { method: "DELETE" }),
+    onSuccess: (days) => {
+      qc.setQueryData(["holidays"], days);
+      void qc.invalidateQueries({ queryKey: ["plan"] });
+    },
+  });
 }
 
 export function useRules() {

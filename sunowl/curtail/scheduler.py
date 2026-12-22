@@ -17,7 +17,7 @@ import contextlib
 import logging
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from pydantic import ValidationError
@@ -29,6 +29,7 @@ from sunowl.control.service import create_command
 from sunowl.core.models import CurtailMode, Fleet
 from sunowl.curtail.price_rules import PriceRule, price_windows
 from sunowl.curtail.schedule import ScheduleRule, build_plan, setpoint_at
+from sunowl.db.holidays import holiday_dates
 from sunowl.db.license import license_status
 from sunowl.db.schema import CommandRow, CurtailmentRow, CurtailRuleRow, DeviceRow, GatewayRow, OrgRow, SiteRow
 from sunowl.prices.store import load_prices
@@ -93,7 +94,7 @@ class Scheduler:
         for name in rules.invalid:
             log.warning("curtail rule %r is invalid; skipped", name)
         org = await s.get(OrgRow, self.org_id)
-        holidays = [date.fromisoformat(d) for d in ((org.settings or {}) if org else {}).get("holidays", [])]
+        holidays = holiday_dates(org)
         prices = [(p.ts, p.price) for p in await load_prices(s, self.org_id, t - PRICE_HISTORY, t + timedelta(hours=1))]
         plan = build_plan(
             self.fleet,

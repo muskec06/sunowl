@@ -3,6 +3,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "../i18n";
 import { PlanPage } from "./PlanPage";
+import { dayRange } from "./HolidayPanel";
 import { type SitePlan, parseTiers, setpointSteps } from "./api";
 
 let lastSeries: string[] = [];
@@ -14,6 +15,7 @@ vi.mock("../charts/EChart", () => ({
   token: (_: string, fallback: string) => fallback,
 }));
 
+const YEAR = new Date().getFullYear();
 let role = "admin";
 let calls: { method: string; url: string; body: unknown }[] = [];
 
@@ -35,7 +37,7 @@ const PLAN = {
 };
 const RULES = [
   { id: 4, kind: "price", name: "neg", enabled: true, spec: { tiers: [{ max_price: 0, pct: 0 }] }, updated_at: "", updated_by: "a" },
-  { id: 5, kind: "schedule", name: "noon", enabled: false, spec: { days: [0, 1], start: "11:00", end: "14:00", preset: "low" }, updated_at: "", updated_by: "a" },
+  { id: 5, kind: "schedule", name: "noon", enabled: false, spec: { days: [0, 1], start: "11:00", end: "14:00", preset: "low", holidays: "skip", valid_to: "2026-12-31", except_dates: ["2026-07-01"] }, updated_at: "", updated_by: "a" },
 ];
 
 function renderPage() {
@@ -58,11 +60,42 @@ describe("PlanPage", () => {
         if (url === "/api/auth/me") return new Response(JSON.stringify({ id: 1, org_id: "demo", email: "a@demo.io", name: "", role }));
         if (url.startsWith("/api/curtail/plan")) return new Response(JSON.stringify(PLAN));
         if (url === "/api/curtail/rules" && method === "GET") return new Response(JSON.stringify(RULES));
+        if (url === "/api/holidays" && method === "GET") return new Response(JSON.stringify([{ day: `${YEAR}-05-19`, name: "Gençlik" }]));
+        if (url.startsWith("/api/holidays")) return new Response("[]");
         return new Response("{}", { status: method === "POST" ? 201 : 200 });
       }),
     );
   });
   afterEach(() => vi.unstubAllGlobals());
+
+  it("keeps the fields the rule form does not show", async () => {
+    renderPage();
+    const rules = await screen.findByRole("region", { name: "Kurallar" });
+    const li = (await within(rules).findByText("noon")).closest("li")!;
+    expect(li).toHaveTextContent("tatilde uygulama · … – 2026-12-31 · hariç: 2026-07-01");
+    fireEvent.click(await within(li).findByRole("button", { name: "Düzenle" }));
+    fireEvent.change(screen.getByLabelText("Tatil günlerinde"), { target: { value: "only" } });
+    fireEvent.click(screen.getByRole("button", { name: "Kaydet" }));
+    await vi.waitFor(() => expect(calls.some((c) => c.method === "PUT")).toBe(true));
+    const body = calls.find((c) => c.method === "PUT")!.body as { spec: unknown };
+    expect(body.spec).toMatchObject({ holidays: "only", valid_to: "2026-12-31", except_dates: ["2026-07-01"], preset: "low" });
+  });
+
+  it("adds a holiday range and the missing fixed holidays, removes a day", async () => {
+    renderPage();
+    const box = await screen.findByRole("region", { name: "Tatil günleri" });
+    fireEvent.click(await within(box).findByRole("button", { name: `${YEAR} sabit resmî tatillerini ekle (6 gün)` }));
+    fireEvent.click(within(box).getByRole("button", { name: `${YEAR}-05-19 tatilini sil` }));
+    fireEvent.change(within(box).getByLabelText("İlk gün"), { target: { value: "2027-02-27" } });
+    fireEvent.change(within(box).getByLabelText(/Son gün/), { target: { value: "2027-03-01" } });
+    fireEvent.change(within(box).getByLabelText(/Ad/), { target: { value: "Bakım" } });
+    fireEvent.submit(within(box).getByRole("form", { name: "Tatil ekle" }));
+    await vi.waitFor(() => expect(calls.filter((c) => c.url.startsWith("/api/holidays") && c.method !== "GET").length).toBeGreaterThanOrEqual(2));
+    const last = calls.filter((c) => c.url === "/api/holidays" && c.method === "POST").at(-1);
+    expect((last?.body as { days: unknown[] }).days).toContainEqual({ day: "2027-02-28", name: "Bakım" });
+    expect(dayRange("2027-03-01", "2027-02-01")).toBeNull();
+    expect(dayRange("2027-01-01", "")).toEqual(["2027-01-01"]);
+  });
 
   it("shows prices, setpoint bands, invalid rules and the rule list", async () => {
     renderPage();

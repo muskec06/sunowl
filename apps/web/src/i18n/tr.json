@@ -356,7 +356,8 @@
       "error": "hata",
       "name": "ad",
       "until": "bitiş",
-      "text": "not"
+      "text": "not",
+      "days": "günler"
     },
     "actions": {
       "command_requested": "Komut istendi",
@@ -399,7 +400,9 @@
       "prices_manual": "Fiyat elle girildi",
       "auth_login_blocked": "Giriş denemeleri durduruldu",
       "auth_password_changed": "Şifre değiştirildi",
-      "user_password_reset": "Şifre sıfırlandı"
+      "user_password_reset": "Şifre sıfırlandı",
+      "org_holidays_added": "Tatil günü eklendi",
+      "org_holiday_removed": "Tatil günü silindi"
     }
   },
   "alarms": {
@@ -484,7 +487,34 @@
     "priority": "Öncelik",
     "enabled": "Etkin",
     "save": "Kaydet",
-    "cancel": "Vazgeç"
+    "cancel": "Vazgeç",
+    "holidays": "Tatil günleri",
+    "holidayHint": "Takvim kuralında “tatilde uygulama” ya da “yalnız tatilde” seçiliyse bu liste kullanılır. Dini bayramların tarihi her yıl değiştiği için onları siz ekleyin.",
+    "year": "Yıl",
+    "noHolidays": "{{year}} için tatil günü yok.",
+    "removeHoliday": "{{day}} tatilini sil",
+    "addHoliday": "Tatil ekle",
+    "firstDay": "İlk gün",
+    "lastDay": "Son gün (isteğe bağlı)",
+    "holidayName": "Ad (isteğe bağlı)",
+    "badRange": "Son gün ilk günden önce olamaz; en fazla {{n}} gün eklenebilir.",
+    "addFixed": "{{year}} sabit resmî tatillerini ekle ({{n}} gün)",
+    "holidayLabel": "Tatil günlerinde",
+    "holidayMode": {
+      "any": "fark etmez",
+      "skip": "tatilde uygulama",
+      "only": "yalnız tatilde"
+    },
+    "except": "hariç: {{days}}",
+    "fixedHoliday": {
+      "01-01": "Yılbaşı",
+      "04-23": "Ulusal Egemenlik ve Çocuk Bayramı",
+      "05-01": "Emek ve Dayanışma Günü",
+      "05-19": "Atatürk'ü Anma, Gençlik ve Spor Bayramı",
+      "07-15": "Demokrasi ve Millî Birlik Günü",
+      "08-30": "Zafer Bayramı",
+      "10-29": "Cumhuriyet Bayramı"
+    }
   },
   "dryrun": {
     "title": "Kuru çalıştırma",

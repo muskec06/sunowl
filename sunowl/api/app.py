@@ -94,6 +94,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         commands,
         curtail,
         fleet,
+        holidays,
         licensing,
         live,
         maintenance,
@@ -116,6 +117,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(maintenance.router)
     app.include_router(prices.router)
     app.include_router(curtail.router)
+    app.include_router(holidays.router)
     app.include_router(live.router)
     app.include_router(analytics.router)
     app.include_router(reports.router)

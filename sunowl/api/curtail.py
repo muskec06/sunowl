@@ -20,6 +20,7 @@ from sunowl.curtail.price_rules import PriceRule, price_windows
 from sunowl.curtail.schedule import ScheduleRule, build_plan, site_bands
 from sunowl.curtail.scheduler import PRICE_HISTORY, parse_rules
 from sunowl.db.audit import audit
+from sunowl.db.holidays import holiday_dates
 from sunowl.db.schema import CurtailRuleRow, OrgRow, SiteRow
 from sunowl.prices.provider import MARKET_TZ
 from sunowl.prices.store import load_prices
@@ -184,7 +185,7 @@ async def plan(
     t0, t1 = start.astimezone(UTC), start.astimezone(UTC) + timedelta(hours=hours)
     rules = parse_rules(list(await session.scalars(select(CurtailRuleRow).where(CurtailRuleRow.org_id == user.org_id))))
     org = await session.get(OrgRow, user.org_id)
-    holidays = [date.fromisoformat(d) for d in ((org.settings or {}) if org else {}).get("holidays", [])]
+    holidays = holiday_dates(org)
     price_rows = await load_prices(session, user.org_id, t0 - PRICE_HISTORY, t1)
     prices = [(p.ts, p.price) for p in price_rows]
     fleet = await fleet_from_db(session, user.org_id)
@@ -254,7 +255,7 @@ async def dry_run(
     t1 = datetime.combine(first + timedelta(days=days), time(0), MARKET_TZ).astimezone(UTC)
     rules = parse_rules(list(await session.scalars(select(CurtailRuleRow).where(CurtailRuleRow.org_id == user.org_id))))
     org = await session.get(OrgRow, user.org_id)
-    holidays = [date.fromisoformat(d) for d in ((org.settings or {}) if org else {}).get("holidays", [])]
+    holidays = holiday_dates(org)
     price_rows = await load_prices(session, user.org_id, t0 - PRICE_HISTORY, t1)
     prices = [(p.ts, p.price) for p in price_rows]
     fleet = await fleet_from_db(session, user.org_id)
