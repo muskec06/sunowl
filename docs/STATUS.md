@@ -4,8 +4,8 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** ek/15-bildirim-kurallari
-**Rapor sayacı:** 1/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Sıradaki adım:** faz-10/01b-salt-okuma-ges01
+**Rapor sayacı:** 2/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** [2026-12-22-faz-10-ara-4](reports/2026-12-22-faz-10-ara-4.md)
 **Tamamlanan fazlar:** Faz 0 (6b028fe), Faz 1 (8a5e60f), Faz 2 (6cc03c2), Faz 3 (c7a1ae9), Faz 4 (c6d9ae9), Faz 5 (03e7e73), Faz 6 (f1cab3d), Faz 7 (250a39e), Faz 8 (e829502), Faz 9 (f7c1159)
 
@@ -48,7 +48,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | [ek/12-giris-guvenligi](steps/ek/12-giris-guvenligi.md) (kullanıcı isteği) | tamam | e11cea5 |
 | [ek/13-kullanici-ekrani](steps/ek/13-kullanici-ekrani.md) (kullanıcı isteği) | tamam | 870761b |
 | [ek/14-tatil-gunleri](steps/ek/14-tatil-gunleri.md) (kullanıcı isteği) | tamam | 3aefaa0 |
-| [ek/15-bildirim-kurallari](steps/ek/15-bildirim-kurallari.md) (kullanıcı isteği) | bekliyor | |
+| [ek/15-bildirim-kurallari](steps/ek/15-bildirim-kurallari.md) (kullanıcı isteği) | tamam | d575229 |
 | [01b-salt-okuma-ges01](steps/faz-10/01b-salt-okuma-ges01.md) | bekliyor | |
 | [02-tum-sahalar-okuma](steps/faz-10/02-tum-sahalar-okuma.md) | bekliyor | |
 | [03-tek-inverter-kontrol](steps/faz-10/03-tek-inverter-kontrol.md) | bekliyor | |
@@ -67,6 +67,13 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı · ertelendi
 
 ## Son devir notları (en fazla 3; eskiler docs/history/<faz>.md'ye)
 
+### ek/15-bildirim-kurallari — tamam (d575229)
+- Ne var: db/notify_policy.py (`stored_policy`, `store_policy`, `publish_file_policy`, `effective_policy`), api/notify.py (`GET/PUT /org/notify`, `POST /org/notify/test`), `Notifier.reload`; web `/notifications` (notify/NotifyPage.tsx, yalnız yönetici)
+- Düzelen hata: hatalı e-posta adresi (satır sonu) notifier turunu düşürüyordu; artık yalnız o gönderim hata sayılır
+- Çalıştır: uv run pytest -q tests/test_notify_rules.py
+- Karar: D-103 (web'de kaydedilen kurallar `fleet.yaml`'daki `notify`'ın yerine geçer)
+- Açık/sorun: gerçek Telegram/SMTP hesabıyla denenmedi; web'den `fleet.yaml`'a geri dönüş düğmesi yok; rapor e-posta listeleri hâlâ dosyada
+
 ### ek/14-tatil-gunleri — tamam (3aefaa0)
 - Ne var: db/holidays.py (`holiday_dates`, `store_holidays`), api/holidays.py (`GET/POST /holidays`, `DELETE /holidays/{day}`); web plan/HolidayPanel.tsx, kural formunda tatil seçimi
 - Düzelen hata: web'de düzenlenen plan kuralının tatil, geçerlilik tarihi ve istisna günü ayarları siliniyordu
@@ -81,11 +88,3 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı · ertelendi
 - Çalıştır: cd apps/web && pnpm exec vitest run src/users
 - Karar: kimse kendi rolünü/etkinliğini değiştiremez; böylece her kuruluşta en az bir etkin yönetici kalır
 - Açık/sorun: davet e-postası yok (gerçek SMTP hesabı bekliyor)
-
-### ek/12-giris-guvenligi — tamam (e11cea5)
-- Ne var: api/settings.py `effective_secret`; api/throttle.py `Throttle`; api/auth.py `set_cookies`, `check_password`, `POST /auth/password`, `client_ip`; api/admin.py `reset_password`; `POST /users/{id}/password/reset`; CLI `user reset-password`, `user add --temporary`; göç 0022 (`session_epoch`, `must_change_password`, `revoked_sessions`); web Ayarlar → Şifre değiştir
-- Düzelen hata: web oturumu 15 dakikada düşüyordu (yenileme çerezi `/auth` yolundaydı); Docker'da denetim kaydına Caddy'nin IP'si yazılıyordu (`FORWARDED_ALLOW_IPS`)
-- Sonraki adımın kullanacağı: `UserOut.password_change_required`, `TempPasswordOut.temporary_password`
-- Çalıştır: uv run pytest -q tests/test_login_security.py
-- Karar: D-102
-- Açık/sorun: deneme sayacı bellekte (API yeniden başlayınca sıfırlanır); açık WebSocket çıkışta sunucudan kapatılmaz; Caddy arkasında istemci IP'si gerçek kurulumda denenmedi

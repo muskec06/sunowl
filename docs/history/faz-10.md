@@ -126,3 +126,11 @@
 - Doğrulama (simülatör): GES03 + `string1` komutu yalnız 7 inverteri kısıtladı; 390 px'te taşma 0
 - Çalıştır: bash scripts/check.sh
 - Açık/sorun: Takvim girişlerinin (ay/tarih) dili tarayıcıdan gelir; ısı haritası sayaç ve ışınım sensörünü de gösteriyor
+
+### ek/12-giris-guvenligi — tamam (e11cea5)
+- Ne var: api/settings.py `effective_secret`; api/throttle.py `Throttle`; api/auth.py `set_cookies`, `check_password`, `POST /auth/password`, `client_ip`; api/admin.py `reset_password`; `POST /users/{id}/password/reset`; CLI `user reset-password`, `user add --temporary`; göç 0022 (`session_epoch`, `must_change_password`, `revoked_sessions`); web Ayarlar → Şifre değiştir
+- Düzelen hata: web oturumu 15 dakikada düşüyordu (yenileme çerezi `/auth` yolundaydı); Docker'da denetim kaydına Caddy'nin IP'si yazılıyordu (`FORWARDED_ALLOW_IPS`)
+- Sonraki adımın kullanacağı: `UserOut.password_change_required`, `TempPasswordOut.temporary_password`
+- Çalıştır: uv run pytest -q tests/test_login_security.py
+- Karar: D-102
+- Açık/sorun: deneme sayacı bellekte (API yeniden başlayınca sıfırlanır); açık WebSocket çıkışta sunucudan kapatılmaz; Caddy arkasında istemci IP'si gerçek kurulumda denenmedi
