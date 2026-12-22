@@ -128,7 +128,8 @@ export function useCommand(id: number | null) {
 export function useCurtailments(siteId: number | undefined) {
   return useQuery({
     queryKey: [...KEY, "curtailments", siteId],
-    queryFn: () => api<Curtailment[]>(`/curtailments${siteId ? `?site_id=${siteId}` : ""}`),
+    queryFn: () => api<Curtailment[]>(`/curtailments?site_id=${siteId}`),
+    enabled: siteId !== undefined,
     refetchInterval: 10_000,
   });
 }
@@ -151,7 +152,7 @@ export function useCommandAction() {
   });
 }
 
-/** Short parameter text of a command: "%60", "Q −20 % (kapasitif)", "cos φ 0,95 (endüktif)". */
+/** Short parameter text of a command: "%60", "Q %20 (kapasitif)", "cos φ 0,95 (endüktif)". */
 export function paramText(
   p: { pct?: number; q_pct?: number; pf?: number },
   t: (k: string) => string,
@@ -160,7 +161,7 @@ export function paramText(
   const n = (v: number, d: number) => new Intl.NumberFormat(lang, { maximumFractionDigits: d }).format(v);
   if (p.pct !== undefined) return pctText(p.pct, lang);
   const exc = (v: number) => (v === 0 || Math.abs(v) === 1 ? "" : ` (${t(`control.exc.${v < 0 ? "capacitive" : "inductive"}`)})`);
-  if (p.q_pct !== undefined) return `Q ${n(Math.abs(p.q_pct), 1)} %${exc(p.q_pct)}`;
+  if (p.q_pct !== undefined) return `Q ${pctText(n(Math.abs(p.q_pct), 1), lang)}${exc(p.q_pct)}`;
   if (p.pf !== undefined) return `cos φ ${n(Math.abs(p.pf), 3)}${exc(p.pf)}`;
   return "";
 }

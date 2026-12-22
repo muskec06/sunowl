@@ -7,6 +7,7 @@ import { formatSi, formatTime } from "../components/format";
 import { CurtailBadge } from "../components/CurtailBadge";
 import { LoadError, NoData } from "../components/LoadError";
 import { KpiCard } from "../components/KpiCard";
+import { usePageTitle } from "../components/title";
 import { StatusBadge } from "../components/StatusBadge";
 import { startOfDay } from "../components/time";
 import { useSites } from "../fleet/hooks";
@@ -47,6 +48,7 @@ export function SitePage({ siteId, socket }: { siteId: number; socket?: (url: st
   const site = sites.data?.find((s) => s.id === siteId);
   const merged = mergeSummary(summary.data, aggregate(live.devices).get(siteId));
   const heat = useMemo(() => buildHeatmap(devices.data ?? [], live.devices), [devices.data, live.devices]);
+  usePageTitle(site?.code);
   const outliers = heat.rows.flatMap((r) => r.cells).filter((c) => c.outlier);
 
   if (summary.error instanceof ApiError && summary.error.status === 404) {
@@ -75,7 +77,11 @@ export function SitePage({ siteId, socket }: { siteId: number; socket?: (url: st
       </header>
       <LoadError queries={[sites, summary, devices, gateways, power, reactive]} />
 
-      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="KPI">
+      {/* 4 cards: one row; 5 (site with a meter): 3 + 2, so no card is left alone */}
+      <section
+        className="grid grid-cols-2 gap-3 max-lg:[&>*:last-child:nth-child(odd)]:col-span-2 lg:grid-cols-4 lg:has-[>:nth-child(5)]:grid-cols-6 lg:has-[>:nth-child(5)]:[&>*]:col-span-2 lg:has-[>:nth-child(5)]:[&>*:nth-child(n+4)]:col-span-3"
+        aria-label="KPI"
+      >
         <KpiCard
           label={t("overview.power")}
           value={formatSi(merged?.power_w, "W", lang)}
@@ -138,20 +144,22 @@ export function SitePage({ siteId, socket }: { siteId: number; socket?: (url: st
         </div>
       </Panel>
 
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div className="grid items-start gap-6 xl:grid-cols-2">
         <Panel title={t("site.power")}>
           {power.data ? <PowerChart data={power.data} dayStart={startOfDay()} /> : <NoData query={power} />}
         </Panel>
-        <Panel title={t("site.gateways")}>
-          {gateways.data ? <GatewayPanel gateways={gateways.data} /> : <NoData query={gateways} />}
-        </Panel>
-        <Panel title={t("reactive.title")}>
-          {reactive.data ? (
-            <ReactiveCard data={reactive.data} cosPhi={summary.data?.cos_phi} q={summary.data?.reactive_var} />
-          ) : (
-            <NoData query={reactive} />
-          )}
-        </Panel>
+        <div className="min-w-0 space-y-6">
+          <Panel title={t("site.gateways")}>
+            {gateways.data ? <GatewayPanel gateways={gateways.data} /> : <NoData query={gateways} />}
+          </Panel>
+          <Panel title={t("reactive.title")}>
+            {reactive.data ? (
+              <ReactiveCard data={reactive.data} cosPhi={summary.data?.cos_phi} q={summary.data?.reactive_var} />
+            ) : (
+              <NoData query={reactive} />
+            )}
+          </Panel>
+        </div>
       </div>
     </div>
   );

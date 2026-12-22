@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useMe } from "../auth/useAuth";
 import { EChart, token } from "../charts/EChart";
 import { formatNum, formatTime, pctText } from "../components/format";
+import { useThemeName } from "../components/theme";
 import { TIME_ZONE, locale } from "../i18n";
 import { DryRunPanel } from "./DryRunPanel";
 import {
@@ -35,6 +36,7 @@ export function PlanPage() {
   const site = sites.find((s) => s.code === siteCode) ?? sites[0];
   const lang = i18n.language;
 
+  const theme = useThemeName();
   const option = useMemo(() => {
     if (!plan.data) return {};
     const muted = token("--muted", "#94a3b8");
@@ -78,7 +80,7 @@ export function PlanPage() {
           : []),
       ],
     };
-  }, [plan.data, site, t, lang]);
+  }, [plan.data, site, t, lang, theme]);
 
   return (
     <div className="space-y-4">
@@ -235,7 +237,7 @@ function fromRule(r: Rule): Draft {
 }
 
 function RuleEditor({ admin }: { admin: boolean }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const rules = useRules();
   const action = useRuleAction();
   const [d, setD] = useState<Draft | null>(null);
@@ -243,7 +245,7 @@ function RuleEditor({ admin }: { admin: boolean }) {
   const summary = (r: Rule) =>
     r.kind === "price"
       ? `PTF ${formatTiers(r.spec.tiers)}`
-      : `${(r.spec.days ?? DAYS).map((x) => t(`plan.day.${x}`)).join(" ")} ${r.spec.start ?? "00:00"}–${r.spec.end ?? "24:00"} %${r.spec.pct ?? t(`plan.preset.${r.spec.preset}`)}`;
+      : `${(r.spec.days ?? DAYS).map((x) => t(`plan.day.${x}`)).join(" ")} ${r.spec.start ?? "00:00"}–${r.spec.end ?? "24:00"} ${r.spec.pct != null ? pctText(r.spec.pct, i18n.language) : t(`plan.preset.${r.spec.preset}`)}`;
 
   return (
     <section aria-label={t("plan.rules")} className="space-y-2 card p-2 text-sm">

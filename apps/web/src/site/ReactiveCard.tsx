@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { ReactiveKind, SiteReactive } from "../api/types";
-import { formatSi, pctText } from "../components/format";
+import { formatNum, formatSi, pctText } from "../components/format";
 
 const TONE = {
   ok: "text-ok bg-ok/12 border-ok/30",
@@ -63,7 +63,7 @@ export function ReactiveCard({
       <dl className="grid grid-cols-2 gap-3 text-sm">
         <div>
           <dt className="text-muted">{t("reactive.cosPhi")}</dt>
-          <dd className="font-semibold tabular-nums">{cosPhi == null ? "—" : cosPhi.toFixed(3)}</dd>
+          <dd className="font-semibold tabular-nums">{cosPhi == null ? "—" : formatNum(cosPhi, lang, 3)}</dd>
         </div>
         <div>
           <dt className="text-muted">{t("reactive.q")}</dt>

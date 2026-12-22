@@ -6,6 +6,7 @@ import { useLogout, useMe } from "../auth/useAuth";
 import { LangSwitch } from "../brand/LangSwitch";
 import { Logo } from "../brand/Logo";
 import { type IconName, icons } from "../brand/icons";
+import { usePageTitle } from "../components/title";
 import { type Theme, applyTheme, initialTheme } from "../components/theme";
 import { LicenseBanner } from "../license/license";
 
@@ -56,6 +57,9 @@ export function AppShell() {
   const [menuOpen, setMenuOpen] = useState(false); // phone only; the menu is always shown on wide screens
   const closeMenu = () => setMenuOpen(false);
   const path = useRouterState({ select: (s) => s.location.pathname });
+
+  const nav = NAV.find((n) => n.to === path);
+  usePageTitle(nav && t(nav.key)); // detail pages set their own
 
   if (me.isPending) return <p className="p-6 text-muted">{t("common.loading")}</p>;
   if (!me.data && me.isError)

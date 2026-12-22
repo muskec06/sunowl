@@ -4,7 +4,8 @@ import { useTranslation } from "react-i18next";
 import { api } from "../api/client";
 import type { Device } from "../api/types";
 import { EChart, token } from "../charts/EChart";
-import { formatNum, formatSi, formatTime } from "../components/format";
+import { useThemeName } from "../components/theme";
+import { pctText, formatNum, formatSi, formatTime } from "../components/format";
 import { RANGE_KINDS, localDate, isoDate, rangeFor, shiftDate } from "../components/time";
 import { unitOf } from "../device/points";
 import { useSites } from "../fleet/hooks";
@@ -70,8 +71,9 @@ export function ChartsPage({ search, onChange }: { search: ChartsSearch; onChang
   );
   const error = queries.find((q) => q.error)?.error;
   const unit = unitOf(point);
-  const fmtVal = (v: number) => (unit === "W" || unit === "Wh" ? formatSi(v, unit, lang) : `${formatNum(v, lang, 2)} ${unit}`);
+  const fmtVal = (v: number) => (unit === "W" || unit === "Wh" ? formatSi(v, unit, lang) : unit === "%" ? pctText(formatNum(v, lang, 1), lang) : `${formatNum(v, lang, 2)} ${unit}`);
 
+  useThemeName(); // re-render: the colours below are read from the theme
   const muted = token("--muted", "#94a3b8");
   const tf = new Intl.DateTimeFormat(locale(lang), {
     timeZone: TIME_ZONE,

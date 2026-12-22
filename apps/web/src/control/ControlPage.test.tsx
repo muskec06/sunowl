@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "../i18n";
 import { ControlPage } from "./ControlPage";
@@ -45,6 +45,7 @@ function cmd(over: Record<string, unknown>) {
 let role = "operator";
 let locked: string[] = [];
 let failing: string[] = [];
+let curtailed: Record<string, unknown>[] | null = null;
 let calls: { method: string; url: string; body: unknown }[] = [];
 let tracked: Record<string, unknown>[] = [];
 let pending: Record<string, unknown>[] = [];
@@ -55,7 +56,7 @@ function respond(method: string, url: string): [number, unknown] {
     return [200, [{ id: 1, code: "GES01", name: "Saha 1", tz: "Europe/Istanbul", installed_kw: 82.8, curtail_mode: "dynamic", locked_gateways: locked }]];
   if (url === "/api/sites/1/devices") return [200, DEVICES];
   if (url.startsWith("/api/curtailments"))
-    return [200, [{ device_id: 11, device: "GES01-INV11", site_id: 1, command_id: 3, mode: "dynamic", pct: 40,
+    return [200, curtailed ?? [{ device_id: 11, device: "GES01-INV11", site_id: 1, command_id: 3, mode: "dynamic", pct: 40,
       set_at: "2026-06-21T06:00:00Z", refreshed_at: "2026-06-21T06:59:00Z", until: null, failures: 0, last_error: null }]];
   if (url === "/api/commands?status=requested&limit=50") return [200, { items: pending, next_before_id: null }];
   if (url.startsWith("/api/commands?")) return [200, { items: [cmd({ id: 3, status: "verified" })], next_before_id: null }];
@@ -180,6 +181,35 @@ describe("ControlPage", () => {
     expect(await screen.findByText("Güç limiti %30 → GES01 · Etiket: string1")).toBeInTheDocument();
   });
 
+  it("moves the focus into the confirmation and closes it with Escape", async () => {
+    role = "operator";
+    renderPage();
+    const form = await screen.findByRole("region", { name: "Yeni komut" });
+    const review = within(form).getByRole("button", { name: "Gözden geçir" });
+    review.focus();
+    fireEvent.click(review);
+    const box = await within(form).findByRole("dialog");
+    expect(box).toHaveFocus(); // the box itself: Enter must not send
+    fireEvent.keyDown(box, { key: "Escape" });
+    expect(within(form).queryByRole("dialog")).toBeNull();
+    expect(review).toHaveFocus();
+    expect(calls.some((c) => c.method === "POST" && c.url === "/api/commands")).toBe(false);
+  });
+
+  it("groups equal limits and keeps failing ones apart", async () => {
+    const row = (n: number, over = {}) => ({ device_id: n, device: `INV${n}`, site_id: 1, command_id: 3, mode: "dynamic", pct: 30,
+      set_at: "2026-06-21T06:00:00Z", refreshed_at: `2026-06-21T06:5${n}:00Z`, until: null, failures: 0, last_error: null, ...over });
+    curtailed = [row(1), row(2), row(3, { failures: 2 }), row(4, { pct: 60 })];
+    renderPage();
+    const box = await screen.findByRole("region", { name: "Aktif kısıtlamalar" });
+    const group = await within(box).findByRole("button", { name: /2 inverter/ });
+    expect(within(box).getAllByRole("row").slice(1).map((r) => r.textContent?.slice(0, 7))).toEqual(["▸ 2 inv", "INV3%30", "INV4%60"]);
+    expect(group.closest("tr")).toHaveTextContent("09:51"); // the oldest refresh of the group
+    fireEvent.click(group);
+    expect(within(box).getByText("INV2")).toBeInTheDocument();
+    curtailed = null;
+  });
+
   it("is read-only for viewers", async () => {
     role = "viewer";
     renderPage();
@@ -208,7 +238,10 @@ describe("ControlPage", () => {
     expect(confirm).toHaveTextContent("Toplam güç tavanı: 579,6 kW");
     expect(confirm).toHaveTextContent("Gerekçe: EDAŞ talebi");
     expect(calls.some((c) => c.url === "/api/commands/5/approve")).toBe(false);
-    fireEvent.click(within(confirm).getByRole("button", { name: "GES06 için onayla" }));
+    fireEvent.keyDown(confirm, { key: "Escape" });
+    expect(within(box).getByRole("button", { name: "Onayla" })).toHaveFocus();
+    fireEvent.click(within(box).getByRole("button", { name: "Onayla" }));
+    fireEvent.click(within(box).getByRole("button", { name: "GES06 için onayla" }));
     await vi.waitFor(() => expect(calls.some((c) => c.method === "POST" && c.url === "/api/commands/5/approve")).toBe(true));
   });
   it("does not hide pending approvals or limits when their request fails", async () => {
@@ -216,7 +249,7 @@ describe("ControlPage", () => {
     failing = ["/api/commands?", "/api/curtailments"];
     renderPage();
     expect(await screen.findByText(/Veri alınamadı.*\(Onay bekleyen komutlar\)/)).toBeInTheDocument();
-    expect(await screen.findAllByText("Bu veri alınamadı.")).toHaveLength(2);
+    await waitFor(() => expect(screen.getAllByText("Bu veri alınamadı.")).toHaveLength(2)); // limits load after the site list
     expect(screen.queryByText("Aktif kısıtlama yok")).toBeNull();
   });
 

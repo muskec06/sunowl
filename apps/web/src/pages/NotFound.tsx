@@ -1,8 +1,10 @@
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import { usePageTitle } from "../components/title";
 
 export function NotFound() {
   const { t } = useTranslation();
+  usePageTitle(t("notFound.title"));
   return (
     <div className="card mx-auto mt-10 max-w-md space-y-3 p-6 text-center">
       <h1 className="text-xl font-semibold">{t("notFound.title")}</h1>

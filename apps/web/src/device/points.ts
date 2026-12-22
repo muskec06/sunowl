@@ -75,7 +75,7 @@ export type Enums = Record<string, Record<string, string>>;
 export function formatPoint(
   name: string,
   value: unknown,
-  fmt: { si: (v: number, unit: string) => string; num: (v: number, digits: number) => string },
+  fmt: { si: (v: number, unit: string) => string; num: (v: number, digits: number) => string; pct?: (v: string) => string },
   enums?: Enums,
 ): string {
   if (value === null || value === undefined || value === "") return "—";
@@ -87,5 +87,6 @@ export function formatPoint(
   if (unit === "W" || unit === "Wh") return fmt.si(value, unit);
   if (name === "cos_phi") return fmt.num(value, 3);
   const d = DIGITS[unit] ?? 2;
+  if (unit === "%" && fmt.pct) return fmt.pct(fmt.num(value, d));
   return unit ? `${fmt.num(value, d)} ${unit}` : fmt.num(value, Number.isInteger(value) ? 0 : 2);
 }

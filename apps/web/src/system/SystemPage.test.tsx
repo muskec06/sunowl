@@ -47,6 +47,6 @@ describe("system health page", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("measurements");
     const gw = screen.getByRole("table", { name: "Gateway'ler" });
     expect(within(gw).getByText("GES02-GW1")).toBeInTheDocument();
-    expect(within(gw).getByText("1,2 %")).toBeInTheDocument();
+    expect(within(gw).getByText("%1,2")).toBeInTheDocument();
   });
 });

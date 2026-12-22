@@ -25,8 +25,8 @@ const UNITS: Record<string, [number, string][]> = {
   ],
 };
 
-/** Format an SI value with an auto-scaled prefix: 1234567 W -> "1,23 MW" (tr). */
-export function formatSi(value: number | null | undefined, unit: string, lang: string, digits = 2): string {
+/** Format an SI value with an auto-scaled prefix: 1234567 W -> "1,23 MW" (tr). `fixed` keeps trailing zeros (table columns). */
+export function formatSi(value: number | null | undefined, unit: string, lang: string, digits = 2, fixed = false): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return "—";
   const scales = UNITS[unit];
   let div = 1;
@@ -35,7 +35,10 @@ export function formatSi(value: number | null | undefined, unit: string, lang: s
     const hit = scales.find(([d]) => Math.abs(value) >= d) ?? scales[scales.length - 1]!;
     [div, label] = hit;
   }
-  const n = new Intl.NumberFormat(locale(lang), { maximumFractionDigits: digits }).format(value / div);
+  const n = new Intl.NumberFormat(locale(lang), {
+    maximumFractionDigits: digits,
+    minimumFractionDigits: fixed ? digits : 0,
+  }).format(value / div);
   return `${n} ${label}`;
 }
 

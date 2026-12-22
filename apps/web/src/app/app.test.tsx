@@ -85,12 +85,14 @@ describe("app shell", () => {
     const router = renderApp("/nope/there");
     const user = userEvent.setup();
     expect(await screen.findByRole("heading", { name: "Sayfa bulunamadı" })).toBeInTheDocument();
+    expect(document.title).toBe("Sayfa bulunamadı · SunOwl");
     const menu = screen.getByRole("button", { name: "Menü" });
     expect(menu).toHaveAttribute("aria-expanded", "false");
     await user.click(menu);
     expect(menu).toHaveAttribute("aria-expanded", "true");
     await user.click(screen.getByRole("link", { name: "Ayarlar" }));
     expect(router.state.location.pathname).toBe("/settings");
+    expect(document.title).toBe("Ayarlar · SunOwl");
     expect(menu).toHaveAttribute("aria-expanded", "false");
     await router.navigate({ to: "/sites/$siteId", params: { siteId: "abc" } });
     expect(await screen.findByRole("heading", { name: "Sayfa bulunamadı" })).toBeInTheDocument();

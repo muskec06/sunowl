@@ -50,9 +50,10 @@ export function AnalyticsPage() {
     </tr>
   );
   return (
-    <div className="space-y-4 p-4 text-sm">
+    <div className="space-y-4 text-sm">
+      <h1 className="text-xl font-semibold">{t("nav.analytics")}</h1>
       <LoadError queries={[energy, perf, sites]} />
-      <section aria-label={t("analytics.energy")} className="space-y-2 card p-2">
+      <section aria-label={t("analytics.energy")} className="space-y-2 card p-4">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <h2 className="font-semibold">{t("analytics.energy")}</h2>
           <label className="flex flex-col gap-1">
@@ -86,7 +87,7 @@ export function AnalyticsPage() {
           <NoData query={energy} />
         )}
       </section>
-      <section aria-label={t("analytics.performance")} className="space-y-2 card p-2">
+      <section aria-label={t("analytics.performance")} className="space-y-2 card p-4">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <h2 className="font-semibold">{t("analytics.performance")}</h2>
           <div className="flex items-end gap-3">

@@ -6,6 +6,7 @@ import type { Severity } from "../alarms/api";
 import { SeverityBadge } from "../alarms/SeverityBadge";
 import { ApiError } from "../api/client";
 import type { Setpoint } from "../api/types";
+import { usePageTitle } from "../components/title";
 import { formatNum, formatSi, formatTime, pctText } from "../components/format";
 import { LoadError, NoData, hasFailed } from "../components/LoadError";
 import { KpiCard } from "../components/KpiCard";
@@ -85,6 +86,7 @@ export function InverterPage({ deviceId, socket }: { deviceId: number; socket?: 
   const sites = useSites();
   const siteIds = useMemo(() => (device.data ? [device.data.site_id] : []), [device.data]);
   const live = useLive(siteIds, socket);
+  usePageTitle(device.data?.name);
   const enums = useProfileEnums(device.data?.profile, lang).data;
   const stringMap = useProfileStrings(device.data?.profile);
 
@@ -104,7 +106,7 @@ export function InverterPage({ deviceId, socket }: { deviceId: number; socket?: 
   const status = l?.status ?? d.status;
   const lastSeen = l?.last_seen ?? d.last_seen;
   const site = sites.data?.find((s) => s.id === d.site_id);
-  const fmt = { si: (v: number, u: string) => formatSi(v, u, lang), num: (v: number, n: number) => formatNum(v, lang, n) };
+  const fmt = { si: (v: number, u: string) => formatSi(v, u, lang), num: (v: number, n: number) => formatNum(v, lang, n), pct: (v: string) => pctText(v, lang) };
   const label = (name: string) => (i18n.exists(`points.${name}`) ? t(`points.${name}`) : name);
   const show = (names: string[]) =>
     names.filter((n) => n in values).map((n): [string, string] => [label(n), formatPoint(n, values[n], fmt, enums)]);

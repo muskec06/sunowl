@@ -1,10 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
-import { useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../api/client";
 import type { Device } from "../api/types";
 import { useMe } from "../auth/useAuth";
+import { ConfirmBox } from "../components/ConfirmBox";
 import { formatNum, formatTime, pctText } from "../components/format";
 import { LoadError, NoData } from "../components/LoadError";
 import { useSites } from "../fleet/hooks";
@@ -15,6 +16,7 @@ import {
   type CmdType,
   type Command,
   type CommandBody,
+  type Curtailment,
   type Excitation,
   type Mode,
   type Preview,
@@ -113,6 +115,7 @@ function NewCommand({
   const [reason, setReason] = useState("");
   const [pending, setPending] = useState<{ body: CommandBody; preview: Preview } | null>(null);
   const preview = usePreview();
+  const reviewBtn = useRef<HTMLButtonElement>(null);
   const action = useCommandAction();
   const tags = [...new Set(devices.flatMap((d) => d.tags))].sort();
 
@@ -284,7 +287,7 @@ function NewCommand({
         <span className="text-muted">{t("control.reason")}</span>
         <input className={field} value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} />
       </label>
-      <button type="button" className={primary} disabled={!valid || preview.isPending} onClick={ask}>
+      <button ref={reviewBtn} type="button" className={primary} disabled={!valid || preview.isPending} onClick={ask}>
         {t("control.review")}
       </button>
       {error ? (
@@ -293,7 +296,7 @@ function NewCommand({
         </p>
       ) : null}
       {pending ? (
-        <div role="dialog" aria-modal="true" aria-label={t("control.confirm")} className="space-y-2 rounded-lg border border-accent p-3">
+        <ConfirmBox role="dialog" label={t("control.confirm")} returnTo={reviewBtn} onClose={() => setPending(null)}>
           <h3 className="font-semibold">{t("control.confirm")}</h3>
           <p>
             {t(`control.cmd.${pending.body.cmd_type}`)}
@@ -320,7 +323,7 @@ function NewCommand({
               {t("control.back")}
             </button>
           </div>
-        </div>
+        </ConfirmBox>
       ) : null}
     </section>
   );
@@ -375,6 +378,7 @@ function Pending({ role, email, onTrack }: { role: string; email: string; onTrac
   const lang = i18n.language;
   const list = useCommands({ status: "requested", limit: "50" });
   const action = useCommandAction();
+  const approveBtn = useRef<HTMLButtonElement | null>(null);
   const [confirming, setConfirming] = useState<number | null>(null);
   const items = list.data?.items ?? [];
   if (!items.length) return <LoadError queries={[list]} what={t("control.pending")} />;
@@ -394,7 +398,15 @@ function Pending({ role, email, onTrack }: { role: string; email: string; onTrac
               </span>
               {role === "admin" && c.requested_by !== email ? (
                 <>
-                  <button type="button" className={primary} aria-expanded={confirming === c.id} onClick={() => setConfirming(c.id)}>
+                  <button
+                    type="button"
+                    className={primary}
+                    aria-expanded={confirming === c.id}
+                    onClick={(e) => {
+                      approveBtn.current = e.currentTarget;
+                      setConfirming(c.id);
+                    }}
+                  >
                     {t("control.approve")}
                   </button>
                   <button type="button" className={btn} onClick={() => action.mutate({ kind: "reject", id: c.id })}>
@@ -409,7 +421,7 @@ function Pending({ role, email, onTrack }: { role: string; email: string; onTrac
               ) : null}
             </div>
             {confirming === c.id ? (
-              <div role="group" aria-label={t("control.approveTitle", { id: c.id })} className="space-y-2 rounded-lg border border-accent p-3">
+              <ConfirmBox key={c.id} role="group" label={t("control.approveTitle", { id: c.id })} returnTo={approveBtn} onClose={() => setConfirming(null)}>
                 <p className="font-semibold">{describe(c, t, lang)}</p>
                 <p>
                   {t("control.affects", {
@@ -444,7 +456,7 @@ function Pending({ role, email, onTrack }: { role: string; email: string; onTrac
                     {t("control.back")}
                   </button>
                 </div>
-              </div>
+              </ConfirmBox>
             ) : null}
           </li>
         ))}
@@ -474,39 +486,77 @@ function describe(c: Command, t: TFunction, lang: string): string {
   return `${t(`control.cmd.${c.cmd_type}`)}${p ? ` ${p}` : ""} → ${[sites.join(", "), what].filter(Boolean).join(" · ")}`;
 }
 
+/** Equal limits together (35 inverters of a site usually share one); failing refreshes stay on their own. */
+export function groupCurtailments(rows: Curtailment[]): { key: string; rows: Curtailment[] }[] {
+  const groups = new Map<string, Curtailment[]>();
+  for (const r of rows) {
+    const key = r.failures ? `d${r.device_id}` : `${r.site_id}|${r.mode}|${r.pct}`;
+    groups.set(key, [...(groups.get(key) ?? []), r]);
+  }
+  return [...groups].map(([key, g]) => ({ key, rows: g }));
+}
+
+const oldest = (rows: Curtailment[]) => rows.map((r) => r.refreshed_at).reduce((a, b) => (Date.parse(a) < Date.parse(b) ? a : b));
+
 function Curtailments({ siteId }: { siteId: number | undefined }) {
   const { t, i18n } = useTranslation();
   const list = useCurtailments(siteId);
-  const rows = list.data ?? [];
+  const [open, setOpen] = useState<string | null>(null);
+  const groups = groupCurtailments(list.data ?? []);
+  const lang = i18n.language;
+  const cells = (r: Curtailment, at: string) => (
+    <>
+      <td className="py-1">{pctText(formatNum(r.pct, lang, 0), lang)}</td>
+      <td className="py-1">{t(`control.modes.${r.mode}`)}</td>
+      <td className="py-1">{formatTime(at, lang)}</td>
+    </>
+  );
   return (
     <section aria-label={t("control.active")} className="card p-4 text-sm">
       <h2 className="mb-2 font-semibold">{t("control.active")}</h2>
       <LoadError queries={list.data ? [list] : []} />
       {!list.data ? (
         <NoData query={list} />
-      ) : rows.length === 0 ? (
+      ) : groups.length === 0 ? (
         <p className="text-muted">{t("control.noActive")}</p>
       ) : (
-        <table className="w-full text-left">
-          <thead className="text-muted">
-            <tr>
-              <th>{t("control.device")}</th>
-              <th>%</th>
-              <th>{t("control.mode")}</th>
-              <th>{t("control.refreshed")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.device_id} className={r.failures ? "text-fault" : ""}>
-                <td>{r.device}</td>
-                <td>{r.pct}</td>
-                <td>{t(`control.modes.${r.mode}`)}</td>
-                <td>{formatTime(r.refreshed_at, i18n.language)}</td>
+        <div className="overflow-x-auto">
+          <table className="tabular w-full text-left">
+            <thead className="text-muted">
+              <tr>
+                <th>{t("control.device")}</th>
+                <th>{t("device.setpoint")}</th>
+                <th>{t("control.mode")}</th>
+                <th>{t("control.refreshed")}</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {groups.map(({ key, rows }) => (
+                <Fragment key={key}>
+                  {rows.length > 1 ? (
+                    <tr className="border-t border-border">
+                      <td className="py-1">
+                        <button type="button" className="underline" aria-expanded={open === key} onClick={() => setOpen(open === key ? null : key)}>
+                          <span aria-hidden="true">{open === key ? "▾ " : "▸ "}</span>
+                          {t("control.nDevices", { n: rows.length })}
+                        </button>
+                      </td>
+                      {cells(rows[0]!, oldest(rows))}
+                    </tr>
+                  ) : null}
+                  {rows.length === 1 || open === key
+                    ? rows.map((r) => (
+                        <tr key={r.device_id} className={`border-t border-border ${r.failures ? "text-fault" : ""}`}>
+                          <td className={`py-1 ${rows.length > 1 ? "pl-5" : ""}`}>{r.device}</td>
+                          {cells(r, r.refreshed_at)}
+                        </tr>
+                      ))
+                    : null}
+                </Fragment>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </section>
   );

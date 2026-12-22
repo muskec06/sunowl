@@ -74,7 +74,7 @@ describe("PlanPage", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("broken");
     const rules = screen.getByRole("region", { name: "Kurallar" });
     expect(await within(rules).findByText("PTF 0:0")).toBeInTheDocument();
-    expect(within(rules).getByText(/Pzt Sal 11:00–14:00 %düşük/)).toBeInTheDocument();
+    expect(within(rules).getByText(/Pzt Sal 11:00–14:00 düşük/)).toBeInTheDocument();
     expect(within(rules).getByText("pasif")).toBeInTheDocument();
   });
 

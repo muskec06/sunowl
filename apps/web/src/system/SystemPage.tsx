@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { api } from "../api/client";
 import { type Column, DataTable } from "../components/DataTable";
-import { formatNum, formatTime } from "../components/format";
+import { formatNum, formatTime, pctText } from "../components/format";
 import { KpiCard } from "../components/KpiCard";
 
 export interface ServiceHealth {
@@ -88,7 +88,7 @@ export function SystemPage() {
     {
       key: "err",
       header: t("system.errorRate"),
-      cell: (g) => (g.error_rate === null ? "–" : `${formatNum(g.error_rate * 100, lang, 1)} %`),
+      cell: (g) => (g.error_rate === null ? "–" : pctText(formatNum(g.error_rate * 100, lang, 1), lang)),
       sortValue: (g) => g.error_rate,
       align: "right",
     },

@@ -147,7 +147,7 @@ describe("SitePage", () => {
     await within(card).findByText("Sınır aşıldı");
     expect(within(card).getByText("Normal")).toBeInTheDocument();
     expect(within(card).getByText("%20")).toBeInTheDocument();
-    expect(within(card).getByText("0.987")).toBeInTheDocument();
+    expect(within(card).getByText("0,987")).toBeInTheDocument();
     expect(within(card).getByText("-2,3 kvar")).toBeInTheDocument();
     expect(within(card).getByRole("meter", { name: "Kapasitif" })).toHaveAttribute("aria-valuenow", "20");
     expect(within(card).getByText(/200 kWh \(10 gün\)/)).toBeInTheDocument();

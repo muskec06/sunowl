@@ -71,7 +71,7 @@ export function SitesPage({ socket }: { socket?: (url: string) => WebSocket }) {
             header: t("overview.power"),
             align: "right",
             sortValue: (r) => r.s?.power_w,
-            cell: (r) => <span className="whitespace-nowrap">{formatSi(r.s?.power_w, "W", lang, 1)}</span>,
+            cell: (r) => <span className="whitespace-nowrap">{formatSi(r.s?.power_w, "W", lang, 1, true)}</span>,
           },
           {
             key: "share",
@@ -88,7 +88,7 @@ export function SitesPage({ socket }: { socket?: (url: string) => WebSocket }) {
             header: t("overview.energy"),
             align: "right",
             sortValue: (r) => r.s?.energy_today_wh,
-            cell: (r) => <span className="whitespace-nowrap">{formatSi(r.s?.energy_today_wh, "Wh", lang, 1)}</span>,
+            cell: (r) => <span className="whitespace-nowrap">{formatSi(r.s?.energy_today_wh, "Wh", lang, 1, true)}</span>,
           },
           {
             key: "specific",

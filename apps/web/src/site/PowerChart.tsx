@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { SitePower } from "../api/types";
 import { EChart, token } from "../charts/EChart";
+import { useThemeName } from "../components/theme";
 import { formatSi } from "../components/format";
 import { TIME_ZONE, locale } from "../i18n";
 
@@ -9,6 +10,7 @@ import { TIME_ZONE, locale } from "../i18n";
 export function PowerChart({ data, dayStart }: { data: SitePower; dayStart: Date }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
+  const theme = useThemeName();
   const option = useMemo(() => {
     const fmtTime = new Intl.DateTimeFormat(locale(lang), { timeZone: TIME_ZONE, hour: "2-digit", minute: "2-digit" });
     const accent = token("--accent", "#f0b429");
@@ -65,7 +67,7 @@ export function PowerChart({ data, dayStart }: { data: SitePower; dayStart: Date
           : []),
       ],
     };
-  }, [data, dayStart, lang, t]);
+  }, [data, dayStart, lang, t, theme]);
   if (data.points.length === 0) return <p className="text-muted">{t("site.noData")}</p>;
   return <EChart option={option} label={t("site.power")} />;
 }
