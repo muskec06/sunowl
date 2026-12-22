@@ -91,3 +91,10 @@
 - Çalıştır: uv run pytest -q tests/test_epias.py
 - Karar: yok
 - Açık/sorun: hesap bilgileri bulut ortam değişkeninde düz metin (kullanıcı ekledi); üretim sunucusunda .env'e taşınmalı
+
+### ek/07-kontrol-yalitimi — tamam (29f3347)
+- Ne var: control/keepalive.py (`ControlGate.claim/refresh`, gateway başına `_refresh`), runner.py `_fail_interrupted`, `target_devices` devre dışı slave'leri de sayar
+- Sonraki adımın kullanacağı: olay kodu `command_interrupted`; `Executor.execute(..., retries=)`
+- Çalıştır: uv run pytest -q tests/test_control_isolation.py
+- Karar: D-098
+- Açık/sorun: giriş denemesi sınırı ve şifre değiştirme/sıfırlama yok; fleet.yaml'da olmayan cihaz broadcast'i duyar

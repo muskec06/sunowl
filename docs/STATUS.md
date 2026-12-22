@@ -4,8 +4,8 @@ Her oturum aşağıdaki tabloda ilk "bekliyor" veya "yarım" adımı uygular.
 Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu buraya
 docs/steps/<faz>/ dosya adlarından kurulur.
 
-**Sıradaki adım:** faz-10/01b-salt-okuma-ges01 (kullanıcı onayı ve saha erişimi bekliyor)
-**Rapor sayacı:** 1/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Sıradaki adım:** ek/11-arayuz-cila
+**Rapor sayacı:** 2/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** [2026-12-22-faz-10-ara-3](reports/2026-12-22-faz-10-ara-3.md)
 **Tamamlanan fazlar:** Faz 0 (6b028fe), Faz 1 (8a5e60f), Faz 2 (6cc03c2), Faz 3 (c7a1ae9), Faz 4 (c6d9ae9), Faz 5 (03e7e73), Faz 6 (f1cab3d), Faz 7 (250a39e), Faz 8 (e829502), Faz 9 (f7c1159)
 
@@ -43,7 +43,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | [ek/07-kontrol-yalitimi](steps/ek/07-kontrol-yalitimi.md) | tamam | 29f3347 |
 | [ek/08-arayuz-guven](steps/ek/08-arayuz-guven.md) (kullanıcı isteği) | tamam | cdb5d19 |
 | [ek/09-arayuz-tamamlama](steps/ek/09-arayuz-tamamlama.md) (kullanıcı isteği) | tamam | 78fddbd |
-| [ek/10-etiket-sahasi](steps/ek/10-etiket-sahasi.md) (kullanıcı isteği) | bekliyor | |
+| [ek/10-etiket-sahasi](steps/ek/10-etiket-sahasi.md) (kullanıcı isteği) | tamam | 49cfca9 |
 | [ek/11-arayuz-cila](steps/ek/11-arayuz-cila.md) (kullanıcı isteği) | bekliyor | |
 | [01b-salt-okuma-ges01](steps/faz-10/01b-salt-okuma-ges01.md) | bekliyor | |
 | [02-tum-sahalar-okuma](steps/faz-10/02-tum-sahalar-okuma.md) | bekliyor | |
@@ -63,6 +63,12 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı · ertelendi
 
 ## Son devir notları (en fazla 3; eskiler docs/history/<faz>.md'ye)
 
+### ek/10-etiket-sahasi — tamam (49cfca9)
+- Ne var: control/commands.py `Target` (`{site_id, tag}`; site_id'siz etiket 422); aynı kural service.py (`_resolve_target`, `_unlocked`), runner.py `target_devices`, api/commands.py kapsamı, api/fleet.py inverter hedefi; web ControlPage + audit/describe.ts
+- Çalıştır: uv run pytest -q tests/test_api_commands.py tests/test_commands.py
+- Karar: D-101 (güncellemede API ve toplayıcı birlikte yenilenir)
+- Açık/sorun: Etiketli komutun kısıtlama modu artık sahanın kendi ayarından gelir (eskiden hep dinamikti)
+
 ### ek/09-arayuz-tamamlama — tamam (78fddbd)
 - Ne var: web fleet/SitesPage.tsx (sıralanabilir liste) + fleet/useFleet.ts (genel bakışla ortak); pages/NotFound.tsx (menülü 404, `/sites/abc` dahil); AppShell telefon menüsü; audit/describe.ts (`actionText/targetText/detailText`); drivers/profile.py `enum_text`, `enum_label(..., lang)`; scripts/check.sh testleri 3 paralel grupta çalıştırır (4 dk → 2 dk)
 - Ölçüm: 12 sayfa + 404, 390 ve 320 px genişlikte yatay taşma 0 (önce saha sayfası 543/390)
@@ -77,10 +83,3 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı · ertelendi
 - Karar: D-099
 - Test: test_sunspec_sim'de saat donduruldu (yük altında kararsızdı)
 - Açık/sorun: kısıtlama rozeti komut doğrulanınca görünür (rampa ≤ 90 s); "Etiket" hedefi o etiketi taşıyan TÜM sahalara gider (önizleme ve onay sahaları listeler)
-
-### ek/07-kontrol-yalitimi — tamam (29f3347)
-- Ne var: control/keepalive.py (`ControlGate.claim/refresh`, gateway başına `_refresh`), runner.py `_fail_interrupted`, `target_devices` devre dışı slave'leri de sayar
-- Sonraki adımın kullanacağı: olay kodu `command_interrupted`; `Executor.execute(..., retries=)`
-- Çalıştır: uv run pytest -q tests/test_control_isolation.py
-- Karar: D-098
-- Açık/sorun: giriş denemesi sınırı ve şifre değiştirme/sıfırlama yok; fleet.yaml'da olmayan cihaz broadcast'i duyar
