@@ -98,3 +98,11 @@
 - Çalıştır: uv run pytest -q tests/test_control_isolation.py
 - Karar: D-098
 - Açık/sorun: giriş denemesi sınırı ve şifre değiştirme/sıfırlama yok; fleet.yaml'da olmayan cihaz broadcast'i duyar
+
+### ek/08-arayuz-guven — tamam (cdb5d19)
+- Ne var: api/commands.py `CommandScope` (`_outs`, sayfa başına tek sorgu); api/fleet.py `SiteSummary.worst_alarm/curtailed/curtail_min_pct/curtail_max_pct`; web components/LoadError.tsx (`LoadError`, `NoData`, `hasFailed`), CurtailBadge.tsx, live/LiveIndicator.tsx, live/store.ts `siteHealth/alarmTone`; ControlPage iki adımlı onay
+- Sonraki adımın kullanacağı: yeni ekranda `<LoadError queries={[...]}/>` + boş panelde `<NoData query/>`; `siteHealth(summary)`
+- Çalıştır: cd apps/web && pnpm exec vitest run ; bash scripts/check.sh (artık paralel)
+- Karar: D-099
+- Test: test_sunspec_sim'de saat donduruldu (yük altında kararsızdı)
+- Açık/sorun: kısıtlama rozeti komut doğrulanınca görünür (rampa ≤ 90 s); "Etiket" hedefi o etiketi taşıyan TÜM sahalara gider (önizleme ve onay sahaları listeler)
