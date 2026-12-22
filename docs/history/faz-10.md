@@ -134,3 +134,10 @@
 - Çalıştır: uv run pytest -q tests/test_login_security.py
 - Karar: D-102
 - Açık/sorun: deneme sayacı bellekte (API yeniden başlayınca sıfırlanır); açık WebSocket çıkışta sunucudan kapatılmaz; Caddy arkasında istemci IP'si gerçek kurulumda denenmedi
+
+### ek/13-kullanici-ekrani — tamam (870761b)
+- Ne var: web `/users` (users/UsersPage.tsx, yalnız yönetici): ekleme, rol, şifre/2FA sıfırlama, etkin/devre dışı; hepsi onay kutulu. API: `POST /users` şifresiz çağrılırsa `temporary_password` döner; `UserOut.active`
+- Sonraki adımın kullanacağı: `ConfirmBox.returnTo` artık her HTML öğesini kabul eder
+- Çalıştır: cd apps/web && pnpm exec vitest run src/users
+- Karar: kimse kendi rolünü/etkinliğini değiştiremez; böylece her kuruluşta en az bir etkin yönetici kalır
+- Açık/sorun: davet e-postası yok (gerçek SMTP hesabı bekliyor)

@@ -5,7 +5,7 @@ Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu bur
 docs/steps/<faz>/ dosya adlarından kurulur.
 
 **Sıradaki adım:** faz-10/01b-salt-okuma-ges01
-**Rapor sayacı:** 2/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Rapor sayacı:** 3/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** [2026-12-22-faz-10-ara-4](reports/2026-12-22-faz-10-ara-4.md)
 **Tamamlanan fazlar:** Faz 0 (6b028fe), Faz 1 (8a5e60f), Faz 2 (6cc03c2), Faz 3 (c7a1ae9), Faz 4 (c6d9ae9), Faz 5 (03e7e73), Faz 6 (f1cab3d), Faz 7 (250a39e), Faz 8 (e829502), Faz 9 (f7c1159)
 
@@ -49,7 +49,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | [ek/13-kullanici-ekrani](steps/ek/13-kullanici-ekrani.md) (kullanıcı isteği) | tamam | 870761b |
 | [ek/14-tatil-gunleri](steps/ek/14-tatil-gunleri.md) (kullanıcı isteği) | tamam | 3aefaa0 |
 | [ek/15-bildirim-kurallari](steps/ek/15-bildirim-kurallari.md) (kullanıcı isteği) | tamam | d575229 |
-| [ek/16-pr-sutunu](steps/ek/16-pr-sutunu.md) (kullanıcı isteği) | bekliyor | |
+| [ek/16-pr-sutunu](steps/ek/16-pr-sutunu.md) (kullanıcı isteği) | tamam | fe3e085 |
 | [01b-salt-okuma-ges01](steps/faz-10/01b-salt-okuma-ges01.md) | bekliyor | |
 | [02-tum-sahalar-okuma](steps/faz-10/02-tum-sahalar-okuma.md) | bekliyor | |
 | [03-tek-inverter-kontrol](steps/faz-10/03-tek-inverter-kontrol.md) | bekliyor | |
@@ -68,6 +68,12 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı · ertelendi
 
 ## Son devir notları (en fazla 3; eskiler docs/history/<faz>.md'ye)
 
+### ek/16-pr-sutunu — tamam (fe3e085)
+- Ne var: analytics/site.py `PeriodPR` (rapor da kullanır); `/analytics/energy` satır ve toplamda `pr`, `pr_days` (cihaz satırlarında boş); web Analiz tablosunda PR sütunu ve açıklaması
+- Çalıştır: uv run pytest -q tests/test_site_pr.py
+- Karar: D-104
+- Açık/sorun: ışınım sensörü olmayan sahada PR yok; `dc_kwp` girilmemişse PR yüksek çıkar (ekranda yazıyor)
+
 ### ek/15-bildirim-kurallari — tamam (d575229)
 - Ne var: db/notify_policy.py (`stored_policy`, `store_policy`, `publish_file_policy`, `effective_policy`), api/notify.py (`GET/PUT /org/notify`, `POST /org/notify/test`), `Notifier.reload`; web `/notifications` (notify/NotifyPage.tsx, yalnız yönetici)
 - Düzelen hata: hatalı e-posta adresi (satır sonu) notifier turunu düşürüyordu; artık yalnız o gönderim hata sayılır
@@ -82,10 +88,3 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı · ertelendi
 - Çalıştır: uv run pytest -q tests/test_holidays.py
 - Karar: `settings.holidays` ISO tarih listesi olarak kaldı (zamanlayıcı biçimi değişmedi), adlar `holiday_names`'te
 - Açık/sorun: dini bayramlar elle girilir; yarım gün (arife) yok
-
-### ek/13-kullanici-ekrani — tamam (870761b)
-- Ne var: web `/users` (users/UsersPage.tsx, yalnız yönetici): ekleme, rol, şifre/2FA sıfırlama, etkin/devre dışı; hepsi onay kutulu. API: `POST /users` şifresiz çağrılırsa `temporary_password` döner; `UserOut.active`
-- Sonraki adımın kullanacağı: `ConfirmBox.returnTo` artık her HTML öğesini kabul eder
-- Çalıştır: cd apps/web && pnpm exec vitest run src/users
-- Karar: kimse kendi rolünü/etkinliğini değiştiremez; böylece her kuruluşta en az bir etkin yönetici kalır
-- Açık/sorun: davet e-postası yok (gerçek SMTP hesabı bekliyor)
