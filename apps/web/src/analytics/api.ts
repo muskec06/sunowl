@@ -9,6 +9,10 @@ export interface EnergyRow {
   curtail_loss_kwh: number;
   curtailed_h: number;
   availability_pct: number | null;
+  /** Performance ratio (0..1); null without an irradiance sensor. */
+  pr: number | null;
+  /** Site-days behind ``pr``. */
+  pr_days: number;
 }
 
 export interface EnergyReport {

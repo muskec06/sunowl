@@ -30,6 +30,28 @@ def performance_ratio(energy_wh: float, kwp: float, irradiation_wh_m2: float | N
 
 
 @dataclass
+class PeriodPR:
+    """PR of several days and/or sites: sum of energy over sum of kWp x irradiation (not a mean of daily PRs),
+    only over the site-days that have a PR."""
+
+    energy_wh: float = 0.0
+    reference_wh: float = 0.0
+    days: int = 0
+
+    def add(self, r: SiteDailyRow, site: SiteRow) -> None:
+        kwp = site.dc_kwp or site.installed_kw
+        if r.pr is None or r.irradiation_wh_m2 is None or kwp <= 0:
+            return
+        self.energy_wh += r.export_wh if r.export_wh is not None else r.inverter_wh
+        self.reference_wh += kwp * r.irradiation_wh_m2
+        self.days += 1
+
+    @property
+    def value(self) -> float | None:
+        return self.energy_wh / self.reference_wh if self.reference_wh > 0 else None
+
+
+@dataclass
 class SiteDay:
     inverter_wh: float
     export_wh: float | None = None

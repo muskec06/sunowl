@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, timedelta
 from typing import Literal
 
@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from sunowl.analytics.performance import THRESHOLD
 from sunowl.analytics.queries import chronic_db
+from sunowl.analytics.site import PeriodPR
 from sunowl.api.auth import CurrentUser, current_user
 from sunowl.api.deps import get_session
 from sunowl.db.schema import DeviceRow, EnergyDailyRow, SiteDailyRow, SiteRow
@@ -30,6 +31,8 @@ class EnergyOut(BaseModel):
     curtail_loss_kwh: float
     curtailed_h: float
     availability_pct: float | None
+    pr: float | None = None  # site rows and the total only (needs an irradiance sensor)
+    pr_days: int = 0  # site-days behind ``pr``
 
 
 class EnergyReport(BaseModel):
@@ -48,6 +51,7 @@ class _Acc:
     production: int = 0
     available: int = 0
     planned_out: int = 0  # maintenance (ek/03): not counted against availability
+    pr: PeriodPR = field(default_factory=PeriodPR)
 
     def add(self, r: EnergyDailyRow) -> None:
         self.energy += r.energy_wh
@@ -68,6 +72,8 @@ class _Acc:
             availability_pct=round(100 * self.available / base, 2)
             if (base := self.production - self.planned_out) > 0
             else None,
+            pr=None if (pr := self.pr.value) is None else round(pr, 4),
+            pr_days=self.pr.days,
         )
 
 
@@ -93,11 +99,25 @@ async def energy(
         q = q.where(EnergyDailyRow.site_id == site_id)
     accs: dict[tuple[str, str, str | None], _Acc] = {}
     total = _Acc()
+
+    def period_of(day: date) -> str:
+        return day.isoformat() if group == "day" else day.strftime("%Y-%m") if group == "month" else "*"
+
     for r, site, dev in (await session.execute(q)).all():
-        period = r.day.isoformat() if group == "day" else r.day.strftime("%Y-%m") if group == "month" else "*"
-        key = (period, site, dev if site_id is not None else None)
+        key = (period_of(r.day), site, dev if site_id is not None else None)
         accs.setdefault(key, _Acc()).add(r)
         total.add(r)
+    sq = (
+        select(SiteDailyRow, SiteRow)
+        .join(SiteRow, SiteRow.id == SiteDailyRow.site_id)
+        .where(SiteDailyRow.org_id == user.org_id, SiteDailyRow.day >= start, SiteDailyRow.day <= end)
+    )
+    if site_id is not None:
+        sq = sq.where(SiteDailyRow.site_id == site_id)
+    for d, s in (await session.execute(sq)).all():
+        total.pr.add(d, s)
+        if (acc := accs.get((period_of(d.day), s.code, None))) is not None:  # PR belongs to the site, not a device
+            acc.pr.add(d, s)
     rows = [a.out(*k) for k, a in sorted(accs.items(), key=lambda kv: (kv[0][0], kv[0][1], kv[0][2] or ""))]
     return EnergyReport(start=start, end=end, group=group, rows=rows, total=total.out("*", "*"))
 

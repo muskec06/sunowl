@@ -551,12 +551,17 @@
     "performance": "Underperformance",
     "days": "Days",
     "showAll": "Show all",
-    "perfHelp": "Yield relative to the median of peers at the same site, against the inverter's own previous 30 days (no irradiance sensor, not PR). Devices below {{pct}}% on most days are flagged.",
+    "perfHelp": "Yield relative to the median of peers at the same site, against the inverter's own previous 30 days (needs no irradiance sensor; differs from PR). Devices below {{pct}}% on most days are flagged.",
     "device": "Inverter",
     "index": "Peer ratio",
     "daysBelow": "Days below",
     "noWeak": "No chronically underperforming inverters.",
-    "report": "Report"
+    "report": "Report",
+    "pr": "PR (%)",
+    "prDays": "{{n}} days",
+    "prNone": "PR needs an irradiance sensor on site; no site has irradiation data this month.",
+    "prHelp": "PR: actual production against what the measured irradiation would give. Only days with irradiation data count; curtailment lowers it. Without the site's DC power (dc_kwp) the installed AC power is used and PR comes out too high.",
+    "prPartial": "The total PR covers only: {{sites}}."
   },
   "settings": {
     "title": "Settings",

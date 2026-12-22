@@ -13,6 +13,8 @@ const e = (site: string, mwh: number) => ({
   curtail_loss_kwh: 12,
   curtailed_h: 3.5,
   availability_pct: site === "GES02" ? null : 99.5,
+  pr: site === "GES02" ? null : 0.8423,
+  pr_days: site === "GES02" ? 0 : 21,
 });
 
 let urls: string[] = [];
@@ -48,13 +50,14 @@ describe("AnalyticsPage", () => {
       </QueryClientProvider>,
     );
     const energy = screen.getByRole("region", { name: "Enerji" });
-    expect((await within(energy).findByText("GES01")).closest("tr")).toHaveTextContent("GES014,20123,599,5");
+    expect((await within(energy).findByText("GES01")).closest("tr")).toHaveTextContent("GES014,20123,599,584,2 · 21 gün");
     expect(within(energy).getByText("GES02").closest("tr")).toHaveTextContent("–");
     const pdf = await within(energy).findByRole("link", { name: "GES01 PDF" });
     expect(pdf.getAttribute("href")).toMatch(/^\/api\/reports\/site\/7\?start=\d{4}-\d{2}-01&end=\d{4}-\d{2}-\d{2}&format=pdf&lang=tr$/);
     expect(within(energy).getByRole("link", { name: "GES01 Excel" }).getAttribute("href")).toContain("format=xlsx");
     expect(within(energy).queryByRole("link", { name: "GES02 PDF" })).toBeNull(); // unknown site id
     expect(within(energy).getByText("Toplam").closest("tr")).toHaveTextContent("7,20");
+    expect(within(energy).getByText(/Toplam PR yalnız şu sahalardan: GES01/)).toBeInTheDocument();
     const perf = screen.getByRole("region", { name: "Düşük performans" });
     expect((await within(perf).findByText("GES01-INV14")).closest("tr")).toHaveTextContent("%88,16/7");
     expect(urls.some((u) => /\/api\/analytics\/energy\?start=\d{4}-\d{2}-01&end=.*&group=total/.test(u))).toBe(true);

@@ -27,6 +27,7 @@ export function AnalyticsPage() {
     `${API_PREFIX}/reports/site/${siteId}?start=${first}&end=${last}&format=${fmt}&lang=${i18n.language === "en" ? "en" : "tr"}`;
   const siteId = (code: string) => sites.data?.find((s) => s.code === code)?.id;
   const perf = usePerformance(localDay(-1), days, all);
+  const withPr = (energy.data?.rows ?? []).filter((r) => r.pr !== null);
   const n = (v: number | null, d = 1) => (v === null ? "–" : formatNum(v, i18n.language, d));
   const row = (r: EnergyRow, label: string, id?: number) => (
     <tr key={label} className="border-t border-border">
@@ -35,6 +36,10 @@ export function AnalyticsPage() {
       <td className="p-1 text-right">{n(r.curtail_loss_kwh, 0)}</td>
       <td className="p-1 text-right">{n(r.curtailed_h, 1)}</td>
       <td className="p-1 text-right">{n(r.availability_pct, 1)}</td>
+      <td className="p-1 text-right whitespace-nowrap">
+        {n(r.pr === null ? null : r.pr * 100, 1)}
+        {r.pr === null || id === undefined ? null : <span className="text-xs text-muted"> · {t("analytics.prDays", { n: r.pr_days })}</span>}
+      </td>
       <td className="p-1 text-right whitespace-nowrap">
         {id === undefined ? null : (
           <>
@@ -72,6 +77,7 @@ export function AnalyticsPage() {
                   <th className="p-1 text-right">{t("analytics.lossKwh")}</th>
                   <th className="p-1 text-right">{t("analytics.curtailedH")}</th>
                   <th className="p-1 text-right">{t("analytics.availability")}</th>
+                  <th className="p-1 text-right">{t("analytics.pr")}</th>
                   <th className="p-1 text-right">{t("analytics.report")}</th>
                 </tr>
               </thead>
@@ -80,6 +86,10 @@ export function AnalyticsPage() {
                 {row(energy.data.total, t("analytics.total"))}
               </tbody>
             </table>
+            <p className="mt-2 text-xs text-muted">
+              {withPr.length === 0 ? t("analytics.prNone") : t("analytics.prHelp")}
+              {withPr.length > 0 && withPr.length < energy.data.rows.length ? ` ${t("analytics.prPartial", { sites: withPr.map((r) => r.site).join(", ") })}` : ""}
+            </p>
           </div>
         ) : energy.data ? (
           <p className="text-muted">{t("analytics.noData")}</p>

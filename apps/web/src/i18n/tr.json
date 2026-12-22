@@ -551,12 +551,17 @@
     "performance": "Düşük performans",
     "days": "Gün",
     "showAll": "Tümünü göster",
-    "perfHelp": "Aynı sahadaki akranların medyanına göre verim, inverterin kendi önceki 30 gününe göre (ışınım sensörü yok, PR değil). Günlerin çoğunda %{{pct}} altında kalanlar işaretlenir.",
+    "perfHelp": "Aynı sahadaki akranların medyanına göre verim, inverterin kendi önceki 30 gününe göre (ışınım sensörü gerekmez; PR'dan farklıdır). Günlerin çoğunda %{{pct}} altında kalanlar işaretlenir.",
     "device": "İnverter",
     "index": "Akran oranı",
     "daysBelow": "Eşik altı gün",
     "noWeak": "Kronik düşük performanslı inverter yok.",
-    "report": "Rapor"
+    "report": "Rapor",
+    "pr": "PR (%)",
+    "prDays": "{{n}} gün",
+    "prNone": "PR için sahada ışınım sensörü gerekir; bu ay ışınım verisi olan saha yok.",
+    "prHelp": "PR: gerçek üretimin, ölçülen ışınıma göre beklenen üretime oranı. Yalnız ışınım verisi olan günlerden hesaplanır; kısıtlama PR'ı düşürür. Sahanın DC gücü (dc_kwp) girilmemişse kurulu AC gücü kullanılır ve PR olduğundan yüksek çıkar.",
+    "prPartial": "Toplam PR yalnız şu sahalardan: {{sites}}."
   },
   "settings": {
     "title": "Ayarlar",

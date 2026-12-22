@@ -11,6 +11,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from sunowl.analytics.queries import chronic_db
+from sunowl.analytics.site import PeriodPR
 from sunowl.db.schema import DeviceRow, EnergyDailyRow, EventRow, SiteDailyRow, SiteRow
 
 SLOT_H = 0.25
@@ -160,11 +161,10 @@ async def build_site_report(
     with_h = [r for r in sd if r.irradiation_wh_m2 is not None]
     if with_h:
         rep.irradiation_wh_m2 = sum(r.irradiation_wh_m2 or 0.0 for r in with_h)
-        pr_days = [r for r in with_h if r.pr is not None]
-        h = sum(r.irradiation_wh_m2 or 0.0 for r in pr_days)
-        e = sum(r.export_wh if r.export_wh is not None else r.inverter_wh for r in pr_days)
-        kwp = site.dc_kwp or site.installed_kw
-        rep.pr = e / (kwp * h) if h > 0 and kwp > 0 else None
+        pr = PeriodPR()
+        for r in with_h:
+            pr.add(r, site)
+        rep.pr = pr.value
     d = start
     while d <= end:
         if d not in rep.days:
