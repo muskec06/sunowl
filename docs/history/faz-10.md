@@ -106,3 +106,10 @@
 - Karar: D-099
 - Test: test_sunspec_sim'de saat donduruldu (yük altında kararsızdı)
 - Açık/sorun: kısıtlama rozeti komut doğrulanınca görünür (rampa ≤ 90 s); "Etiket" hedefi o etiketi taşıyan TÜM sahalara gider (önizleme ve onay sahaları listeler)
+
+### ek/09-arayuz-tamamlama — tamam (78fddbd)
+- Ne var: web fleet/SitesPage.tsx (sıralanabilir liste) + fleet/useFleet.ts (genel bakışla ortak); pages/NotFound.tsx (menülü 404, `/sites/abc` dahil); AppShell telefon menüsü; audit/describe.ts (`actionText/targetText/detailText`); drivers/profile.py `enum_text`, `enum_label(..., lang)`; scripts/check.sh testleri 3 paralel grupta çalıştırır (4 dk → 2 dk)
+- Ölçüm: 12 sayfa + 404, 390 ve 320 px genişlikte yatay taşma 0 (önce saha sayfası 543/390)
+- Çalıştır: bash scripts/check.sh
+- Karar: D-100
+- Açık/sorun: ABB dışındaki markaların kod metinleri İngilizce; eskiden açılmış alarmların metni değişmez; 3. grup cila yapılmadı (tema değişince grafik rengi, sayı biçimi, sayfa başlıkları, odak/Esc)
