@@ -669,7 +669,15 @@ def api(
 
     s = get_settings()
     setup_logging(logging.getLevelNamesMapping().get(s.log_level.upper(), logging.INFO), "api")
-    uvicorn.run(create_app(s), host=host or s.host, port=port or s.port, log_level=s.log_level, log_config=None)
+    s = s.model_copy(
+        update={"host": host or s.host, "port": port or s.port}
+    )  # the key and cookie rules follow the host
+    try:
+        web = create_app(s)
+    except ValueError as e:
+        typer.echo(f"hata: {e}", err=True)
+        raise typer.Exit(code=1) from None
+    uvicorn.run(web, host=s.host, port=s.port, log_level=s.log_level, log_config=None)
 
 
 @app.command()
@@ -793,6 +801,7 @@ def user_add(
     role: str = typer.Option("viewer", help="viewer|operator|admin"),
     name: str = typer.Option("", help="Display name"),
     password: str = typer.Option(..., prompt=True, hide_input=True, confirmation_prompt=True),
+    temporary: bool = typer.Option(False, "--temporary", help="The user must change this password at the first login"),
     url: str | None = typer.Option(None, help="DB URL override"),
 ) -> None:
     """Create a user."""
@@ -805,13 +814,47 @@ def user_add(
         engine = make_engine(url)
         try:
             async with session_factory(engine)() as s, s.begin():
-                u = await add_user(s, email=email, password=password, org_id=org, role=role, name=name)
+                u = await add_user(
+                    s, email=email, password=password, org_id=org, role=role, name=name, temporary=temporary
+                )
                 return f"{u.email} ({u.role}, org {u.org_id}) id={u.id}"
         finally:
             await engine.dispose()
 
     try:
         typer.echo(f"kullanıcı eklendi: {asyncio.run(run())}")
+    except ValueError as e:
+        typer.echo(f"hata: {e}", err=True)
+        raise typer.Exit(code=1) from None
+
+
+@user_app.command("reset-password")
+def user_reset_password(
+    email: str = typer.Option(..., help="E-mail (login)"),
+    url: str | None = typer.Option(None, help="DB URL override"),
+) -> None:
+    """Give a user a temporary password (e.g. the only admin is locked out); their sessions end."""
+    import asyncio
+
+    from sunowl.api.admin import reset_password
+    from sunowl.db.engine import make_engine, session_factory
+    from sunowl.db.schema import UserRow
+
+    async def run() -> str:
+        from sqlalchemy import select
+
+        engine = make_engine(url)
+        try:
+            async with session_factory(engine)() as s, s.begin():
+                u = await s.scalar(select(UserRow).where(UserRow.email == email.strip().lower()))
+                if u is None:
+                    raise ValueError(f"kullanıcı yok: {email}")
+                return reset_password(s, u, actor="cli")
+        finally:
+            await engine.dispose()
+
+    try:
+        typer.echo(f"geçici şifre: {asyncio.run(run())}  (ilk girişte değiştirilecek)")
     except ValueError as e:
         typer.echo(f"hata: {e}", err=True)
         raise typer.Exit(code=1) from None

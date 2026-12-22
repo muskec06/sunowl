@@ -6,7 +6,7 @@ x-app: &app
   image: sunowl:${SUNOWL_VERSION:-latest}
   pull_policy: never
   env_file: .env
-  environment:
+  environment: &env
     SUNOWL_DATABASE_URL: postgresql+asyncpg://sunowl:${SUNOWL_DB_PASS:?set in deploy/.env}@db:5432/sunowl
     SUNOWL_LOG_FORMAT: json
     SUNOWL_BACKUP_DIR: /backups
@@ -49,6 +49,9 @@ services:
   api:
     <<: *app
     command: ["api"]
+    environment:
+      <<: *env
+      FORWARDED_ALLOW_IPS: "*" # only Caddy reaches this port (not published); it sets X-Forwarded-For itself
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
       interval: 10s

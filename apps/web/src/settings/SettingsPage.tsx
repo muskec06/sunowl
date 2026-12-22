@@ -176,6 +176,71 @@ function MfaSection({ me }: { me: User }) {
   );
 }
 
+const MIN_PASSWORD = 8; // same rule as the server
+
+function PasswordSection({ me }: { me: User }) {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const [v, setV] = useState({ current: "", new: "", again: "" });
+  const save = useMutation({
+    mutationFn: () => api<User>("/auth/password", { method: "POST", body: { current: v.current, new: v.new } }),
+    onSuccess: (u) => {
+      setV({ current: "", new: "", again: "" });
+      qc.setQueryData(ME_KEY, u);
+    },
+  });
+  const differs = v.again !== "" && v.new !== v.again;
+  const input = (k: keyof typeof v, autoComplete: string, minLength?: number) => (
+    <label className="block text-sm">
+      {t(`settings.pw.${k}`)}
+      <input
+        type="password"
+        required
+        autoComplete={autoComplete}
+        minLength={minLength}
+        value={v[k]}
+        onChange={(e) => {
+          save.reset();
+          setV({ ...v, [k]: e.target.value });
+        }}
+        className={field}
+      />
+    </label>
+  );
+  return (
+    <form
+      aria-label={t("settings.pw.title")}
+      className="max-w-sm space-y-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        save.mutate();
+      }}
+    >
+      <h3 className="text-sm font-semibold">{t("settings.pw.title")}</h3>
+      {/* lets password managers attach the new password to the right account */}
+      <input type="hidden" name="username" autoComplete="username" value={me.email} />
+      {input("current", "current-password")}
+      {input("new", "new-password", MIN_PASSWORD)}
+      {input("again", "new-password", MIN_PASSWORD)}
+      <p className="text-xs text-muted">{t("settings.pw.hint", { n: MIN_PASSWORD })}</p>
+      {differs ? <p className="text-sm text-warn">{t("settings.pw.differs")}</p> : null}
+      <button type="submit" className={button} disabled={save.isPending || differs || v.new.length < MIN_PASSWORD || !v.again || !v.current}>
+        {t("settings.pw.save")}
+      </button>
+      {save.isSuccess ? (
+        <p role="status" className="text-sm text-ok">
+          {t("settings.pw.done")}
+        </p>
+      ) : null}
+      {save.isError ? (
+        <p role="alert" className="text-sm text-fault">
+          {save.error.message || t("settings.error")}
+        </p>
+      ) : null}
+    </form>
+  );
+}
+
 function OrgSection({ me }: { me: User }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
@@ -225,16 +290,26 @@ export function SettingsPage() {
   return (
     <div className="max-w-2xl space-y-4">
       <h1 className="text-xl font-semibold">{t("settings.title")}</h1>
-      {me.mfa_setup_required ? (
+      {me.password_change_required ? (
+        <p role="status" className="rounded-lg border border-warn bg-surface p-3 text-sm">
+          {t("settings.pw.required")}
+        </p>
+      ) : null}
+      {me.mfa_setup_required && !me.password_change_required ? (
         <p role="status" className="rounded-lg border border-warn bg-surface p-3 text-sm">
           {t("settings.required")}
         </p>
       ) : null}
       <section className="space-y-3 card p-4">
         <h2 className="font-semibold">{t("settings.security")}</h2>
-        <MfaSection me={me} />
+        <PasswordSection me={me} />
+        {me.password_change_required ? null : (
+          <div className="border-t border-border pt-3">
+            <MfaSection me={me} />
+          </div>
+        )}
       </section>
-      {me.role === "admin" && !me.mfa_setup_required ? (
+      {me.role === "admin" && !me.mfa_setup_required && !me.password_change_required ? (
         <>
           <OrgSection me={me} />
           <LicenseSection />

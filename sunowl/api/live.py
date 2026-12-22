@@ -184,7 +184,7 @@ async def live_ws(ws: WebSocket) -> None:
     if claims is not None:  # deactivated user / suspended org: the token alone is not enough
         async with ws.app.state.sessions() as session:
             user = await valid_user(session, claims)
-            if user is None or await needs_2fa_setup(session, user):
+            if user is None or user.must_change_password or await needs_2fa_setup(session, user):
                 claims = None
     if claims is None:
         await ws.close(code=4401, reason="kimlik doğrulama gerekli")

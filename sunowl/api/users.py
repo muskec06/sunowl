@@ -7,7 +7,7 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from sunowl.api.admin import add_user
+from sunowl.api.admin import add_user, reset_password
 from sunowl.api.auth import CurrentUser, UserOut, current_user, require_role
 from sunowl.api.deps import get_session
 from sunowl.api.security import Role
@@ -125,6 +125,23 @@ async def set_active(
           email=row.email)  # fmt: skip
     await session.commit()
     return _out(row)
+
+
+class TempPasswordOut(BaseModel):
+    temporary_password: str  # shown once; only its hash is stored
+
+
+@router.post("/{user_id}/password/reset")
+async def reset_user_password(
+    user_id: int, user: CurrentUser = Depends(admin_only), session: AsyncSession = Depends(get_session)
+) -> TempPasswordOut:
+    """Temporary password for another user (forgotten password): their sessions end, they choose a new one at login."""
+    row = await _get_in_org(session, user_id, user.org_id)
+    if row.id == user.id:
+        raise HTTPException(409, "kendi şifrenizi Ayarlar ekranından değiştirin")
+    temp = reset_password(session, row, actor=user.email)
+    await session.commit()
+    return TempPasswordOut(temporary_password=temp)
 
 
 @router.post("/{user_id}/2fa/reset")

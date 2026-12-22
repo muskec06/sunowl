@@ -37,7 +37,8 @@
     "verify": "Doğrula",
     "back": "Geri",
     "codeFailed": "Kod hatalı ya da çok fazla deneme yapıldı",
-    "suspended": "Kuruluş hesabı askıda"
+    "suspended": "Kuruluş hesabı askıda",
+    "tooMany": "Çok fazla hatalı deneme; 15 dakika sonra yeniden deneyin"
   },
   "status": {
     "online": "Çalışıyor",
@@ -394,7 +395,10 @@
       "org_security": "Kuruluş güvenliği değişti",
       "org_suspended": "Kuruluş askıya alındı",
       "org_resumed": "Kuruluş yeniden açıldı",
-      "prices_manual": "Fiyat elle girildi"
+      "prices_manual": "Fiyat elle girildi",
+      "auth_login_blocked": "Giriş denemeleri durduruldu",
+      "auth_password_changed": "Şifre değiştirildi",
+      "user_password_reset": "Şifre sıfırlandı"
     }
   },
   "alarms": {
@@ -543,7 +547,18 @@
     "devices": "Cihaz",
     "users": "Kullanıcı",
     "unlimited": "sınırsız",
-    "error": "İşlem başarısız"
+    "error": "İşlem başarısız",
+    "pw": {
+      "title": "Şifre değiştir",
+      "current": "Mevcut şifre",
+      "new": "Yeni şifre",
+      "again": "Yeni şifre (tekrar)",
+      "hint": "En az {{n}} karakter. Değiştirince diğer cihazlardaki oturumlarınız kapanır.",
+      "differs": "Yeni şifreler aynı değil",
+      "save": "Şifreyi değiştir",
+      "done": "Şifre değişti; diğer oturumlar kapatıldı.",
+      "required": "Geçici şifreyle giriş yaptınız. Devam etmek için kendi şifrenizi belirleyin."
+    }
   },
   "system": {
     "title": "Sistem sağlığı",

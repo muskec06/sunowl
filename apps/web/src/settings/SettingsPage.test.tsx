@@ -53,6 +53,10 @@ describe("settings: 2FA", () => {
           me = { ...ADMIN, totp_enabled: true };
           return json(200, { backup_codes: ["aaaaa-bbbbb", "ccccc-ddddd"] });
         }
+        if (url === "/auth/password")
+          return (body as { current: string }).current === "temp-1"
+            ? json(200, { ...ADMIN, role: "operator", password_change_required: false })
+            : json(403, { error: { code: "forbidden", message: "şifre hatalı" } });
         if (url === "/org/security") return json(200, { ...ORG, require_2fa: (body as { require_2fa: boolean }).require_2fa });
         return json(404, { error: { code: "not_found", message: "x" } });
       }),
@@ -97,6 +101,29 @@ describe("settings: 2FA", () => {
     await user.click(box2);
     await vi.waitFor(() => expect(screen.getByRole("checkbox")).toBeChecked());
     expect(calls.find((c) => c.url === "/org/security")?.body).toEqual({ require_2fa: true });
+  });
+
+  it("changes the password and reports a wrong current one", async () => {
+    renderPage({ ...ADMIN, role: "operator", password_change_required: true });
+    const user = userEvent.setup();
+    expect(screen.getByRole("status")).toHaveTextContent("Geçici şifreyle giriş yaptınız");
+    expect(screen.queryByText(/İki adımlı/)).toBeNull(); // first the password
+    const save = screen.getByRole("button", { name: "Şifreyi değiştir" });
+    await user.type(screen.getByLabelText("Mevcut şifre"), "wrong");
+    await user.type(screen.getByLabelText("Yeni şifre"), "battery-staple-2");
+    await user.type(screen.getByLabelText("Yeni şifre (tekrar)"), "battery-staple");
+    expect(screen.getByText("Yeni şifreler aynı değil")).toBeInTheDocument();
+    expect(save).toBeDisabled();
+    await user.type(screen.getByLabelText("Yeni şifre (tekrar)"), "-2");
+    await user.click(save);
+    expect(await screen.findByRole("alert")).toHaveTextContent("şifre hatalı");
+    await user.clear(screen.getByLabelText("Mevcut şifre"));
+    await user.type(screen.getByLabelText("Mevcut şifre"), "temp-1");
+    await user.click(save);
+    expect(await screen.findByText(/Şifre değişti;/)).toBeInTheDocument();
+    expect(screen.getByLabelText("Yeni şifre")).toHaveValue("");
+    expect(screen.queryByText(/Geçici şifreyle/)).toBeNull();
+    expect(calls.filter((x) => x.url === "/auth/password").at(-1)?.body).toEqual({ current: "temp-1", new: "battery-staple-2" });
   });
 
   it("shows the setup notice and hides the org section while setup is pending", async () => {

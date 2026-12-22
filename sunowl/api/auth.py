@@ -6,24 +6,36 @@ Every query must be scoped by ``user.org_id``; resources of another org answer 4
 
 from __future__ import annotations
 
+import secrets
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import delete, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from sunowl.api import totp
 from sunowl.api.deps import get_session
-from sunowl.api.security import Role, create_token, decode_token, verify_password
+from sunowl.api.security import (
+    REFRESH_TTL,
+    Role,
+    TokenType,
+    create_token,
+    decode_token,
+    hash_password,
+    verify_password,
+)
 from sunowl.api.settings import Settings
+from sunowl.api.throttle import Throttle
 from sunowl.db.audit import audit
-from sunowl.db.schema import OrgRow, UserRow
+from sunowl.db.schema import OrgRow, RevokedSessionRow, UserRow
 
 ACCESS_COOKIE = "sunowl_access"
 REFRESH_COOKIE = "sunowl_refresh"
+TOO_MANY = "çok fazla hatalı deneme; 15 dakika sonra yeniden deneyin"
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -49,6 +61,7 @@ class UserOut(BaseModel):
     role: str
     totp_enabled: bool = False
     mfa_setup_required: bool = False  # org requires 2FA for this role and it is not set up: only /auth/* works
+    password_change_required: bool = False  # signed in with a temporary password: only /auth/* works
 
 
 class MfaChallenge(BaseModel):
@@ -64,6 +77,11 @@ class MfaLoginIn(BaseModel):
 def _settings(request: Request) -> Settings:
     s: Settings = request.app.state.settings
     return s
+
+
+def client_ip(request: Request) -> str | None:
+    """The caller's address; behind a proxy uvicorn takes it from X-Forwarded-For (FORWARDED_ALLOW_IPS)."""
+    return request.client.host if request.client else None
 
 
 def _token_from(request: Request) -> str | None:
@@ -83,10 +101,12 @@ async def current_user(request: Request, session: AsyncSession = Depends(get_ses
         raise HTTPException(401, "oturum geçersiz")
     if not request.url.path.startswith(SETUP_ALLOWED) and await needs_2fa_setup(session, user):
         raise HTTPException(403, "iki adımlı doğrulama kurulumu gerekli")
+    if user.must_change_password and not request.url.path.startswith(SETUP_ALLOWED):
+        raise HTTPException(403, "önce geçici şifrenizi değiştirin")
     return CurrentUser(user.id, user.org_id, Role.parse(user.role), user.email)
 
 
-SETUP_ALLOWED = ("/auth/",)  # while 2FA setup is pending (me, 2fa/setup, 2fa/enable, logout)
+SETUP_ALLOWED = ("/auth/",)  # while 2FA setup or a password change is pending (me, 2fa/setup, password, logout)
 
 
 async def valid_user(session: AsyncSession, claims: dict[str, Any]) -> UserRow | None:
@@ -96,6 +116,10 @@ async def valid_user(session: AsyncSession, claims: dict[str, Any]) -> UserRow |
     except (KeyError, TypeError, ValueError):
         return None
     if user is None or not user.active or user.org_id != claims.get("org"):
+        return None
+    if claims.get("ep", 0) != user.session_epoch:  # password changed or reset since
+        return None
+    if await session.get(RevokedSessionRow, str(claims.get("sid", ""))) is not None:  # signed out
         return None
     return user if await org_active(session, user.org_id) else None
 
@@ -122,32 +146,55 @@ def require_role(minimum: Role):  # type: ignore[no-untyped-def]  # returns a Fa
     return dep
 
 
-def _set_cookies(response: Response, settings: Settings, user: UserRow) -> None:
-    secure = not settings.host.startswith("127.") and settings.host != "localhost"
-    access = create_token(settings.jwt_secret, user.id, user.org_id, user.role, "access")
-    refresh = create_token(settings.jwt_secret, user.id, user.org_id, user.role, "refresh")
+def set_cookies(response: Response, settings: Settings, user: UserRow, sid: str | None = None) -> None:
+    """``sid``: keep the running session's id (refresh); None starts a new one."""
+    secure = not settings.loopback
+    sid = sid or secrets.token_hex(16)
+
+    def token(kind: TokenType) -> str:
+        return create_token(
+            settings.jwt_secret, user.id, user.org_id, user.role, kind, epoch=user.session_epoch, sid=sid
+        )
+
+    access, refresh = token("access"), token("refresh")
     response.set_cookie(ACCESS_COOKIE, access, httponly=True, samesite="lax", secure=secure, max_age=15 * 60)
     response.set_cookie(
-        REFRESH_COOKIE, refresh, httponly=True, samesite="strict", secure=secure, path="/auth", max_age=7 * 86400
+        # path "/": browsers call /api/auth/refresh (the proxy strips /api), so "/auth" would never be sent (D-102)
+        REFRESH_COOKIE,
+        refresh,
+        httponly=True,
+        samesite="strict",
+        secure=secure,
+        path="/",
+        max_age=7 * 86400,
     )
 
 
 def _out(u: UserRow, setup_required: bool = False) -> UserOut:
     return UserOut(id=u.id, org_id=u.org_id, email=u.email, name=u.name, role=u.role, totp_enabled=u.totp_enabled,
-                   mfa_setup_required=setup_required)  # fmt: skip
+                   mfa_setup_required=setup_required, password_change_required=u.must_change_password)  # fmt: skip
 
 
 @router.post("/login")
 async def login(
     body: LoginIn, request: Request, response: Response, session: AsyncSession = Depends(get_session)
 ) -> UserOut | MfaChallenge:
-    user = await session.scalar(select(UserRow).where(UserRow.email == body.email.strip().lower()))
-    ip = request.client.host if request.client else None
-    if user is None or not user.active or not verify_password(user.password_hash, body.password):
+    email = body.email.strip().lower()
+    user = await session.scalar(select(UserRow).where(UserRow.email == email))
+    ip = client_ip(request)
+    throttle: Throttle = request.app.state.throttle
+    if not throttle.attempt(email, ip):  # answered without checking the password, whoever asks
+        if user is not None and throttle.first_refusal(email, ip):
+            audit(session, user.org_id, user.email, "auth.login_blocked", f"user:{user.id}", ip=ip)
+            await session.commit()
+        raise HTTPException(429, TOO_MANY)
+    ok = verify_password(user.password_hash if user else None, body.password)
+    if user is None or not user.active or not ok:
         if user is not None:  # unknown e-mails have no org to log under
             audit(session, user.org_id, user.email, "auth.login_failed", f"user:{user.id}", ip=ip)
             await session.commit()
         raise HTTPException(401, "e-posta veya şifre hatalı")
+    throttle.success(email, ip)
     if not await org_active(session, user.org_id):
         audit(session, user.org_id, user.email, "auth.login_failed", f"user:{user.id}", ip=ip, reason="org_suspended")
         await session.commit()
@@ -155,10 +202,14 @@ async def login(
     if user.totp_enabled:  # password ok; the session starts only after the second factor
         settings = _settings(request)
         response.status_code = 202
-        return MfaChallenge(mfa_token=create_token(settings.jwt_secret, user.id, user.org_id, user.role, "mfa"))
+        return MfaChallenge(
+            mfa_token=create_token(
+                settings.jwt_secret, user.id, user.org_id, user.role, "mfa", epoch=user.session_epoch
+            )
+        )
     audit(session, user.org_id, user.email, "auth.login", f"user:{user.id}", ip=ip)
     await session.commit()
-    _set_cookies(response, _settings(request), user)
+    set_cookies(response, _settings(request), user)
     return _out(user, await needs_2fa_setup(session, user))
 
 
@@ -178,7 +229,7 @@ async def login_2fa(
         raise HTTPException(401, "doğrulama kodu hatalı" if not locked(user) else LOCKED_MSG)
     audit(session, user.org_id, user.email, "auth.login", f"user:{user.id}", ip=ip, second_factor=how)
     await session.commit()
-    _set_cookies(response, _settings(request), user)
+    set_cookies(response, _settings(request), user)
     return _out(user)
 
 
@@ -203,12 +254,16 @@ def check_second_factor(user: UserRow, code: str, now: datetime | None = None) -
     elif (rest := totp.use_backup(list(user.totp_backup or []), code)) is not None:
         user.totp_backup, how = rest, "backup"
     if how is None:
-        user.mfa_failures += 1
-        if user.mfa_failures >= MAX_MFA_FAILURES:
-            user.mfa_locked_until, user.mfa_failures = now + MFA_LOCK, 0
+        count_failure(user, now)
         return None
     user.mfa_failures, user.mfa_locked_until = 0, None
     return how
+
+
+def count_failure(user: UserRow, now: datetime) -> None:
+    user.mfa_failures += 1
+    if user.mfa_failures >= MAX_MFA_FAILURES:
+        user.mfa_locked_until, user.mfa_failures = now + MFA_LOCK, 0
 
 
 @router.post("/refresh")
@@ -216,16 +271,73 @@ async def refresh(request: Request, response: Response, session: AsyncSession = 
     token = request.cookies.get(REFRESH_COOKIE)
     data = decode_token(_settings(request).jwt_secret, token, "refresh") if token else None
     user = await valid_user(session, data) if data else None
-    if user is None:
+    if user is None or data is None:
         raise HTTPException(401, "oturum yenilenemedi")
-    _set_cookies(response, _settings(request), user)
-    return _out(user)
+    set_cookies(response, _settings(request), user, sid=data.get("sid"))
+    return _out(user, await needs_2fa_setup(session, user))
 
 
 @router.post("/logout", status_code=204)
-async def logout(response: Response) -> None:
+async def logout(request: Request, response: Response, session: AsyncSession = Depends(get_session)) -> None:
+    """End this session on the server too: a copied token stops working. Other devices stay signed in."""
+    secret = _settings(request).jwt_secret
+    access, refresh = _token_from(request), request.cookies.get(REFRESH_COOKIE)
+    data = (decode_token(secret, refresh, "refresh") if refresh else None) or (
+        decode_token(secret, access, "access") if access else None
+    )
+    if data is not None and data.get("sid"):
+        now = datetime.now(UTC)
+        await session.execute(delete(RevokedSessionRow).where(RevokedSessionRow.expires_at < now))
+        await session.execute(
+            insert(RevokedSessionRow)
+            .values(sid=str(data["sid"]), expires_at=now + REFRESH_TTL)
+            .on_conflict_do_nothing()
+        )
+        await session.commit()
     response.delete_cookie(ACCESS_COOKIE)
-    response.delete_cookie(REFRESH_COOKIE, path="/auth")
+    response.delete_cookie(REFRESH_COOKIE)
+
+
+class PasswordIn(BaseModel):
+    current: str
+    new: str = Field(max_length=200)
+
+
+@router.post("/password")
+async def change_password(
+    body: PasswordIn,
+    request: Request,
+    response: Response,
+    user: CurrentUser = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+) -> UserOut:
+    """Change one's own password; every other session of the user ends, this one continues with new cookies."""
+    row = await session.get(UserRow, user.id)
+    assert row is not None  # current_user checked it
+    check_password(request, row, body.current)
+    if body.new == body.current:
+        raise HTTPException(422, "yeni şifre eskisinden farklı olmalı")
+    try:
+        row.password_hash = hash_password(body.new)
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from None
+    row.must_change_password = False
+    row.session_epoch += 1
+    audit(session, row.org_id, row.email, "auth.password_changed", f"user:{row.id}", ip=client_ip(request))
+    await session.commit()
+    set_cookies(response, _settings(request), row)
+    return _out(row, await needs_2fa_setup(session, row))
+
+
+def check_password(request: Request, row: UserRow, password: str) -> None:
+    """Re-check the signed-in user's password, with the same attempt limit as the login."""
+    throttle: Throttle = request.app.state.throttle
+    key, ip = f"session:{row.id}", client_ip(request)
+    if not throttle.attempt(key, ip):
+        raise HTTPException(429, TOO_MANY)
+    if not verify_password(row.password_hash, password):
+        raise HTTPException(403, "şifre hatalı")  # not 401: the session itself is fine
+    throttle.success(key, ip)
 
 
 @router.get("/me")

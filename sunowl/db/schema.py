@@ -120,6 +120,16 @@ class UserRow(Base):
     totp_backup: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list, server_default="{}")  # sha256
     mfa_failures: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     mfa_locked_until: Mapped[datetime | None] = mapped_column(TS, nullable=True)
+    session_epoch: Mapped[int] = mapped_column(Integer, default=0, server_default="0")  # +1 ends all sessions
+    must_change_password: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+
+
+class RevokedSessionRow(Base):
+    """Signed-out sessions; kept until every token of the session has expired (D-102)."""
+
+    __tablename__ = "revoked_sessions"
+    sid: Mapped[str] = mapped_column(String(32), primary_key=True)
+    expires_at: Mapped[datetime] = mapped_column(TS)
 
 
 # Wide measurement table: frequently used normalized points as columns, the rest in `extra`.

@@ -70,7 +70,7 @@ export function AppShell() {
     );
   if (!me.data) return <Navigate to="/login" />;
   // the org requires 2FA for this role: only the setup screen works until it is enabled
-  if (me.data.mfa_setup_required && path !== "/settings") return <Navigate to="/settings" />;
+  if ((me.data.mfa_setup_required || me.data.password_change_required) && path !== "/settings") return <Navigate to="/settings" />;
 
   const toggleTheme = () => {
     const next: Theme = theme === "dark" ? "light" : "dark";

@@ -56,6 +56,18 @@ docker compose --project-directory deploy run --rm migrate config sync --config 
 ```
 `fleet.yaml` değişince son komutla eşitleyin ve `collector`'ü yeniden başlatın (`... restart collector`).
 
+Şifresini unutan kullanıcıya yönetici geçici şifre verir. Tek yönetici giremiyorsa sunucuda:
+```bash
+docker compose --project-directory deploy run --rm migrate user reset-password --email yonetici@firma.com
+```
+Geçici şifreyle ilk girişte yeni şifre istenir; kullanıcının açık oturumları kapanır.
+Aynı adresten bir hesaba 5 hatalı şifre denemesinden sonra 15 dakika beklenir.
+
+Elle (betiksiz) kurulumda `SUNOWL_JWT_SECRET` zorunludur (en az 32 karakter); yoksa ya da örnek değerdeyse API açılmaz:
+```bash
+openssl rand -hex 48
+```
+
 Kuruluş ve sınırlar (platform işletmecisi, D-080):
 ```bash
 docker compose --project-directory deploy run --rm migrate org list

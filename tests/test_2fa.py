@@ -97,7 +97,7 @@ async def enroll(c: httpx.AsyncClient, url: str, email: str) -> tuple[str, list[
     secret = r.json()["secret"]
     assert (
         await c.post("/auth/2fa/enable", json={"code": "000000" if now_code(secret) != "000000" else "111111"})
-    ).status_code == 401
+    ).status_code == 403
     r = await c.post("/auth/2fa/enable", json={"code": now_code(secret)})
     assert r.status_code == 200, r.text
     await forget_step(url, email)
@@ -135,7 +135,7 @@ async def test_enrol_and_two_step_login(client: tuple[httpx.AsyncClient, str]) -
     # disable: password + code
     await forget_step(url, "op@demo.io")
     r = await c.post("/auth/2fa/disable", json={"password": "wrong-password", "code": now_code(secret)})
-    assert r.status_code == 401
+    assert r.status_code == 403
     assert (await c.post("/auth/2fa/disable", json={"password": PW, "code": now_code(secret)})).status_code == 204
     c.cookies.clear()
     assert (await c.post("/auth/login", json={"email": "op@demo.io", "password": PW})).status_code == 200

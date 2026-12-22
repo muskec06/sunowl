@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sunowl import __version__
 from sunowl.api import errors
 from sunowl.api.deps import get_session
-from sunowl.api.settings import Settings, get_settings
+from sunowl.api.settings import Settings, effective_secret, get_settings
 from sunowl.db.engine import make_engine, session_factory
 
 log = logging.getLogger("sunowl.api")
@@ -24,6 +24,7 @@ log = logging.getLogger("sunowl.api")
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
+    settings = settings.model_copy(update={"jwt_secret": effective_secret(settings)})
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -51,6 +52,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     from sunowl.api.system import RequestMetrics
 
     app.state.request_metrics = RequestMetrics()
+    from sunowl.api.throttle import Throttle
+
+    app.state.throttle = Throttle()
     errors.install(app)
     if settings.cors_origins:
         app.add_middleware(

@@ -118,9 +118,9 @@ fi
 USERS="$(dc run --rm -T migrate org list | awk -v o="$ORG" '$1==o{split($5,a,"/"); print a[1]}')"
 if [ "${USERS:-0}" = "0" ]; then
   ask ADMIN_EMAIL "İlk yönetici e-postası" "admin@example.com"
-  GENERATED=0
-  if [ -z "$ADMIN_PASSWORD" ]; then ADMIN_PASSWORD="$(rand 9)"; GENERATED=1; fi
-  dc run --rm -T migrate user add --email "$ADMIN_EMAIL" --org "$ORG" --role admin --password "$ADMIN_PASSWORD" >/dev/null
+  GENERATED=0 TEMP_FLAG=""
+  if [ -z "$ADMIN_PASSWORD" ]; then ADMIN_PASSWORD="$(rand 9)"; GENERATED=1 TEMP_FLAG="--temporary"; fi
+  dc run --rm -T migrate user add --email "$ADMIN_EMAIL" --org "$ORG" --role admin --password "$ADMIN_PASSWORD" $TEMP_FLAG >/dev/null
   say "yönetici: $ADMIN_EMAIL"
   [ "$GENERATED" = 1 ] && echo "    geçici şifre (yalnız şimdi gösterilir): $ADMIN_PASSWORD"
 fi

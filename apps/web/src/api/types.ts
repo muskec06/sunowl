@@ -9,6 +9,8 @@ export interface User {
   totp_enabled?: boolean;
   /** The org requires 2FA for this role and it is not set up yet: only the setup flow works. */
   mfa_setup_required?: boolean;
+  /** Signed in with a temporary password: only the settings page works until it is replaced. */
+  password_change_required?: boolean;
 }
 
 export interface MfaChallenge {

@@ -6,14 +6,24 @@ Admins can reset another user's 2FA in their org (lost phone): POST /users/{id}/
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from sunowl.api import totp
-from sunowl.api.auth import LOCKED_MSG, CurrentUser, check_second_factor, current_user, locked
+from sunowl.api.auth import (
+    LOCKED_MSG,
+    CurrentUser,
+    check_password,
+    check_second_factor,
+    count_failure,
+    current_user,
+    locked,
+)
 from sunowl.api.deps import get_session
-from sunowl.api.security import Role, verify_password
+from sunowl.api.security import Role
 from sunowl.db.audit import audit
 from sunowl.db.schema import OrgRow, UserRow
 
@@ -52,7 +62,7 @@ def _new_backup(row: UserRow) -> list[str]:
 def _check(row: UserRow, code: str) -> str:
     how = check_second_factor(row, code)
     if how is None:
-        raise HTTPException(401, LOCKED_MSG if locked(row) else "doğrulama kodu hatalı")
+        raise HTTPException(403, LOCKED_MSG if locked(row) else "doğrulama kodu hatalı")
     return how
 
 
@@ -81,12 +91,12 @@ async def enable(
     if not row.totp_secret:
         raise HTTPException(409, "önce kurulum başlatın")
     if locked(row):
-        raise HTTPException(401, LOCKED_MSG)
+        raise HTTPException(403, LOCKED_MSG)
     step = totp.verify(row.totp_secret, body.code, row.totp_last_step)
     if step is None:
-        row.mfa_failures += 1
+        count_failure(row, datetime.now(UTC))
         await session.commit()
-        raise HTTPException(401, "doğrulama kodu hatalı")
+        raise HTTPException(403, "doğrulama kodu hatalı")  # not 401: clients would refresh and send it again
     row.totp_enabled, row.totp_last_step, row.mfa_failures = True, step, 0
     codes = _new_backup(row)
     ip = request.client.host if request.client else None
@@ -115,7 +125,10 @@ async def regenerate_backup(
 
 @router.post("/disable", status_code=204)
 async def disable(
-    body: DisableIn, user: CurrentUser = Depends(current_user), session: AsyncSession = Depends(get_session)
+    body: DisableIn,
+    request: Request,
+    user: CurrentUser = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
 ) -> None:
     row = await _row(session, user)
     if not row.totp_enabled:
@@ -123,8 +136,7 @@ async def disable(
     org = await session.get(OrgRow, row.org_id)
     if org is not None and org.require_2fa and user.role >= Role.OPERATOR:
         raise HTTPException(409, "kuruluşunuz bu rol için iki adımlı doğrulamayı zorunlu tutuyor")
-    if not verify_password(row.password_hash, body.password):
-        raise HTTPException(401, "şifre hatalı")
+    check_password(request, row, body.password)
     try:
         _check(row, body.code)
     finally:

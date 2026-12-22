@@ -37,7 +37,8 @@
     "verify": "Verify",
     "back": "Back",
     "codeFailed": "Wrong code or too many attempts",
-    "suspended": "Organisation account is suspended"
+    "suspended": "Organisation account is suspended",
+    "tooMany": "Too many failed attempts; try again in 15 minutes"
   },
   "status": {
     "online": "Running",
@@ -394,7 +395,10 @@
       "org_security": "Organisation security changed",
       "org_suspended": "Organisation suspended",
       "org_resumed": "Organisation resumed",
-      "prices_manual": "Price entered by hand"
+      "prices_manual": "Price entered by hand",
+      "auth_login_blocked": "Sign-in attempts stopped",
+      "auth_password_changed": "Password changed",
+      "user_password_reset": "Password reset"
     }
   },
   "alarms": {
@@ -543,7 +547,18 @@
     "devices": "Devices",
     "users": "Users",
     "unlimited": "unlimited",
-    "error": "Action failed"
+    "error": "Action failed",
+    "pw": {
+      "title": "Change password",
+      "current": "Current password",
+      "new": "New password",
+      "again": "New password (again)",
+      "hint": "At least {{n}} characters. Your sessions on other devices end when you change it.",
+      "differs": "The new passwords do not match",
+      "save": "Change password",
+      "done": "Password changed; other sessions ended.",
+      "required": "You signed in with a temporary password. Choose your own to continue."
+    }
   },
   "system": {
     "title": "System health",

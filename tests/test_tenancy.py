@@ -208,6 +208,7 @@ EXEMPT = {
     "POST /auth/2fa/enable",
     "POST /auth/2fa/backup-codes",
     "POST /auth/2fa/disable",
+    "POST /auth/password",  # the caller's own account only (tests/test_login_security.py)
     "GET /version",
     "GET /health",
     "GET /profiles/{name}/enums",  # device profiles are global product data, not tenant data

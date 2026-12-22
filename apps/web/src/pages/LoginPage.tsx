@@ -111,6 +111,7 @@ export function LoginPage({ onSuccess }: { onSuccess?: () => void }) {
   let message: string | null = null;
   if (err instanceof ApiError && err.status === 401) message = mfaToken ? t("auth.codeFailed") : t("auth.failed");
   else if (err instanceof ApiError && err.status === 403) message = t("auth.suspended");
+  else if (err instanceof ApiError && err.status === 429) message = t("auth.tooMany");
   else if (err) message = t("auth.error");
   const pending = login.isPending || login2fa.isPending;
 

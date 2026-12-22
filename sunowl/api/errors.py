@@ -12,7 +12,15 @@ from starlette.exceptions import HTTPException
 
 log = logging.getLogger("sunowl.api")
 
-CODES = {400: "bad_request", 401: "unauthorized", 403: "forbidden", 404: "not_found", 409: "conflict", 422: "invalid"}
+CODES = {
+    400: "bad_request",
+    401: "unauthorized",
+    403: "forbidden",
+    404: "not_found",
+    409: "conflict",
+    422: "invalid",
+    429: "too_many_attempts",
+}
 
 
 def error_response(request: Request, status: int, message: str, details: Any = None) -> JSONResponse:
