@@ -55,7 +55,8 @@ class Rig:
 @pytest.fixture
 async def rig() -> AsyncIterator[Rig]:
     fleet = sim_fleet(1, 2, profile=P, nominal_kw=100)
-    sf = SimFleet(fleet, SimClock(NOON, speed=60), seed=1, delay_ms=1)
+    # real time: at 60x a busy machine lets clouds change the power between the read and the comparison
+    sf = SimFleet(fleet, SimClock(NOON, speed=1), seed=1, delay_ms=1)
     ports = await sf.start(port_override=0)
     gw = (
         fleet.sites[0].gateways[0].model_copy(update={"port": ports[GW], "timeout_s": 0.3, "inter_request_delay_ms": 0})

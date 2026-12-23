@@ -1,11 +1,12 @@
-# Generic RS-485 irradiance sensor (e.g. IMT Si-RS485TC series): input registers FC04, 0-based.
-# 0 irradiance (0.1 W/m2), 1 module temperature, 2 ambient temperature (i16, 0.1 C), 3 wind speed (0.1 m/s,
-# only with an anemometer). Verify against the sensor manual (Faz 10). Summary: docs/vendors/meters-sensors.md.
+# IMT Technology Si-RS485...-MB irradiance sensors. Source: "Modbus Specification for Irradiance Sensors Si-RS485...-MB"
+# (firmware 1.51-2.03). Input registers FC04, 0-based. Temperatures from registers 5/6 (firmware 1.52 or later): offset
+# -100, so an absent external sensor (raw 0) is told apart from 0 C; in registers 8/9 both read 0. Wind speed reads 0
+# without an anemometer. Other makes need their own profile. Summary: docs/vendors/meters-sensors.md.
 meta:
   id: irradiance_sensor
   kind: weather
-  vendor: Generic
-  models: [Si-RS485TC-2T]
+  vendor: IMT Technology
+  models: [Si-RS485TC-2T-v-MB, Si-RS485TC-2T-MB, Si-RS485TC-T-MB]
   description: Plane-of-array irradiance + temperature sensor
   doc: docs/vendors/meters-sensors.md
 transport:
@@ -13,8 +14,9 @@ transport:
   default_fc: 4
 blocks:
   - {name: readings, start: 0, count: 4, group: fast}
+  - {name: temperatures, start: 5, count: 2, group: fast}  # register 4 is reserved
 points:
   - {name: irradiance_w_m2, address: 0, scale: 0.1, unit: W/m²}
-  - {name: temp_module_c, address: 1, type: i16, scale: 0.1, unit: °C}
-  - {name: temp_ambient_c, address: 2, type: i16, scale: 0.1, unit: °C}
   - {name: wind_speed_m_s, address: 3, scale: 0.1, unit: m/s}
+  - {name: temp_module_c, address: 5, scale: 0.1, offset: -100, unit: °C, nan_values: [0]}
+  - {name: temp_ambient_c, address: 6, scale: 0.1, offset: -100, unit: °C, nan_values: [0]}

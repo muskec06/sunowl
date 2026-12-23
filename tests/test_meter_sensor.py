@@ -1,6 +1,7 @@
 """Meter and irradiance sensor (Faz 8/05a): device kinds, simulator values, inverter-only consumers."""
 
 import asyncio
+import struct
 from collections.abc import AsyncIterator
 from datetime import UTC, date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
@@ -17,8 +18,8 @@ from sunowl.db.engine import make_engine, session_factory
 from sunowl.db.migrate import upgrade
 from sunowl.db.schema import DeviceRow, EnergyDailyRow, MeasurementRow
 from sunowl.db.sync import sync_fleet
-from sunowl.drivers.codec import Value
-from sunowl.drivers.profile import Group, load_profiles
+from sunowl.drivers.codec import Value, decode_block, decode_point, encode_point
+from sunowl.drivers.profile import Group, Point, PointType, WordOrder, load_profiles
 from sunowl.sim.clock import SimClock
 from sunowl.sim.fleet import SimFleet
 
@@ -27,7 +28,7 @@ NOON = datetime(2026, 6, 21, 9, 50, tzinfo=UTC)
 GW = "GES01-GW1"
 
 
-@pytest.fixture(params=["janitza_umg", "entes_mpr"])
+@pytest.fixture(params=["janitza_umg", "entes_mpr", "entes_mpr60"])
 async def rig(request: pytest.FixtureRequest) -> AsyncIterator[tuple[SimFleet, GatewayWorker]]:
     fleet = sim_fleet(1, 3, meter=request.param, sensor="irradiance_sensor")
     sf = SimFleet(fleet, SimClock(NOON, speed=1), seed=4, delay_ms=1)
@@ -48,6 +49,9 @@ async def test_meter_and_sensor_values(rig: tuple[SimFleet, GatewayWorker]) -> N
     sf, w = rig
     out: asyncio.Queue[Reading] = asyncio.Queue()
     p = GatewayPoller(sf.fleet.sites[0].gateways[0], w, PROFILES, out, sf.fleet.polling)
+    await p.run_round(Group.SLOW)  # the energy unit; the counters stay None until it is read
+    while not out.empty():
+        assert not out.get_nowait().errors
     await p.run_round(Group.FAST)
     vals: dict[int, dict[str, Value]] = {}
     while not out.empty():
@@ -64,6 +68,54 @@ async def test_meter_and_sensor_values(rig: tuple[SimFleet, GatewayWorker]) -> N
     assert 300 < float(irr["irradiance_w_m2"]) < 1200  # type: ignore[arg-type]
     assert float(irr["temp_module_c"]) > float(irr["temp_ambient_c"])  # type: ignore[arg-type]
     assert "ac_power_w" not in irr
+
+
+def _f32(v: float) -> list[int]:
+    b = struct.pack(">f", v)
+    return [int.from_bytes(b[:2], "big"), int.from_bytes(b[2:], "big")]
+
+
+def test_entes_mpr4_documented_registers() -> None:
+    prof = PROFILES["entes_mpr"]
+    regs = [0] * 84
+    regs[0:2] = [0x0000, 0x08EE]  # example in the register table: 228.6 V
+    regs[14:16] = [1, 0]  # 65536 mA
+    regs[24:26] = [0, 5001]
+    regs[38:40] = _f32(-950_000.0)  # exporting
+    regs[82:84] = [0xFFFF, 0x10000 - 990]
+    v = decode_block(prof, 0, 3, regs)
+    assert v["ac_voltage_v"] == pytest.approx(228.6) and v["ac_current_a"] == pytest.approx(65.536)
+    assert v["frequency_hz"] == pytest.approx(50.01) and v["ac_power_w"] == pytest.approx(950_000)
+    assert v["cos_phi"] == pytest.approx(-0.99)
+    assert decode_block(prof, 236, 3, [0, 2, 0, 5]) == {"energy_export_wh": 2 * 2**32 + 5}
+
+
+def test_entes_mpr63_energy_unit_comes_from_the_device() -> None:
+    prof = PROFILES["entes_mpr60"]
+    regs = [0, 7, 0x000F, 0x4240]  # 7 and 1 000 000 counts
+    assert decode_block(prof, 0x4078, 3, regs, {"x_energy_unit": 0})["energy_export_wh"] == 1e9  # kWh
+    assert decode_block(prof, 0x4078, 3, regs, {"x_energy_unit": 1})["energy_export_wh"] == 1e12  # MWh
+    assert decode_block(prof, 0x4078, 3, regs)["energy_export_wh"] is None  # unit not read yet: no guess
+    power = decode_block(prof, 0x4038, 3, [0xFFFF, 0x10000 - 12345])
+    assert power["ac_power_w"] == pytest.approx(123.45)  # "-" on the device = export
+
+
+def test_imt_sensor_temperature_offset() -> None:
+    prof = PROFILES["irradiance_sensor"]
+    assert decode_block(prof, 0, 4, [8505, 0, 0, 32]) == {"irradiance_w_m2": 850.5, "wind_speed_m_s": 3.2}
+    v = decode_block(prof, 5, 4, [1455, 950])
+    assert v["temp_module_c"] == pytest.approx(45.5) and v["temp_ambient_c"] == pytest.approx(-5.0)
+    assert decode_block(prof, 5, 4, [1455, 0])["temp_ambient_c"] is None  # no external sensor
+
+
+@pytest.mark.parametrize("order", [WordOrder.ABCD, WordOrder.CDAB])
+def test_u64_round_trip(order: WordOrder) -> None:
+    p = Point(name="energy_export_wh", address=0, type=PointType.U64, unit="Wh")
+    n = 0x0001_0002_0003_0004
+    regs = encode_point(p, n, order)
+    assert regs == ([1, 2, 3, 4] if order is WordOrder.ABCD else [4, 3, 2, 1])
+    assert decode_point(p, regs, order) == n
+    assert decode_point(p, [0xFFFF] * 4, order) is None
 
 
 def test_kind_validation() -> None:

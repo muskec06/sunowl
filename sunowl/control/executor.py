@@ -254,7 +254,7 @@ class Executor:
             sregs = await worker.read(
                 d.slave, profile.fc_of(sp), profile.protocol_address(sp.address), 1, Priority.COMMAND
             )
-            v = apply_sf(v, decode_point(sp, sregs, profile.word_order_of(sp)))
+            v = apply_sf(v, decode_point(sp, sregs, profile.word_order_of(sp)), p.sf_step)
         return float(v) if isinstance(v, int | float) else None
 
     async def _device(

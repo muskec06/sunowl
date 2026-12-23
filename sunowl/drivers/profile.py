@@ -33,6 +33,7 @@ class PointType(StrEnum):
     U32 = "u32"
     I32 = "i32"
     F32 = "f32"
+    U64 = "u64"  # four registers, ABCD or CDAB (word order reversed)
     ASCII = "ascii"
 
 
@@ -116,6 +117,8 @@ class Point(_M):
         default=None, description="i16 point holding a power-of-ten exponent (SunSpec SF): value *= 10**sf"
     )
 
+    sf_step: int = Field(default=1, ge=1, le=6, description="exponent per unit of scale_sf (3: 0 = kilo, 1 = mega)")
+
     @model_validator(mode="after")
     def _check(self) -> Point:
         if self.type is PointType.ASCII and self.count is None:
@@ -129,6 +132,8 @@ class Point(_M):
         if self.type is PointType.ASCII:
             assert self.count is not None
             return self.count
+        if self.type is PointType.U64:
+            return 4
         return 2 if self.type in (PointType.U32, PointType.I32, PointType.F32) else 1
 
 

@@ -1,6 +1,6 @@
 # Diğer markalar — gereken bilgi listesi
 
-Yalnız ABB TRIO profili üreticinin kendi belgesinden yazıldı. Diğerleri simülatörde çalışıyor, ama register adresleri
+ABB TRIO, Entes ve IMT ışınım sensörü profilleri üreticinin kendi belgesinden yazıldı. Diğerleri simülatörde çalışıyor, ama register adresleri
 gerçek cihazda ya da resmî belgede karşılaştırılmadı. Aşağıdakiler geldikçe profil belgeyle karşılaştırılır ve düzeltilir.
 
 ## Her marka için istenen
@@ -17,8 +17,8 @@ Repo herkese açıkken üretici PDF'i de eklenmez (dağıtım izni belirsiz); so
 
 | Öncelik | Profil | Bugünkü durum | Özellikle gereken |
 | --- | --- | --- | --- |
-| 1 | Entes MPR-45S / MPR-63 | Adresler tahmin; **gerçek sahada kullanılmamalı** | Modbus tablosu, akım/gerilim trafo oranları, akım yönü |
-| 1 | Işınım sensörü | Genel yerleşim (Si-RS485TC benzeri) | Sensörün markası, modeli ve kılavuzu; PR hesabı buna bağlı |
+| 1 | Entes MPR-3xS/4xS, MPR-60S/63 | Resmî tabloyla yazıldı (ek/18); cihazda denenmedi | Sahadaki tam model, akım/gerilim trafo oranları, akım yönü |
+| 1 | Işınım sensörü | IMT Si-RS485…-MB resmî belgesiyle yazıldı (ek/18); cihazda denenmedi | Sensörün markası ve modeli; IMT değilse kılavuzu |
 | 2 | Huawei SUN2000 | Kamuya açık tanımdan | Belge; SDongle mı SmartLogger mı; iletişim kesilince güvenli mod ayarı |
 | 2 | Sungrow SG CX | Kamuya açık belgeden | Belge; modelin cihaz tip kodu (kimlik denetimi yok); WiNet-S mi Logger mı |
 | 2 | Solis | Bir kısmı bellekten | Belge; kısıtlama register'larının (43052, 43070) modele göre teyidi |

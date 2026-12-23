@@ -79,8 +79,8 @@ henüz hiçbiri denenmedi. Gerçek cihaz ilk kez Faz 10'da kullanılacak.
 | GoodWe DT | inverter | ✅ | ❌ yalnız izleme | ❌ | 🔬 (D-076) |
 | SunSpec (genel) | inverter | ✅ keşif | dinamik (model 123) | — | 🔬 (D-072) |
 | Janitza UMG | sayaç | ✅ | — | — | 🔬 |
-| Entes MPR | sayaç | 🟡 | — | — | 🔬 Adresler tahmin; cihazın Modbus tablosu olmadan kullanılmamalı |
-| Işınım sensörü | hava | ✅ | — | — | 🔬 |
+| Entes MPR-3xS/4xS, MPR-60S/63 | sayaç | ✅ | — | — | 🔬 Resmî tabloyla yazıldı (ek/18) |
+| Işınım sensörü (IMT Si-RS485) | hava | ✅ | — | — | 🔬 Resmî belgeyle yazıldı (ek/18) |
 
 ABB dışındaki markalar için gereken belge ve bilgiler: [vendors/ihtiyac-listesi.md](vendors/ihtiyac-listesi.md).
 
@@ -88,7 +88,7 @@ ABB dışındaki markalar için gereken belge ve bilgiler: [vendors/ihtiyac-list
 
 | Gösterge | Değer | Sınır / hedef |
 | --- | --- | --- |
-| Testler | Python 332 (+4 yavaş), web 102; ruff ve pyright temiz | yeşil |
+| Testler | Python 338 (+4 yavaş), web 102; ruff ve pyright temiz | yeşil |
 | Bir sahada 35 inverterin tam okuma süresi, p95 (10×35 sim, 40 ms hat gecikmesi) | 4,64 sn | ≤ 15 sn |
 | Veri kaybı / hata oranı (bench) | 0 / %0 | 0 |
 | Canlı akış gecikmesi (API payı) | p95 ≤ 2 sn | ≤ 2 sn |

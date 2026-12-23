@@ -1,0 +1,36 @@
+# Entes MPR-60S / MPR-63 network analysers (all -10/-20/-21/-40/-41 variants). Source: Entes MPR60S manual v1.78 and
+# MPR63 register table, "Data register map (32 bit)" at 4000H: values already multiplied by the CT/VT ratios. 0-based,
+# holding FC03, high word first. "-" on active power = export, hence scale -1. Summary: docs/vendors/meters-sensors.md.
+meta:
+  id: entes_mpr60
+  kind: meter
+  vendor: Entes
+  models: [MPR-63, MPR-60S]
+  description: Entes MPR-60S/63 network analyser at the grid connection point
+  doc: docs/vendors/meters-sensors.md
+transport:
+  address_base: 0
+  default_fc: 3
+  default_word_order: ABCD
+blocks:
+  - {name: setup, start: 364, count: 1, group: slow}
+  - {name: readings, start: 16384, count: 60, group: fast}
+  - {name: energy, start: 16504, count: 4, group: fast}
+  - {name: pf, start: 16530, count: 2, group: fast}
+points:
+  # The energy counters are in kWh or MWh, chosen in the device menu: without this register they stay empty.
+  - {name: x_energy_unit, address: 364, type: i16, enum: energy_unit}
+  - {name: ac_voltage_v, address: 16384, type: u32, scale: 0.01, unit: V}
+  - {name: x_voltage_l2_v, address: 16386, type: u32, scale: 0.01, unit: V}
+  - {name: x_voltage_l3_v, address: 16388, type: u32, scale: 0.01, unit: V}
+  - {name: ac_current_a, address: 16390, type: u32, scale: 0.001, unit: A}
+  - {name: x_current_l2_a, address: 16392, type: u32, scale: 0.001, unit: A}
+  - {name: x_current_l3_a, address: 16394, type: u32, scale: 0.001, unit: A}
+  - {name: frequency_hz, address: 16438, type: u32, scale: 0.01, unit: Hz}
+  - {name: ac_power_w, address: 16440, type: i32, scale: -0.01, unit: W}
+  - {name: ac_reactive_power_var, address: 16442, type: i32, scale: -0.01, unit: var}
+  - {name: energy_import_wh, address: 16504, type: u32, scale: 1000, scale_sf: x_energy_unit, sf_step: 3, unit: Wh}
+  - {name: energy_export_wh, address: 16506, type: u32, scale: 1000, scale_sf: x_energy_unit, sf_step: 3, unit: Wh}
+  - {name: cos_phi, address: 16530, type: i32, scale: 0.001}
+enums:
+  energy_unit: {0: kWh, 1: MWh}

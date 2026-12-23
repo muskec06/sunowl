@@ -35,6 +35,12 @@ def _bytes_to_regs(raw: bytes, order: WordOrder) -> list[int]:
     return [lo, hi] if order in (WordOrder.CDAB, WordOrder.DCBA) else [hi, lo]
 
 
+def _dwords(regs: Sequence[int], order: WordOrder) -> tuple[Sequence[int], Sequence[int]]:
+    """High and low 32-bit halves of a 64-bit value (low half first when the words are swapped)."""
+    swapped = order in (WordOrder.CDAB, WordOrder.DCBA)
+    return (regs[2:4], regs[0:2]) if swapped else (regs[0:2], regs[2:4])
+
+
 def decode_raw(point: Point, regs: Sequence[int], order: WordOrder) -> float | int | str | None:
     """Decode registers to the raw (unscaled) value; None for unsupported markers."""
     if len(regs) != point.size:
@@ -49,6 +55,10 @@ def decode_raw(point: Point, regs: Sequence[int], order: WordOrder) -> float | i
         raw: float | int = regs[0]
     elif t is PointType.I16:
         raw = regs[0] - 0x10000 if regs[0] & 0x8000 else regs[0]
+    elif t is PointType.U64:
+        if all(r == 0xFFFF for r in regs):
+            return None
+        raw = int.from_bytes(b"".join(_regs_to_bytes(w, order) for w in _dwords(regs, order)), "big")
     else:
         if regs[0] == 0xFFFF and regs[1] == 0xFFFF:
             return None
@@ -69,12 +79,13 @@ def decode_point(point: Point, regs: Sequence[int], order: WordOrder) -> Value:
     return raw * point.scale + point.offset
 
 
-def apply_sf(value: Value, sf: Value) -> Value:
+def apply_sf(value: Value, sf: Value, step: int = 1) -> Value:
     """Scale by a SunSpec-style power-of-ten exponent; a missing/unimplemented exponent gives None."""
     if value is None or isinstance(value, str):
         return value
-    if not isinstance(sf, int) or not -10 <= sf <= 10:
+    if not isinstance(sf, int) or not -10 <= sf * step <= 10:
         return None
+    sf *= step
     return value * 10.0**sf if sf < 0 else value * 10**sf
 
 
@@ -84,7 +95,7 @@ def encode_point(point: Point, value: Value, order: WordOrder, sf: int = 0) -> l
     ``sf`` is the exponent the device reports in ``point.scale_sf`` (ignored for points without one).
     """
     if sf and point.scale_sf is not None and isinstance(value, int | float):
-        value = value / 10.0**sf
+        value = value / 10.0 ** (sf * point.sf_step)
     t = point.type
     if t is PointType.ASCII:
         assert point.count is not None
@@ -108,6 +119,12 @@ def encode_point(point: Point, value: Value, order: WordOrder, sf: int = 0) -> l
         if not -0x8000 <= n <= 0x7FFF:
             raise ValueError(f"{point.name}: i16 aralık dışı {n}")
         return [n & 0xFFFF]
+    if t is PointType.U64:
+        b = n.to_bytes(8, "big")
+        halves = [_bytes_to_regs(b[:4], order), _bytes_to_regs(b[4:], order)]
+        if order in (WordOrder.CDAB, WordOrder.DCBA):
+            halves.reverse()
+        return halves[0] + halves[1]
     return _bytes_to_regs(struct.pack(_FMT[t], n), order)
 
 
@@ -128,7 +145,7 @@ def decode_block(
     for p in profile.points:
         if p.scale_sf is not None and p.name in out:
             sf = out[p.scale_sf] if p.scale_sf in out else (known or {}).get(p.scale_sf)
-            out[p.name] = apply_sf(out[p.name], sf)
+            out[p.name] = apply_sf(out[p.name], sf, p.sf_step)
     return out
 
 
