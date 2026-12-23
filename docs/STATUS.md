@@ -5,7 +5,7 @@ Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu bur
 docs/steps/<faz>/ dosya adlarından kurulur.
 
 **Sıradaki adım:** faz-10/01b-salt-okuma-ges01
-**Rapor sayacı:** 0/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Rapor sayacı:** 1/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** [2026-12-23-faz-10-ara-5](reports/2026-12-23-faz-10-ara-5.md)
 **Tamamlanan fazlar:** Faz 0 (6b028fe), Faz 1 (8a5e60f), Faz 2 (6cc03c2), Faz 3 (c7a1ae9), Faz 4 (c6d9ae9), Faz 5 (03e7e73), Faz 6 (f1cab3d), Faz 7 (250a39e), Faz 8 (e829502), Faz 9 (f7c1159)
 
@@ -51,7 +51,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | [ek/15-bildirim-kurallari](steps/ek/15-bildirim-kurallari.md) (kullanıcı isteği) | tamam | d575229 |
 | [ek/16-pr-sutunu](steps/ek/16-pr-sutunu.md) (kullanıcı isteği) | tamam | fe3e085 |
 | [ek/17-kurulum-testi-belgeler](steps/ek/17-kurulum-testi-belgeler.md) (kullanıcı isteği) | tamam | dd1f1e7 |
-| [ek/18-entes-isinim](steps/ek/18-entes-isinim.md) (kullanıcı isteği) | bekliyor | |
+| [ek/18-entes-isinim](steps/ek/18-entes-isinim.md) (kullanıcı isteği) | tamam | 5ca7f19 |
 | [01b-salt-okuma-ges01](steps/faz-10/01b-salt-okuma-ges01.md) | bekliyor | |
 | [02-tum-sahalar-okuma](steps/faz-10/02-tum-sahalar-okuma.md) | bekliyor | |
 | [03-tek-inverter-kontrol](steps/faz-10/03-tek-inverter-kontrol.md) | bekliyor | |
@@ -70,6 +70,14 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı · ertelendi
 
 ## Son devir notları (en fazla 3; eskiler docs/history/<faz>.md'ye)
 
+### ek/18-entes-isinim — tamam (5ca7f19)
+- Ne var: profiles/entes_mpr.yaml (düzeltildi), entes_mpr60.yaml (yeni), irradiance_sensor.yaml (IMT); codec `u64`, `Point.sf_step`
+- Düzelen hata: Entes'te akım, güç, frekans, cosφ ve enerji adresleri yanlıştı; sensör sıcaklıkları 25 °C yüksek okunurdu
+- Çalıştır: uv run pytest -q tests/test_meter_sensor.py
+- Karar: D-106 (MPR-63 kullanan config `profile: entes_mpr60` yazmalı)
+- Test: test_huawei saati 60x yerine gerçek hızda (yük altında rastgele düşüyordu)
+- Açık/sorun: gerçek cihazda denenmedi; MPR-4x güç işareti tabloda yazmıyor, varsayım
+
 ### ek/17-kurulum-testi-belgeler — tamam (dd1f1e7)
 - Ne var: scripts/install_test.py (oturum yenileme, denetim IP'si, çöken servis kontrolleri), .github/workflows/install.yml, tests/test_dependencies.py; docs/vendors/ihtiyac-listesi.md; OZELLIKLER, MIMARI, kontrol-ve-bildirim, DEVAM güncel
 - Düzelen hata: `httpx` yalnız dev grubundaydı → imajda bildirim servisi (2 Aralık'tan beri) ve ek/15'ten beri API çöküyordu; `reports` servisi SMTP yokken sürekli yeniden başlıyordu
@@ -82,10 +90,3 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı · ertelendi
 - Çalıştır: uv run pytest -q tests/test_site_pr.py
 - Karar: D-104
 - Açık/sorun: ışınım sensörü olmayan sahada PR yok; `dc_kwp` girilmemişse PR yüksek çıkar (ekranda yazıyor)
-
-### ek/15-bildirim-kurallari — tamam (d575229)
-- Ne var: db/notify_policy.py (`stored_policy`, `store_policy`, `publish_file_policy`, `effective_policy`), api/notify.py (`GET/PUT /org/notify`, `POST /org/notify/test`), `Notifier.reload`; web `/notifications` (notify/NotifyPage.tsx, yalnız yönetici)
-- Düzelen hata: hatalı e-posta adresi (satır sonu) notifier turunu düşürüyordu; artık yalnız o gönderim hata sayılır
-- Çalıştır: uv run pytest -q tests/test_notify_rules.py
-- Karar: D-103 (web'de kaydedilen kurallar `fleet.yaml`'daki `notify`'ın yerine geçer)
-- Açık/sorun: gerçek Telegram/SMTP hesabıyla denenmedi; web'den `fleet.yaml`'a geri dönüş düğmesi yok; rapor e-posta listeleri hâlâ dosyada

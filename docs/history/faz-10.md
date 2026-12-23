@@ -149,3 +149,10 @@
 - Çalıştır: uv run pytest -q tests/test_holidays.py
 - Karar: `settings.holidays` ISO tarih listesi olarak kaldı (zamanlayıcı biçimi değişmedi), adlar `holiday_names`'te
 - Açık/sorun: dini bayramlar elle girilir; yarım gün (arife) yok
+
+### ek/15-bildirim-kurallari — tamam (d575229)
+- Ne var: db/notify_policy.py (`stored_policy`, `store_policy`, `publish_file_policy`, `effective_policy`), api/notify.py (`GET/PUT /org/notify`, `POST /org/notify/test`), `Notifier.reload`; web `/notifications` (notify/NotifyPage.tsx, yalnız yönetici)
+- Düzelen hata: hatalı e-posta adresi (satır sonu) notifier turunu düşürüyordu; artık yalnız o gönderim hata sayılır
+- Çalıştır: uv run pytest -q tests/test_notify_rules.py
+- Karar: D-103 (web'de kaydedilen kurallar `fleet.yaml`'daki `notify`'ın yerine geçer)
+- Açık/sorun: gerçek Telegram/SMTP hesabıyla denenmedi; web'den `fleet.yaml`'a geri dönüş düğmesi yok; rapor e-posta listeleri hâlâ dosyada
