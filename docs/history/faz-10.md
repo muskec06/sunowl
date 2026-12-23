@@ -162,3 +162,10 @@
 - Çalıştır: uv run pytest -q tests/test_site_pr.py
 - Karar: D-104
 - Açık/sorun: ışınım sensörü olmayan sahada PR yok; `dc_kwp` girilmemişse PR yüksek çıkar (ekranda yazıyor)
+
+### ek/17-kurulum-testi-belgeler — tamam (dd1f1e7)
+- Ne var: scripts/install_test.py (oturum yenileme, denetim IP'si, çöken servis kontrolleri), .github/workflows/install.yml, tests/test_dependencies.py; docs/vendors/ihtiyac-listesi.md; OZELLIKLER, MIMARI, kontrol-ve-bildirim, DEVAM güncel
+- Düzelen hata: `httpx` yalnız dev grubundaydı → imajda bildirim servisi (2 Aralık'tan beri) ve ek/15'ten beri API çöküyordu; `reports` servisi SMTP yokken sürekli yeniden başlıyordu
+- Çalıştır: uv run python scripts/install_test.py (Docker gerekir; TLS denetleyen ağda `--ca`)
+- Karar: D-105
+- Açık/sorun: ABB dışı profiller resmî belge bekliyor
