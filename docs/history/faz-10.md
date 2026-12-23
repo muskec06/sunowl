@@ -141,3 +141,11 @@
 - Çalıştır: cd apps/web && pnpm exec vitest run src/users
 - Karar: kimse kendi rolünü/etkinliğini değiştiremez; böylece her kuruluşta en az bir etkin yönetici kalır
 - Açık/sorun: davet e-postası yok (gerçek SMTP hesabı bekliyor)
+
+### ek/14-tatil-gunleri — tamam (3aefaa0)
+- Ne var: db/holidays.py (`holiday_dates`, `store_holidays`), api/holidays.py (`GET/POST /holidays`, `DELETE /holidays/{day}`); web plan/HolidayPanel.tsx, kural formunda tatil seçimi
+- Düzelen hata: web'de düzenlenen plan kuralının tatil, geçerlilik tarihi ve istisna günü ayarları siliniyordu
+- Sonraki adımın kullanacağı: `orgs.settings` satır kilidiyle (`with_for_update`) değiştirilir; `config sync` de kilitler
+- Çalıştır: uv run pytest -q tests/test_holidays.py
+- Karar: `settings.holidays` ISO tarih listesi olarak kaldı (zamanlayıcı biçimi değişmedi), adlar `holiday_names`'te
+- Açık/sorun: dini bayramlar elle girilir; yarım gün (arife) yok
