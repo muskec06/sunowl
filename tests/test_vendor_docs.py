@@ -1,9 +1,13 @@
 """Vendor profiles against the manufacturers' documents: values a real device sends that the simulator
 does not (missing inputs, stale fault codes, alarm bit fields)."""
 
+from collections.abc import Coroutine
 from datetime import UTC, datetime
+from typing import Any
 
 import pytest
+from pymodbus.client import AsyncModbusTcpClient
+from pymodbus.pdu.register_message import WriteSingleRegisterResponse
 
 from sunowl.alarms.engine import AlarmEngine
 from sunowl.collector.poller import Reading
@@ -11,6 +15,7 @@ from sunowl.collector.worker import GatewayWorker
 from sunowl.core.fleet import sim_fleet
 from sunowl.drivers.codec import Value, decode_block
 from sunowl.drivers.profile import Alarms, Group, Profile, line_interval_s, load_profiles
+from sunowl.drivers.transport import PymodbusTransport
 
 PROFILES = load_profiles()
 SG = PROFILES["sungrow_sg_cx"]
@@ -98,6 +103,47 @@ def test_growatt_blocks_and_warning_alarm() -> None:
     assert "DC sigorta açık" in conds["warning:208"].message
 
 
+@pytest.mark.parametrize(("bit", "text", "severity"), [(9, "Şebeke yok", "critical"), (16, "Harici fan", "warning")])
+def test_goodwe_error_bits(bit: int, text: str, severity: str) -> None:
+    eng = AlarmEngine(sim_fleet(1, 1, profile="goodwe_dt", nominal_kw=100), PROFILES)
+    dev = next(iter(eng.devs))
+    values: dict[str, Value] = {"ac_power_w": 50_000.0, "state": 1, "x_error_codes": 1 << bit}
+    eng.observe(Reading(dev, NOON, Group.FAST, values, ()))
+    conds = {k.code: c for k, c in eng.conditions(NOON).items()}
+    assert {k: c.severity for k, c in conds.items()} == {f"alarm:{bit}": severity}
+    assert text in conds[f"alarm:{bit}"].message
+
+
+def test_goodwe_monitoring_only() -> None:
+    """The document's write examples (A16F = 41327) contradict its table (40327): no control until a device confirms."""
+    gw = PROFILES["goodwe_dt"]
+    assert not gw.capabilities
+    assert decode_block(gw, 40480, 3, [0xFFFF])["active_power_limit_pct"] is None  # not set
+    assert decode_block(gw, 40480, 3, [70])["active_power_limit_pct"] == 70
+
+
+async def test_step_function_code_reaches_the_line(monkeypatch: pytest.MonkeyPatch) -> None:
+    sent: list[int] = []
+
+    async def reply(fc: int) -> WriteSingleRegisterResponse:
+        sent.append(fc)
+        return WriteSingleRegisterResponse()
+
+    def one(*_: Any, **__: Any) -> Coroutine[Any, Any, Any]:
+        return reply(6)
+
+    def many(*_: Any, **__: Any) -> Coroutine[Any, Any, Any]:
+        return reply(16)
+
+    monkeypatch.setattr(AsyncModbusTcpClient, "write_register", one)
+    monkeypatch.setattr(AsyncModbusTcpClient, "write_registers", many)
+    t = PymodbusTransport("127.0.0.1", 1, timeout_s=0.1)
+    await t.write(1, 10, [5])
+    await t.write(1, 10, [5], 16)  # some devices answer FC16 only
+    await t.write(1, 10, [5, 6])
+    assert sent == [6, 16, 16]
+
+
 def test_line_interval_is_the_slowest_device() -> None:
     assert line_interval_s(PROFILES, ["solis_3p", "growatt_max", "abb_trio_gt05"]) == 0.85
     assert line_interval_s(PROFILES, ["abb_trio_gt05"]) == 0
@@ -107,6 +153,8 @@ def test_line_interval_is_the_slowest_device() -> None:
 
 def test_range_expansion_is_optional() -> None:
     a = Alarms.model_validate({"warning": [1, "5-7"], "bits": {"x_b": [10, 11]}})
-    assert a.warning == (1, 5, 6, 7) and a.active_bits({"x_b": 2}) == [11] and a.active_bits({"x_b": None}) == []
+    assert (
+        a.warning == (1, 5, 6, 7) and a.active_bits({"x_b": 2}) == [("x_b", 11)] and a.active_bits({"x_b": None}) == []
+    )
     p = Profile.model_validate({"meta": {"id": "t", "vendor": "T"}, "enums": {"e": {0: "a", "3-4": "b {7}"}}})
     assert p.enums["e"] == {0: "a", 3: "b 7", 4: "b 8"}

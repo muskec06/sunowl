@@ -303,19 +303,22 @@ class Alarms(_M):
     state_point: str | None = None  # operating state point
     fault_states: tuple[int, ...] = ()  # states that are a fault on their own
     valid_states: tuple[int, ...] = ()  # ``point`` holds the last code otherwise: read as normal[0] (same block)
-    bits: dict[str, tuple[int, ...]] = {}  # bit field point -> alarm code of bit 0, 1, ... (texts: enum of ``point``)
+    bits: dict[
+        str, tuple[int, ...]
+    ] = {}  # bit field point -> code of bit 0, 1, ... (texts: its enum or that of ``point``)
 
     @field_validator("normal", "night", "warning", "info", mode="before")
     @classmethod
     def _ranges(cls, v: object) -> object:
         return _expand_codes(v)
 
-    def active_bits(self, values: Mapping[str, object]) -> list[int]:
-        out: list[int] = []
+    def active_bits(self, values: Mapping[str, object]) -> list[tuple[str, int]]:
+        """(bit field point, alarm code) of every bit that is set."""
+        out: list[tuple[str, int]] = []
         for name, codes in self.bits.items():
             v = values.get(name)
             if isinstance(v, int):
-                out += [c for i, c in enumerate(codes) if v >> i & 1]
+                out += [(name, c) for i, c in enumerate(codes) if v >> i & 1]
         return out
 
     def severity(self, code: int) -> Severity:

@@ -6,7 +6,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 
 **Sıradaki adım:** faz-10/01b-salt-okuma-ges01
 **Rapor sayacı:** 3/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
-**Son rapor:** [2026-12-23-faz-10-ara-5](reports/2026-12-23-faz-10-ara-5.md)
+**Son rapor:** [2026-12-23-faz-10-ara-6](reports/2026-12-23-faz-10-ara-6.md)
 **Tamamlanan fazlar:** Faz 0 (6b028fe), Faz 1 (8a5e60f), Faz 2 (6cc03c2), Faz 3 (c7a1ae9), Faz 4 (c6d9ae9), Faz 5 (03e7e73), Faz 6 (f1cab3d), Faz 7 (250a39e), Faz 8 (e829502), Faz 9 (f7c1159)
 
 ## Fazlar
@@ -23,7 +23,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | 7 | Analitik ve rapor | 7 | tamam |
 | 8 | Çok marka | 8 | tamam |
 | 9 | Ürünleşme | 8 | tamam |
-| 10 | Pilot (gerçek sahalar) | 6 (+23 ek) | aktif |
+| 10 | Pilot (gerçek sahalar) | 6 (+24 ek) | aktif |
 
 ## Faz 10 — Pilot (gerçek sahalar)
 
@@ -54,6 +54,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | [ek/18-entes-isinim](steps/ek/18-entes-isinim.md) (kullanıcı isteği) | tamam | 5ca7f19 |
 | [ek/19-huawei-sungrow](steps/ek/19-huawei-sungrow.md) (kullanıcı isteği) | tamam | 9f1a70e |
 | [ek/20-solis-growatt-goodwe](steps/ek/20-solis-growatt-goodwe.md) (kullanıcı isteği) | tamam | 04f28dd |
+| [ek/21-goodwe-belge](steps/ek/21-goodwe-belge.md) (kullanıcı isteği) | bekliyor | |
 | [01b-salt-okuma-ges01](steps/faz-10/01b-salt-okuma-ges01.md) | bekliyor | |
 | [02-tum-sahalar-okuma](steps/faz-10/02-tum-sahalar-okuma.md) | bekliyor | |
 | [03-tek-inverter-kontrol](steps/faz-10/03-tek-inverter-kontrol.md) | bekliyor | |

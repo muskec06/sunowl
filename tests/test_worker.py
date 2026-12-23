@@ -127,7 +127,7 @@ class _RecordingTransport:
         self.order.append((slave, address))
         return [0] * count
 
-    async def write(self, slave: int, address: int, values: list[int]) -> None:
+    async def write(self, slave: int, address: int, values: list[int], fc: int = 6) -> None:
         self.order.append((slave, -address))
 
 

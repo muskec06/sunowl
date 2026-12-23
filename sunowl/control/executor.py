@@ -30,7 +30,7 @@ POWER_POINT = "ac_power_w"
 
 class Worker(Protocol):
     async def read(self, slave: int, fc: int, address: int, count: int, priority: Priority = ...) -> list[int]: ...
-    async def write(self, slave: int, address: int, values: list[int]) -> None: ...
+    async def write(self, slave: int, address: int, values: list[int], fc: int = 6) -> None: ...
 
 
 @dataclass(frozen=True)
@@ -227,7 +227,7 @@ class Executor:
             check = step.if_differs and slave != BROADCAST
             if check and await worker.read(slave, 3, address, len(regs), Priority.COMMAND) == regs:
                 continue
-            await worker.write(slave, address, regs)
+            await worker.write(slave, address, regs, step.fc)
 
     async def _readback(
         self, worker: Worker, d: DeviceRef, profile: Profile, plan: Plan

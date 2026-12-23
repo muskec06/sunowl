@@ -45,7 +45,7 @@ class Transport(Protocol):
     async def connect(self) -> bool: ...
     def close(self) -> None: ...
     async def read(self, slave: int, fc: int, address: int, count: int) -> list[int]: ...
-    async def write(self, slave: int, address: int, values: list[int]) -> None: ...
+    async def write(self, slave: int, address: int, values: list[int], fc: int = 6) -> None: ...
 
 
 class PymodbusTransport:
@@ -101,10 +101,12 @@ class PymodbusTransport:
             raise TransportError(f"short read: {len(regs)}/{count}")
         return regs
 
-    async def write(self, slave: int, address: int, values: list[int]) -> None:
-        """Write holding registers; ``slave == 0`` is a broadcast (no reply is awaited)."""
+    async def write(self, slave: int, address: int, values: list[int], fc: int = 6) -> None:
+        """Write holding registers; ``slave == 0`` is a broadcast (no reply is awaited).
+
+        FC06 for one register unless the profile step asks for FC16, FC16 for more."""
         nr = slave == BROADCAST
-        if len(values) == 1:
+        if len(values) == 1 and fc != 16:
             await self._call(
                 6, self._client.write_register(address, values[0], device_id=slave, no_response_expected=nr)
             )

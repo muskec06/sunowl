@@ -151,13 +151,13 @@ class GatewayWorker:
         """Read ``count`` registers at protocol ``address``."""
         return await self._submit(_Request(priority, next(self._seq), slave, fc, address, count, None, self._future()))
 
-    async def write(self, slave: int, address: int, values: list[int]) -> None:
+    async def write(self, slave: int, address: int, values: list[int], fc: int = 6) -> None:
         """Write holding registers (always COMMAND priority). Callers must go through the command table (D-012).
 
         Refused before queueing when the gateway is write-locked (D-090): the hard stop for real plants."""
         if self.gateway.writes is not True:
             raise WritesLocked(f"{self.gateway.code}: yazma kilitli")
-        req = _Request(Priority.COMMAND, next(self._seq), slave, 6, address, len(values), values, self._future())
+        req = _Request(Priority.COMMAND, next(self._seq), slave, fc, address, len(values), values, self._future())
         await self._submit(req)
 
     def queue_size(self) -> int:
@@ -226,7 +226,7 @@ class GatewayWorker:
             if req.values is None:
                 result = await t.read(req.slave, req.fc, req.address, req.count)
             else:
-                await t.write(req.slave, req.address, req.values)
+                await t.write(req.slave, req.address, req.values, req.fc)
                 result = []
         except ModbusException as e:
             self.stats.results.append(False)

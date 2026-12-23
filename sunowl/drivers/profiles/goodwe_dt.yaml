@@ -1,9 +1,10 @@
-# GoodWe DT / SDT three-phase grid-tied inverters, GoodWe ARM Modbus protocol (running data 30100+).
-# NOT compared with the manufacturer's document (not publicly downloadable); addresses follow the open-source
-# "goodwe" library (DT family), which is used on real devices. MT / SMT and older DT may use a different (low) map.
-# Protocol addresses, holding registers FC03, 32-bit high word first. Monitoring only: the public map has no
-# documented active-power limit register for this family (step rule: no documented control -> monitor only).
-# Summary and connection notes: docs/vendors/goodwe.md. Verify offsets in the pilot (Faz 10).
+# GoodWe DT / SDT grid-tied inverters (30100+ / 40xxx map), "GoodWe Modbus Protocol of Inverter, Grid-tied G3 series
+# (Customer Version)". The title says single phase; its table also lists the three-phase rows and the file is named
+# DNS/MS/XS/SDT G3. DC4 and the heat sink temperature are from the open-source "goodwe" library (DT family).
+# MT / SMT / SDT G2 have a separate document and may use another map. Protocol addresses, 32-bit high word first;
+# the device answers FC03 and FC16 only. Monitoring only (D-109): the document's own write examples use addresses 1000
+# above its table (41327 for 40327, 41313 for 40313), so the power limit 40480 is read but never written.
+# Not yet checked on a real device. Notes: docs/vendors/goodwe.md.
 meta:
   id: goodwe_dt
   vendor: GoodWe
@@ -16,6 +17,7 @@ transport:
   default_word_order: ABCD
 blocks:
   - {name: running, start: 30100, count: 47, group: fast}
+  - {name: limit, start: 40480, count: 1, group: slow}
 points:
   - {name: dc1_voltage_v, address: 30103, scale: 0.1, unit: V}
   - {name: dc1_current_a, address: 30104, scale: 0.1, unit: A}
@@ -33,22 +35,51 @@ points:
   - {name: x_ac_current_l2_a, address: 30122, scale: 0.1, unit: A}
   - {name: x_ac_current_l3_a, address: 30123, scale: 0.1, unit: A}
   - {name: frequency_hz, address: 30124, scale: 0.01, unit: Hz}
-  - {name: ac_power_w, address: 30127, type: i32, unit: W}
+  - {name: ac_power_w, address: 30127, type: u32, unit: W}
   - {name: state, address: 30129, enum: work_mode}
-  - {name: x_error_codes, address: 30130, type: u32}
+  - {name: x_error_codes, address: 30130, type: u32, enum: error}
   - {name: x_warning_code, address: 30132}
   - {name: ac_reactive_power_var, address: 30135, type: i32, unit: var}
   - {name: temp_inverter_c, address: 30141, type: i16, scale: 0.1, unit: °C}
   - {name: x_temp_heatsink_c, address: 30142, type: i16, scale: 0.1, unit: °C}
   - {name: energy_day_wh, address: 30144, scale: 100, unit: Wh}
   - {name: energy_total_wh, address: 30145, type: u32, scale: 100, unit: Wh}
+  - {name: active_power_limit_pct, address: 40480, nan_values: [65535], unit: "%"}
 enums:
   work_mode:
     0: Bekleme
     1: Normal
     2: Hata
-    4: Kontrol
+    3: Şebekeden ayrık
+    4: Öz test
+  error:  # table 8-2-2, bit number of 30130; TBD bits are not defined in the document
+    0: Kaçak akım sensörü testi hatası
+    1: Çıkış akım sensörü anormal
+    "2-8": "Tanımsız arıza (bit {2})"
+    9: Şebeke yok
+    10: Toprak kaçak akımı yüksek
+    11: DC bara gerilimi yüksek
+    12: Tanımsız arıza (bit 12)
+    13: Aşırı sıcaklık
+    14: Tanımsız arıza (bit 14)
+    15: PV gerilimi yüksek
+    16: Harici fan arızası
+    17: Şebeke gerilimi aralık dışı
+    18: PV izolasyon düşük
+    19: Çıkış DC akımı yüksek
+    "20-22": "Tanımsız arıza (bit {20})"
+    23: Donanım ihracat sınırı arızası
+    24: Tanımsız arıza (bit 24)
+    25: Röle testi hatası
+    "26-27": "Tanımsız arıza (bit {26})"
+    28: Ark arızası (AFCI)
+    29: Şebeke frekansı aralık dışı
+    30: Flash bellek arızası
+    31: İşlemciler arası haberleşme arızası
 alarms:
+  bits:
+    x_error_codes: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]
+  warning: [16]
   state_point: state
   fault_states: [2]
 sim:
@@ -57,3 +88,4 @@ sim:
     idle: {state: 0}
     remote_off: {state: 0}
     fault: {state: 2}
+  holding_defaults: {40480: 100}

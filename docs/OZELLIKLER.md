@@ -76,7 +76,7 @@ henüz hiçbiri denenmedi. Gerçek cihaz ilk kez Faz 10'da kullanılacak.
 | Sungrow SG CX / CX-P2 | inverter | ✅ | dinamik | ✅ | 🔬 Resmî belgeyle karşılaştırıldı (ek/19, D-075) |
 | Solis 3P (50 kW+) | inverter | ✅ | dinamik | ✅ | 🔬 Resmî belgeyle karşılaştırıldı (ek/20, D-108) |
 | Growatt MAX | inverter | ✅ | dinamik + kalıcı | ✅ | 🔬 Resmî belgeyle karşılaştırıldı (ek/20, D-108) |
-| GoodWe DT | inverter | ✅ | ❌ yalnız izleme | ❌ | 🔬 Üretici belgesi bulunamadı (ek/20) |
+| GoodWe DT | inverter | ✅ | ❌ yalnız izleme | ❌ | 🔬 G3 belgesiyle karşılaştırıldı (ek/21, D-109) |
 | SunSpec (genel) | inverter | ✅ keşif | dinamik (model 123) | — | 🔬 (D-072) |
 | Janitza UMG | sayaç | ✅ | — | — | 🔬 |
 | Entes MPR-3xS/4xS, MPR-60S/63 | sayaç | ✅ | — | — | 🔬 Resmî tabloyla yazıldı (ek/18) |
@@ -88,7 +88,7 @@ ABB dışındaki markalar için gereken belge ve bilgiler: [vendors/ihtiyac-list
 
 | Gösterge | Değer | Sınır / hedef |
 | --- | --- | --- |
-| Testler | Python 350 (+4 yavaş), web 102; ruff ve pyright temiz | yeşil |
+| Testler | Python 354 (+4 yavaş), web 102; ruff ve pyright temiz | yeşil |
 | Bir sahada 35 inverterin tam okuma süresi, p95 (10×35 sim, 40 ms hat gecikmesi) | 4,64 sn | ≤ 15 sn |
 | Veri kaybı / hata oranı (bench) | 0 / %0 | 0 |
 | Canlı akış gecikmesi (API payı) | p95 ≤ 2 sn | ≤ 2 sn |

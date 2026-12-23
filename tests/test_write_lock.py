@@ -72,7 +72,7 @@ class CountingTransport:
         self.reads += 1
         return [0] * count
 
-    async def write(self, slave: int, address: int, values: list[int]) -> None:
+    async def write(self, slave: int, address: int, values: list[int], fc: int = 6) -> None:
         self.writes.append((slave, address, values))
 
 
