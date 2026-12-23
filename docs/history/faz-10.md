@@ -156,3 +156,9 @@
 - Çalıştır: uv run pytest -q tests/test_notify_rules.py
 - Karar: D-103 (web'de kaydedilen kurallar `fleet.yaml`'daki `notify`'ın yerine geçer)
 - Açık/sorun: gerçek Telegram/SMTP hesabıyla denenmedi; web'den `fleet.yaml`'a geri dönüş düğmesi yok; rapor e-posta listeleri hâlâ dosyada
+
+### ek/16-pr-sutunu — tamam (fe3e085)
+- Ne var: analytics/site.py `PeriodPR` (rapor da kullanır); `/analytics/energy` satır ve toplamda `pr`, `pr_days` (cihaz satırlarında boş); web Analiz tablosunda PR sütunu ve açıklaması
+- Çalıştır: uv run pytest -q tests/test_site_pr.py
+- Karar: D-104
+- Açık/sorun: ışınım sensörü olmayan sahada PR yok; `dc_kwp` girilmemişse PR yüksek çıkar (ekranda yazıyor)

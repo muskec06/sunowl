@@ -5,7 +5,7 @@ Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu bur
 docs/steps/<faz>/ dosya adlarından kurulur.
 
 **Sıradaki adım:** faz-10/01b-salt-okuma-ges01
-**Rapor sayacı:** 1/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Rapor sayacı:** 2/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** [2026-12-23-faz-10-ara-5](reports/2026-12-23-faz-10-ara-5.md)
 **Tamamlanan fazlar:** Faz 0 (6b028fe), Faz 1 (8a5e60f), Faz 2 (6cc03c2), Faz 3 (c7a1ae9), Faz 4 (c6d9ae9), Faz 5 (03e7e73), Faz 6 (f1cab3d), Faz 7 (250a39e), Faz 8 (e829502), Faz 9 (f7c1159)
 
@@ -52,7 +52,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | [ek/16-pr-sutunu](steps/ek/16-pr-sutunu.md) (kullanıcı isteği) | tamam | fe3e085 |
 | [ek/17-kurulum-testi-belgeler](steps/ek/17-kurulum-testi-belgeler.md) (kullanıcı isteği) | tamam | dd1f1e7 |
 | [ek/18-entes-isinim](steps/ek/18-entes-isinim.md) (kullanıcı isteği) | tamam | 5ca7f19 |
-| [ek/19-huawei-sungrow](steps/ek/19-huawei-sungrow.md) (kullanıcı isteği) | bekliyor | |
+| [ek/19-huawei-sungrow](steps/ek/19-huawei-sungrow.md) (kullanıcı isteği) | tamam | 9f1a70e |
 | [01b-salt-okuma-ges01](steps/faz-10/01b-salt-okuma-ges01.md) | bekliyor | |
 | [02-tum-sahalar-okuma](steps/faz-10/02-tum-sahalar-okuma.md) | bekliyor | |
 | [03-tek-inverter-kontrol](steps/faz-10/03-tek-inverter-kontrol.md) | bekliyor | |
@@ -71,6 +71,13 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı · ertelendi
 
 ## Son devir notları (en fazla 3; eskiler docs/history/<faz>.md'ye)
 
+### ek/19-huawei-sungrow — tamam (9f1a70e)
+- Ne var: huawei_sun2000.yaml, sungrow_sg_cx.yaml belgeyle aynı; profilde kod aralığı, `alarms.valid_states` (codec), `alarms.bits` (alarm motoru)
+- Düzelen hata: Sungrow MPPT9 adresi yanlıştı, olmayan girişler 6553 V / 655 A okunurdu, eski arıza kodu alarm kalırdı; Huawei uyarı bitleri alarm üretmiyordu, iki okuma bloğu tanımsız adres içeriyordu
+- Çalıştır: uv run pytest -q tests/test_vendor_docs.py
+- Karar: D-107
+- Açık/sorun: gerçek cihazda denenmedi; Huawei 42019 geri dönüş süresi pilotta denenecek (D-007 için önemli)
+
 ### ek/18-entes-isinim — tamam (5ca7f19)
 - Ne var: profiles/entes_mpr.yaml (düzeltildi), entes_mpr60.yaml (yeni), irradiance_sensor.yaml (IMT); codec `u64`, `Point.sf_step`
 - Düzelen hata: Entes'te akım, güç, frekans, cosφ ve enerji adresleri yanlıştı; sensör sıcaklıkları 25 °C yüksek okunurdu
@@ -85,9 +92,3 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı · ertelendi
 - Çalıştır: uv run python scripts/install_test.py (Docker gerekir; TLS denetleyen ağda `--ca`)
 - Karar: D-105
 - Açık/sorun: ABB dışı profiller resmî belge bekliyor
-
-### ek/16-pr-sutunu — tamam (fe3e085)
-- Ne var: analytics/site.py `PeriodPR` (rapor da kullanır); `/analytics/energy` satır ve toplamda `pr`, `pr_days` (cihaz satırlarında boş); web Analiz tablosunda PR sütunu ve açıklaması
-- Çalıştır: uv run pytest -q tests/test_site_pr.py
-- Karar: D-104
-- Açık/sorun: ışınım sensörü olmayan sahada PR yok; `dc_kwp` girilmemişse PR yüksek çıkar (ekranda yazıyor)
