@@ -75,6 +75,36 @@ def _f32(v: float) -> list[int]:
     return [int.from_bytes(b[:2], "big"), int.from_bytes(b[2:], "big")]
 
 
+def test_janitza_documented_registers() -> None:
+    prof = PROFILES["janitza_umg"]
+    regs = [0] * 78
+    for addr, v in {
+        19026: -950_000.0,  # exporting: supply is negative on the device
+        19042: -12_000.0,  # capacitive
+        19044: -0.99,
+        19062: 100.0,
+        19064: 200.0,
+        19066: 300.0,
+        19068: 5.0,  # tariff 1 only
+        19076: 7e6,
+    }.items():
+        regs[addr - 19000 : addr - 18998] = _f32(v)
+    out = decode_block(prof, 19000, 3, regs)
+    assert out["ac_power_w"] == 950_000 and out["ac_reactive_power_var"] == 12_000
+    assert out["cos_phi"] == pytest.approx(0.99)
+    assert out["energy_import_wh"] == 600 and out["energy_export_wh"] == 7e6
+    regs[64:66] = [0x7FC0, 0]  # NaN in one phase: no partial sum
+    assert decode_block(prof, 19000, 3, regs)["energy_import_wh"] is None
+
+
+def test_summed_point_round_trip() -> None:
+    p = Point(name="energy_import_wh", address=0, type=PointType.F32, terms=3, unit="Wh")
+    regs = encode_point(p, 900.0, WordOrder.ABCD)
+    assert p.size == len(regs) == 6 and decode_point(p, regs, WordOrder.ABCD) == 900
+    with pytest.raises(ValueError):
+        Point(name="serial", address=0, type=PointType.ASCII, count=4, terms=2)
+
+
 def test_entes_mpr4_documented_registers() -> None:
     prof = PROFILES["entes_mpr"]
     regs = [0] * 84

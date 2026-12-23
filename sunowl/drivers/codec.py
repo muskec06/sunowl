@@ -43,8 +43,8 @@ def _dwords(regs: Sequence[int], order: WordOrder) -> tuple[Sequence[int], Seque
 
 def decode_raw(point: Point, regs: Sequence[int], order: WordOrder) -> float | int | str | None:
     """Decode registers to the raw (unscaled) value; None for unsupported markers."""
-    if len(regs) != point.size:
-        raise ValueError(f"{point.name}: {point.size} register beklenir, {len(regs)} geldi")
+    if len(regs) != point.width:
+        raise ValueError(f"{point.name}: {point.width} register beklenir, {len(regs)} geldi")
     if any(not 0 <= r <= 0xFFFF for r in regs):
         raise ValueError(f"{point.name}: register aralık dışı")
     t = point.type
@@ -73,7 +73,14 @@ def decode_raw(point: Point, regs: Sequence[int], order: WordOrder) -> float | i
 
 
 def decode_point(point: Point, regs: Sequence[int], order: WordOrder) -> Value:
-    raw = decode_raw(point, regs, order)
+    if len(regs) != point.size:
+        raise ValueError(f"{point.name}: {point.size} register beklenir, {len(regs)} geldi")
+    raw = decode_raw(point, regs[: point.width], order)
+    for i in range(point.width, point.size, point.width):
+        term = decode_raw(point, regs[i : i + point.width], order)
+        if not isinstance(raw, int | float) or not isinstance(term, int | float):
+            return None  # a partial sum would look like a real, lower value
+        raw += term
     if raw is None or isinstance(raw, str):
         return raw
     if point.scale == 1.0 and point.offset == 0.0:
@@ -98,6 +105,12 @@ def encode_point(point: Point, value: Value, order: WordOrder, sf: int = 0) -> l
     """
     if sf and point.scale_sf is not None and isinstance(value, int | float):
         value = value / 10.0 ** (sf * point.sf_step)
+    if point.terms > 1:
+        return _encode_one(point, value / point.terms if isinstance(value, int | float) else value, order) * point.terms
+    return _encode_one(point, value, order)
+
+
+def _encode_one(point: Point, value: Value, order: WordOrder) -> list[int]:
     t = point.type
     if t is PointType.ASCII:
         assert point.count is not None
@@ -105,8 +118,8 @@ def encode_point(point: Point, value: Value, order: WordOrder, sf: int = 0) -> l
         return [int.from_bytes(raw_text[i : i + 2], "big") for i in range(0, len(raw_text), 2)]
     if value is None:
         if point.nan_values:
-            return [point.nan_values[0] & 0xFFFF] * point.size
-        return [0xFFFF] * point.size
+            return [point.nan_values[0] & 0xFFFF] * point.width
+        return [0xFFFF] * point.width
     if isinstance(value, str):
         raise TypeError(f"{point.name}: sayısal değer beklenir")
     raw = (value - point.offset) / point.scale

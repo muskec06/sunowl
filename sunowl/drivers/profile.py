@@ -115,6 +115,7 @@ class Point(_M):
     fc: ReadFc | None = None
     count: int | None = Field(default=None, ge=1, le=64, description="registers, ascii only")
     word_order: WordOrder | None = None
+    terms: int = Field(default=1, ge=1, le=4, description="sum of this many consecutive values (e.g. L1 + L2 + L3)")
     scale: float = 1.0
     offset: float = 0.0
     unit: str = ""
@@ -133,10 +134,18 @@ class Point(_M):
             raise ValueError(f"{self.name}: ascii nokta için count gerekli")
         if self.type is not PointType.ASCII and self.count is not None:
             raise ValueError(f"{self.name}: count yalnızca ascii için")
+        if self.terms > 1 and (self.type is PointType.ASCII or self.enum is not None):
+            raise ValueError(f"{self.name}: terms yalnızca sayısal nokta için")
         return self
 
     @property
     def size(self) -> int:
+        """Registers the point covers."""
+        return self.width * self.terms
+
+    @property
+    def width(self) -> int:
+        """Registers of one value."""
         if self.type is PointType.ASCII:
             assert self.count is not None
             return self.count

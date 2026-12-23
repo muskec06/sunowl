@@ -1,7 +1,7 @@
 # Diğer markalar — gereken bilgi listesi
 
-ABB TRIO, Entes, IMT ışınım sensörü, Huawei, Sungrow, Solis, Growatt ve GoodWe (G3) profilleri üreticinin kendi belgesinden yazıldı. Diğerleri simülatörde çalışıyor, ama register adresleri
-gerçek cihazda ya da resmî belgede karşılaştırılmadı. Aşağıdakiler geldikçe profil belgeyle karşılaştırılır ve düzeltilir.
+ABB TRIO, Entes, IMT ışınım sensörü, Huawei, Sungrow, Solis, Growatt, GoodWe (G3) ve Janitza profilleri üreticinin kendi belgesinden yazıldı. SunSpec profili standarttan yazıldı.
+Hiçbiri henüz gerçek cihazda denenmedi. Aşağıdakiler geldikçe profil belgeyle karşılaştırılır ve düzeltilir.
 
 ## Her marka için istenen
 1. **Tam model ve firmware sürümü** (etiket fotoğrafı yeterli; seri numarasını kapatın).
@@ -24,7 +24,7 @@ Repo herkese açıkken üretici PDF'i de eklenmez (dağıtım izni belirsiz); so
 | 2 | Solis | Resmî belgeyle yeniden yazıldı (ek/20); cihazda denenmedi | Tam model (50 kW altı ayrı profil ister) |
 | 2 | Growatt MAX / MID | Resmî belgeyle karşılaştırıldı (ek/20); cihazda denenmedi | Tam model; TL-X / TL3-XH ise ayrı profil gerekir |
 | 2 | GoodWe DT / SDT | G3 belgesiyle karşılaştırıldı (ek/21); yalnız izleme, belgenin yazma adresleri çelişkili | Tam model ve doğru yazma adresi; MT / SMT / SDT G2 ise o serinin belgesi |
-| 3 | Janitza UMG | Kamuya açık adres listesinden | Tam model, akım trafosu yönü |
+| 3 | Janitza UMG | Resmî adres listeleriyle karşılaştırıldı (ek/22); cihazda denenmedi | Tam model (604-PRO / 96RM ailesi dışındaysa belgesi), akım trafosu yönü |
 | 3 | SunSpec uyumlu | Standarttan | Cihazın desteklediği model listesi (özellikle 123 / 704) |
 | — | Listede olmayan marka | Profil yok | Yukarıdaki 5 madde; yeni marka = yeni profil dosyası |
 

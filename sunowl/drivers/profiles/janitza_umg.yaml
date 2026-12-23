@@ -1,12 +1,13 @@
-# Janitza UMG 604 / UMG 96RM power analyser ("Modbus address list", frequently required readings, float).
-# Protocol addresses, FC03, float32 big-endian. Sign: with the CTs as wired at the grid connection point,
-# "delivered" energy is the PV export; positive ac_power_w = export (set via scale -1 if the site is wired the
-# other way). Verify in the pilot (Faz 10). Summary: docs/vendors/meters-sensors.md.
+# Janitza UMG 604-PRO / UMG 96RM family, "Modbus address list and formulary" (604-PRO 1.033.034.h 07/2025, 96RM-E
+# 1.040.085.8.m 01/2023, 96RM-P/-PN/-CBM 07/2022): the "frequently required readings" from 19000 are the same in all three.
+# Protocol addresses, FC03, float32 big-endian, transformer ratios already applied by the device.
+# Sign: the device measures consumption positive; ac_power_w > 0 = export, hence scale -1. If the CTs are wired the other
+# way, correct the current direction on the device. Not yet checked on a real device. Summary: docs/vendors/meters-sensors.md.
 meta:
   id: janitza_umg
   kind: meter
   vendor: Janitza
-  models: [UMG 604-PRO, UMG 96RM-E]
+  models: [UMG 604-PRO, UMG 96RM-E, UMG 96RM-P, UMG 96RM-PN, UMG 96RM-CBM]
   description: Janitza UMG power analyser at the grid connection point (site export)
   doc: docs/vendors/meters-sensors.md
 transport:
@@ -24,7 +25,8 @@ points:
   - {name: x_current_l3_a, address: 19016, type: f32, unit: A}
   - {name: ac_power_w, address: 19026, type: f32, scale: -1, unit: W}  # analyser: consumption positive
   - {name: ac_reactive_power_var, address: 19042, type: f32, scale: -1, unit: var}
-  - {name: cos_phi, address: 19044, type: f32}
+  - {name: cos_phi, address: 19044, type: f32, scale: -1}  # L1; "-" on the device = supply
   - {name: frequency_hz, address: 19050, type: f32, unit: Hz}
-  - {name: energy_import_wh, address: 19068, type: f32, unit: Wh}
+  # 19068 counts tariff 1 only (_G_WH_V_HT_SUML13); the phase counters L1..L3 run in every tariff (D-110)
+  - {name: energy_import_wh, address: 19062, type: f32, terms: 3, unit: Wh}
   - {name: energy_export_wh, address: 19076, type: f32, unit: Wh}
