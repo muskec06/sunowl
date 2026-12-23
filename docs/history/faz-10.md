@@ -177,3 +177,10 @@
 - Karar: D-106 (MPR-63 kullanan config `profile: entes_mpr60` yazmalı)
 - Test: test_huawei saati 60x yerine gerçek hızda (yük altında rastgele düşüyordu)
 - Açık/sorun: gerçek cihazda denenmedi; MPR-4x güç işareti tabloda yazmıyor, varsayım
+
+### ek/19-huawei-sungrow — tamam (9f1a70e)
+- Ne var: huawei_sun2000.yaml, sungrow_sg_cx.yaml belgeyle aynı; profilde kod aralığı, `alarms.valid_states` (codec), `alarms.bits` (alarm motoru)
+- Düzelen hata: Sungrow MPPT9 adresi yanlıştı, olmayan girişler 6553 V / 655 A okunurdu, eski arıza kodu alarm kalırdı; Huawei uyarı bitleri alarm üretmiyordu, iki okuma bloğu tanımsız adres içeriyordu
+- Çalıştır: uv run pytest -q tests/test_vendor_docs.py
+- Karar: D-107
+- Açık/sorun: gerçek cihazda denenmedi; Huawei 42019 geri dönüş süresi pilotta denenecek (D-007 için önemli)
