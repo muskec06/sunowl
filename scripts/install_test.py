@@ -74,9 +74,16 @@ async def checks(c: httpx.AsyncClient) -> dict[str, Any]:
     out["web_index"] = index.status_code == 200 and "<div id=" in index.text
     out["spa_fallback"] = spa.status_code == 200 and spa.text == index.text
     out["security_headers"] = all(h in index.headers for h in ("strict-transport-security", "x-content-type-options"))
-    r = await c.post("/api/auth/login", json={"email": ADMIN, "password": PW})
+    # a client-supplied X-Forwarded-For must not reach the audit log or the attempt limit (D-102)
+    r = await c.post(
+        "/api/auth/login", json={"email": ADMIN, "password": PW}, headers={"x-forwarded-for": "203.0.113.9"}
+    )
     out["login"] = r.status_code
     out["secure_cookie"] = "secure" in r.headers.get("set-cookie", "").lower()
+    c.cookies.delete("sunowl_access")  # as after 15 minutes: only the refresh cookie is left
+    out["refresh"] = (await c.post("/api/auth/refresh")).status_code
+    items = (await c.get("/api/audit", params={"action": "auth.login"})).json()["items"]
+    out["audit_ip"] = items[0]["data"]["ip"]
     sites = (await c.get("/api/sites")).json()
     out["sites"] = len(sites)
     online, t0 = 0, time.monotonic()
@@ -102,6 +109,9 @@ def https_ok(out: dict[str, Any]) -> bool:
     return (
         out.get("health") == 200
         and out.get("login") == 200
+        and out.get("refresh") == 200
+        and out.get("audit_ip") not in (None, "203.0.113.9", out.get("proxy_ip"))
+        and out.get("crashed") == []
         and out.get("sites") == 2
         and out.get("devices_online") == 10
         and out.get("ws_snapshot_devices") == 10
@@ -111,9 +121,34 @@ def https_ok(out: dict[str, Any]) -> bool:
     )
 
 
+def proxy_ip() -> str:
+    """Address of the Caddy container: what the audit log would show if forwarded headers were ignored."""
+    fmt = "{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}"
+    return subprocess.run(
+        ["docker", "inspect", "-f", fmt, f"{PROJECT}-web-1"], capture_output=True, text=True, check=True
+    ).stdout.strip()
+
+
+def crashed() -> list[str]:
+    """Services that restarted or are not running (only the API is probed over HTTPS)."""
+    names = subprocess.run(
+        ["docker", "ps", "-aq", "--filter", f"label=com.docker.compose.project={PROJECT}"],
+        capture_output=True, text=True, check=True,
+    ).stdout.split()  # fmt: skip
+    fmt = '{{index .Config.Labels "com.docker.compose.service"}} {{.RestartCount}} {{.State.Status}}'
+    lines = subprocess.run(["docker", "inspect", "-f", fmt, *names], capture_output=True, text=True, check=True).stdout
+    out: list[str] = []
+    for line in lines.splitlines():
+        service, restarts, state = line.split()
+        if service != "migrate" and (restarts != "0" or state != "running"):  # migrate: one-shot
+            out.append(line)
+    return out
+
+
 async def probe() -> dict[str, Any]:
     async with httpx.AsyncClient(base_url=BASE, verify=False, timeout=15) as c:
-        return await checks(c)
+        out = await checks(c)
+    return {**out, "proxy_ip": proxy_ip(), "crashed": crashed()}
 
 
 def main() -> None:
@@ -178,7 +213,7 @@ def main() -> None:
             out = subprocess.run(
                 [*dc, "run", "--rm", "-T", "migrate", "org", "list"], cwd=app, env=env, capture_output=True, text=True
             ).stdout
-            res["org_list"] = out.strip().splitlines()
+            res["org_list"] = [x for x in out.strip().splitlines() if x and not x.startswith("#")]  # no build output
             res["services"] = subprocess.run(
                 [*dc, "--profile", "sim", "ps", "--format", "{{.Service}} {{.State}}"],
                 cwd=app,

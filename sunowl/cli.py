@@ -509,26 +509,33 @@ def reports(
     fleet = load_fleet(config)
     _heartbeat(url, "reports", fleet.org.id, watch)
     sec = NotifySecrets()
-    mailer: Mailer
+    mailer: Mailer | None
     if test:
         mailer = FakeMailer()
     elif sec.smtp_host and sec.smtp_from:
         pw = sec.smtp_password.get_secret_value() if sec.smtp_password else None
         mailer = EmailChannel(sec.smtp_host, sec.smtp_port, sec.smtp_from, sec.smtp_user, pw, sec.smtp_starttls)
+    elif watch:  # as a service: wait instead of a restart loop (the container is recreated when .env changes)
+        mailer = None
+        logging.getLogger("sunowl.reports").warning("SMTP ayarı yok (.env: SUNOWL_SMTP_*): rapor gönderilmeyecek")
     else:
         raise typer.BadParameter("SMTP ayarı yok (.env: SUNOWL_SMTP_HOST, SUNOWL_SMTP_FROM); denemek için --test")
     if not fleet.reports.recipients:
         typer.echo("uyarı: reports.recipients boş, gönderilecek rapor yok")
 
     async def run() -> None:
+        stop = asyncio.Event()
+        if watch:
+            loop = asyncio.get_running_loop()
+            for sig in (signal.SIGINT, signal.SIGTERM):
+                loop.add_signal_handler(sig, stop.set)
+        if mailer is None:
+            await stop.wait()
+            return
         eng = make_engine(database_url(url))
         rd = ReportDelivery(fleet.org.id, fleet.reports, mailer, session_factory(eng))
         try:
             if watch:
-                stop = asyncio.Event()
-                loop = asyncio.get_running_loop()
-                for sig in (signal.SIGINT, signal.SIGTERM):
-                    loop.add_signal_handler(sig, stop.set)
                 await rd.run(stop, period)
             else:
                 q, sent, errors = await rd.tick()

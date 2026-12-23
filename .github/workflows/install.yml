@@ -1,0 +1,24 @@
+name: install
+# The real Docker installation (simulator only): the test suite runs with the dev dependencies and cannot see
+# what is missing in the image. Only when something that goes into the image or the scripts changes.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["Dockerfile", "deploy/**", "scripts/*.sh", "scripts/install_test.py", "pyproject.toml", "uv.lock",
+            "apps/web/pnpm-lock.yaml", "sunowl/db/migrations/**", ".github/workflows/install.yml"]
+concurrency:
+  group: install-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync
+      - name: install, upgrade, back up, restore, re-install
+        run: uv run python scripts/install_test.py --json install_test.json

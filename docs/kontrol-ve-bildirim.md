@@ -132,7 +132,8 @@ denetim kaydıyla yapılır. Bu bilinçli bir güvenlik seçimi.
 | Eskalasyon | Alarm X dk açık ve onaylanmamışsa, yalnız eskalasyon kuralına | `⏫ Eskalasyon · Kritik · GES03 · 30 dk onaylanmadı` |
 | Gateway koptu / cihaz offline | Haberleşme alarmı olarak | `■ Kritik · GES07` / `GES07-GW1 bağlantı yok` |
 
-**Kurallar** (data/fleet.yaml → `notify.rules`, her kural bir alıcı grubu):
+**Kurallar** (web: Bildirim kuralları, yalnız yönetici; ya da data/fleet.yaml → `notify.rules`. Her kural bir alıcı
+grubudur. Ekrandan bir kez kaydedilince `fleet.yaml`'daki `notify` bölümü artık kullanılmaz, D-103):
 - `channel: telegram`, `to: [chat_id…]` (grup veya kişi).
 - `min_severity`: info / warning / critical (vars. warning).
 - `sites`: yalnızca belirli sahalar (boş = hepsi). Ör. saha bekçisine yalnız kendi sahası.
@@ -157,7 +158,7 @@ denetim kaydıyla yapılır. Bu bilinçli bir güvenlik seçimi.
 | Saha bekçisi GES03 | Kişisel sohbet | warning ve üstü, `sites: [GES03]`, 07:00–19:00 |
 | Vardiya şefi (eskalasyon) | Kişisel sohbet | critical, `escalate_after_min: 30` |
 
-**Durum:** Kod ve testler hazır. Gerçek bot hesabı ve token henüz oluşturulmadı (ertelendi).
+**Durum:** Kod ve testler hazır; ekranda her kural için test mesajı gönderilebilir. Gerçek bot hesabı ve token henüz oluşturulmadı (ertelendi).
 
 **Eksik:** Telegram mesajları şu an yalnızca Türkçe; arayüz ise Türkçe/İngilizce. Kural bazında dil seçimi
 (`lang`) sonraki iş olarak listede.

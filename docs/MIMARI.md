@@ -104,6 +104,8 @@ requested ──(onay kuralı)──▶ approved ──▶ queued ──▶ sent
 
 - **Kimlik:** argon2 ile şifre; HS256 JWT (erişim jetonu 15 dk, yenileme 7 gün) httpOnly çerezde (D-037).
 - **2FA:** TOTP + yedek kodlar; org bazında zorunlu kılınabilir; 5 hatalı denemede kilit (D-081).
+- **Giriş:** şifre denemesi hesap+IP başına sınırlı (sayaç API sürecinin belleğinde, tek API süreci varsayılır); çıkış ve
+  şifre değişimi sunucuda oturumu kapatır; örnek/kısa JWT anahtarıyla API dışarıya açılmaz (D-102).
 - **Kiracı izolasyonu:**
   - Her sorgu org filtreli.
   - OpenAPI'den türetilen test, bütün uç noktaları ve WebSocket'i başka org verisiyle dener (D-080).
@@ -121,8 +123,9 @@ requested ──(onay kuralı)──▶ approved ──▶ queued ──▶ sent
 
 - **Docker Compose (tek sunucu):**
   - Servisler: `db`, `migrate` (tek seferlik), `api`, `collector`, `schedule`, `rollup`, `notify`, `reports`,
-    `backup`, `web` (Caddy).
-  - İmajlar: tek Python imajı + web imajı (D-082).
+    `prices`, `backup`, `web` (Caddy).
+  - İmajlar: tek Python imajı + web imajı (D-082). İmajda yalnız çalışma bağımlılıkları var; `scripts/install_test.py`
+    gerçek kurulumu dener ve çöken servisi yakalar (CI'da `install` iş akışı, D-105).
 - **Kurulum:** `scripts/install.sh` (sihirbaz, idempotent).
 - **Yükseltme:** `scripts/upgrade.sh` (önce yedek alır).
 - **Felaket kurtarma:** `scripts/restore.sh` — yedek önce geçici veritabanında doğrulanır, sonra yeniden adlandırma
@@ -169,6 +172,6 @@ Performans kabul süreci: `sunowl bench`, `evals/bench_baseline.json` temeline g
 - **Lisans:**
   - Satıcı anahtarı pakette değil, yani denetim kapalı.
   - Lisans kurulumun tamamını kapsıyor; birden çok müşteri aynı sunucudaysa org yöneticisi toplam MWp'yi görür.
-- **Ertelenenler:** EPİAŞ otomatik fiyat çekme ve gerçek bildirim kanalları (SMTP, Telegram).
+- **Ertelenenler:** gerçek bildirim kanalları (SMTP, Telegram hesabı).
 - **Ölçek:** Tek sunucu varsayımı. Birkaç bin cihazın üzerine çıkıldığında TimescaleDB zorunlu hâle gelir; yatay
   ölçek ayrıca tasarlanmalı.
