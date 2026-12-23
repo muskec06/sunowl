@@ -169,3 +169,11 @@
 - Çalıştır: uv run python scripts/install_test.py (Docker gerekir; TLS denetleyen ağda `--ca`)
 - Karar: D-105
 - Açık/sorun: ABB dışı profiller resmî belge bekliyor
+
+### ek/18-entes-isinim — tamam (5ca7f19)
+- Ne var: profiles/entes_mpr.yaml (düzeltildi), entes_mpr60.yaml (yeni), irradiance_sensor.yaml (IMT); codec `u64`, `Point.sf_step`
+- Düzelen hata: Entes'te akım, güç, frekans, cosφ ve enerji adresleri yanlıştı; sensör sıcaklıkları 25 °C yüksek okunurdu
+- Çalıştır: uv run pytest -q tests/test_meter_sensor.py
+- Karar: D-106 (MPR-63 kullanan config `profile: entes_mpr60` yazmalı)
+- Test: test_huawei saati 60x yerine gerçek hızda (yük altında rastgele düşüyordu)
+- Açık/sorun: gerçek cihazda denenmedi; MPR-4x güç işareti tabloda yazmıyor, varsayım

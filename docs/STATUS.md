@@ -5,7 +5,7 @@ Kurallar: CLAUDE.md → "Oturum düzeni". Faz bitince sonraki fazın tablosu bur
 docs/steps/<faz>/ dosya adlarından kurulur.
 
 **Sıradaki adım:** faz-10/01b-salt-okuma-ges01
-**Rapor sayacı:** 3/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
+**Rapor sayacı:** 0/4 tamamlanan adım (4'te ara rapor; faz sonunda faz raporu)
 **Son rapor:** [2026-12-23-faz-10-ara-6](reports/2026-12-23-faz-10-ara-6.md)
 **Tamamlanan fazlar:** Faz 0 (6b028fe), Faz 1 (8a5e60f), Faz 2 (6cc03c2), Faz 3 (c7a1ae9), Faz 4 (c6d9ae9), Faz 5 (03e7e73), Faz 6 (f1cab3d), Faz 7 (250a39e), Faz 8 (e829502), Faz 9 (f7c1159)
 
@@ -54,7 +54,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | [ek/18-entes-isinim](steps/ek/18-entes-isinim.md) (kullanıcı isteği) | tamam | 5ca7f19 |
 | [ek/19-huawei-sungrow](steps/ek/19-huawei-sungrow.md) (kullanıcı isteği) | tamam | 9f1a70e |
 | [ek/20-solis-growatt-goodwe](steps/ek/20-solis-growatt-goodwe.md) (kullanıcı isteği) | tamam | 04f28dd |
-| [ek/21-goodwe-belge](steps/ek/21-goodwe-belge.md) (kullanıcı isteği) | bekliyor | |
+| [ek/21-goodwe-belge](steps/ek/21-goodwe-belge.md) (kullanıcı isteği) | tamam | 6f2d0b7 |
 | [01b-salt-okuma-ges01](steps/faz-10/01b-salt-okuma-ges01.md) | bekliyor | |
 | [02-tum-sahalar-okuma](steps/faz-10/02-tum-sahalar-okuma.md) | bekliyor | |
 | [03-tek-inverter-kontrol](steps/faz-10/03-tek-inverter-kontrol.md) | bekliyor | |
@@ -73,6 +73,13 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı · ertelendi
 
 ## Son devir notları (en fazla 3; eskiler docs/history/<faz>.md'ye)
 
+### ek/21-goodwe-belge — tamam (6f2d0b7)
+- Ne var: goodwe_dt.yaml (32 arıza biti, durumlar, 40480 güç sınırı yalnız okunur); `Alarms.active_bits` artık (nokta, kod) döner
+- Düzelen hata: profildeki `fc: 16` tek register'da yok sayılıyordu, hep FC06 gidiyordu
+- Çalıştır: uv run pytest -q tests/test_vendor_docs.py tests/test_vendor_misc.py
+- Karar: D-109
+- Açık/sorun: belgenin yazma örnekleri tablodan 1000 fazla (41327/40327), kontrol bu yüzden kapalı; belge başlığı tek faz G3; MT/SMT/SDT G2 haritası doğrulanmadı, cihazda denenmedi
+
 ### ek/20-solis-growatt-goodwe — tamam (04f28dd)
 - Ne var: solis_3p.yaml (yeniden), growatt_max.yaml (genişledi), goodwe_dt.yaml (enerji adresleri); profilde `min_interval_ms`, `raw_map`, `if_differs`, `alarms.warning_point`
 - Düzelen hata: Solis hibrit haritasını kullanıyordu (hiçbir değer okunmazdı); GoodWe günlük/toplam enerji yanlış adresteydi; Growatt uyarı kodu yanlış adresteydi, 255 = sınırsız "%255" görünürdü
@@ -86,11 +93,3 @@ Durum değerleri: bekliyor · yarım · tamam · atlandı · ertelendi
 - Çalıştır: uv run pytest -q tests/test_vendor_docs.py
 - Karar: D-107
 - Açık/sorun: gerçek cihazda denenmedi; Huawei 42019 geri dönüş süresi pilotta denenecek (D-007 için önemli)
-
-### ek/18-entes-isinim — tamam (5ca7f19)
-- Ne var: profiles/entes_mpr.yaml (düzeltildi), entes_mpr60.yaml (yeni), irradiance_sensor.yaml (IMT); codec `u64`, `Point.sf_step`
-- Düzelen hata: Entes'te akım, güç, frekans, cosφ ve enerji adresleri yanlıştı; sensör sıcaklıkları 25 °C yüksek okunurdu
-- Çalıştır: uv run pytest -q tests/test_meter_sensor.py
-- Karar: D-106 (MPR-63 kullanan config `profile: entes_mpr60` yazmalı)
-- Test: test_huawei saati 60x yerine gerçek hızda (yük altında rastgele düşüyordu)
-- Açık/sorun: gerçek cihazda denenmedi; MPR-4x güç işareti tabloda yazmıyor, varsayım
