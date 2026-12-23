@@ -88,7 +88,7 @@ ABB dışındaki markalar için gereken belge ve bilgiler: [vendors/ihtiyac-list
 
 | Gösterge | Değer | Sınır / hedef |
 | --- | --- | --- |
-| Testler | Python 347 (+4 yavaş), web 102; ruff ve pyright temiz | yeşil |
+| Testler | Python 346 (+4 yavaş), web 102; ruff ve pyright temiz | yeşil |
 | Bir sahada 35 inverterin tam okuma süresi, p95 (10×35 sim, 40 ms hat gecikmesi) | 4,64 sn | ≤ 15 sn |
 | Veri kaybı / hata oranı (bench) | 0 / %0 | 0 |
 | Canlı akış gecikmesi (API payı) | p95 ≤ 2 sn | ≤ 2 sn |
