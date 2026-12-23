@@ -72,8 +72,8 @@ henüz hiçbiri denenmedi. Gerçek cihaz ilk kez Faz 10'da kullanılacak.
 | Profil | Tür | Okuma | Kısıtlama | Aç/kapa | Doğrulama |
 | --- | --- | --- | --- | --- | --- |
 | ABB TRIO-20/27.6 (`abb_trio_gt05`) | inverter | ✅ | dinamik + kalıcı | ✅ | 🔬 Pilotta PDF ile (D-025) |
-| Huawei SUN2000 | inverter | ✅ | dinamik (periyodik yeniden yazma) | ✅ | 🔬 Güvenli mod sahada ayarlanmalı (D-074) |
-| Sungrow SG CX | inverter | ✅ | dinamik | ✅ | 🔬 (D-075) |
+| Huawei SUN2000 | inverter | ✅ | dinamik (periyodik yeniden yazma) | — | 🔬 Resmî belgeyle karşılaştırıldı (ek/19); güvenli mod sahada ayarlanmalı (D-074) |
+| Sungrow SG CX / CX-P2 | inverter | ✅ | dinamik | ✅ | 🔬 Resmî belgeyle karşılaştırıldı (ek/19, D-075) |
 | Solis 3P | inverter | ✅ | dinamik | ✅ | 🔬 (D-076) |
 | Growatt MAX | inverter | ✅ | yalnız kalıcı (EEPROM) | — | 🔬 (D-076) |
 | GoodWe DT | inverter | ✅ | ❌ yalnız izleme | ❌ | 🔬 (D-076) |
@@ -88,7 +88,7 @@ ABB dışındaki markalar için gereken belge ve bilgiler: [vendors/ihtiyac-list
 
 | Gösterge | Değer | Sınır / hedef |
 | --- | --- | --- |
-| Testler | Python 338 (+4 yavaş), web 102; ruff ve pyright temiz | yeşil |
+| Testler | Python 347 (+4 yavaş), web 102; ruff ve pyright temiz | yeşil |
 | Bir sahada 35 inverterin tam okuma süresi, p95 (10×35 sim, 40 ms hat gecikmesi) | 4,64 sn | ≤ 15 sn |
 | Veri kaybı / hata oranı (bench) | 0 / %0 | 0 |
 | Canlı akış gecikmesi (API payı) | p95 ≤ 2 sn | ≤ 2 sn |

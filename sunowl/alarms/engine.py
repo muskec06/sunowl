@@ -159,6 +159,11 @@ class AlarmEngine:
                 label = d.profile.enum_label(a.point, c, "tr") if a.point else None
                 out[k(f"alarm:{c}")] = Condition(a.severity(c), f"{d.name}: {label or c}", p.code_for_s, {"code": c})
             has_code = k(f"alarm:{int(code)}") in out if code is not None else False
+            for c in a.active_bits(d.values):
+                label = d.profile.enum_label(a.point, c, "tr") if a.point else None
+                sev = a.severity(c)
+                out[k(f"alarm:{c}")] = Condition(sev, f"{d.name}: {label or c}", p.code_for_s, {"code": c})
+                has_code = has_code or sev == "critical"  # a warning bit does not explain lost power
             st = _num(d.values.get(a.state_point)) if a.state_point else None
             # Root cause first: a device alarm code already explains its fault state and lost power.
             if st is not None and int(st) in a.fault_states and not has_code:

@@ -57,10 +57,10 @@ async def test_poll_values(rig: tuple[SimFleet, GatewayWorker]) -> None:
     t = sf.gateways[GW].devices[11].truth
     assert float(v["ac_power_w"]) == pytest.approx(float(t["ac_power_w"]), rel=0.01) and float(v["ac_power_w"]) > 30_000  # type: ignore[arg-type]
     assert v["energy_total_wh"] == pytest.approx(t["energy_total_wh"], abs=1000)  # 1 kWh register
-    assert v["dc9_voltage_v"] == pytest.approx(t["dc9_voltage_v"], abs=0.1)
+    assert v["dc12_voltage_v"] == pytest.approx(t["dc12_voltage_v"], abs=0.1)
     assert v["state"] == 0 and v["alarm"] == 0 and v["active_power_limit_pct"] == 100 and v["x_limit_switch"] == 85
-    cur = [float(v[f"string{k}_current_a"]) for k in range(1, 19)]  # type: ignore[arg-type]
-    assert min(cur) > 1 and sum(cur) == pytest.approx(sum(float(v[f"dc{k}_current_a"]) for k in range(1, 10)), rel=0.02)  # type: ignore[arg-type]
+    cur = [float(v[f"string{k}_current_a"]) for k in range(1, 25)]  # type: ignore[arg-type]
+    assert min(cur) > 1 and sum(cur) == pytest.approx(sum(float(v[f"dc{k}_current_a"]) for k in range(1, 13)), rel=0.02)  # type: ignore[arg-type]
     assert PROFILES[P].enum_label("state", 21760) == "Arıza"
 
 

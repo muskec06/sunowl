@@ -1,6 +1,8 @@
 # Huawei SUN2000 (KTL-M0/M1/M2/M3 three-phase string inverters), "SUN2000 MODBUS Interface Definitions".
 # Summary and connection notes: docs/vendors/huawei-sun2000.md. Register addresses are protocol addresses;
-# all reads FC03, big-endian (ABCD). Offsets from the public interface definition; verify in the pilot (Faz 10).
+# all reads FC03, big-endian (ABCD). Checked against Huawei "Solar Inverter Modbus Interface Definitions" issue 05
+# (2023-02-16) and issue 01 (2019-10-31); not yet on a real device. Blocks cover defined registers only: a request that
+# touches an undefined one is answered with exception 0x02.
 meta:
   id: huawei_sun2000
   vendor: Huawei
@@ -16,9 +18,12 @@ identity:
 blocks:
   - {name: info, start: 30000, count: 35, group: static}
   - {name: rating, start: 30070, count: 7, group: static}
-  - {name: status, start: 32000, count: 11, group: fast}
+  - {name: alarms, start: 32008, count: 3, group: fast}
   - {name: ac, start: 32064, count: 27, group: fast}
-  - {name: energy, start: 32106, count: 10, group: fast}
+  - {name: energy_total, start: 32106, count: 2, group: fast}
+  - {name: energy_day, start: 32114, count: 2, group: fast}
+  - {name: state1, start: 32000, count: 1, group: slow}
+  - {name: state2, start: 32002, count: 3, group: slow}
   - {name: strings, start: 32016, count: 40, group: slow}
   - {name: limit, start: 40125, count: 1, group: slow}
 points:
@@ -33,9 +38,9 @@ points:
   - {name: x_state1, address: 32000}
   - {name: x_state2, address: 32002}
   - {name: x_state3, address: 32003, type: u32}
-  - {name: x_alarm1, address: 32008}
-  - {name: x_alarm2, address: 32009}
-  - {name: x_alarm3, address: 32010}
+  - {name: x_alarm1, address: 32008, nan_values: [65535]}
+  - {name: x_alarm2, address: 32009, nan_values: [65535]}
+  - {name: x_alarm3, address: 32010, nan_values: [65535]}
   - {name: string1_voltage_v, address: 32016, type: i16, scale: 0.1, unit: V}
   - {name: string1_current_a, address: 32017, type: i16, scale: 0.01, unit: A}
   - {name: string2_voltage_v, address: 32018, type: i16, scale: 0.1, unit: V}
@@ -107,6 +112,7 @@ enums:
     512: Şebekeye bağlı
     513: "Şebekeye bağlı: güç sınırlı"
     514: "Şebekeye bağlı: kendi kendine düşüm"
+    515: Şebekeden bağımsız çalışıyor
     768: "Kapalı: arıza"
     769: "Kapalı: komut"
     770: "Kapalı: OVGR"
@@ -118,17 +124,22 @@ enums:
     776: "Kapalı: giriş gücü düşük"
     1025: "Şebeke planlama: cosφ-P eğrisi"
     1026: "Şebeke planlama: Q-U eğrisi"
+    1027: "Şebeke planlama: PF-U eğrisi"
+    1028: "Şebeke planlama: kuru kontak"
+    1029: "Şebeke planlama: Q-P eğrisi"
     1280: Nokta kontrolüne hazır
     1281: Nokta kontrolü
     1536: Denetleniyor
     1792: AFCI öz testi
     2048: I-V taraması
     2304: DC giriş tespiti
+    2560: "Çalışıyor: şebekeden bağımsız şarj"
     40960: "Bekleme: ışınım yok"
   fault_code:
     0: Arıza yok
     2001: Yüksek string giriş gerilimi
     2002: DC ark arızası
+    2003: DC ark arızası (elle silinir)
     2011: String ters bağlı
     2012: String akımı geri besleme
     2013: Anormal string gücü
@@ -153,6 +164,8 @@ enums:
     2065: Yükseltme hatası / sürüm uyumsuz
     2066: Lisans süresi doldu
     2067: Güç toplayıcı arızası
+    2068: Batarya anormal
+    2069: Batarya ters bağlı
     2070: Aktif adalanma
     2071: Pasif adalanma
     2072: Geçici AC aşırı gerilim
@@ -160,10 +173,17 @@ enums:
     2077: Çıkış aşırı yük
     2080: Anormal PV modül yapılandırması
     2081: Optimizer arızası
+    2082: Şebeke/ada geçiş kontrolörü anormal
     2085: Dahili PID çalışması anormal
     2086: Harici fan anormal
     2087: Dahili fan anormal
     2088: DC koruma birimi anormal
+    2089: EL birimi anormal
+    2090: Aktif güç ayar komutu anormal
+    2091: Reaktif güç ayar komutu anormal
+    2092: Akım trafosu bağlantısı anormal
+    2093: DC anahtarı anormal
+    2094: Bataryanın izin verilen deşarj kapasitesi düşük
     61440: İzleme birimi arızası
 capabilities:
   set_active_power:
@@ -181,10 +201,14 @@ alarms:
   point: alarm
   normal: [0]
   default_severity: critical
-  warning: [2012, 2013, 2015, 2063, 2065, 2075, 2081, 2085, 61440]
+  warning: [2012, 2013, 2015, 2063, 2065, 2068, 2075, 2081, 2085, 2089, 2093, 2094, 61440]
   info: [2066]
   state_point: inverter_state
   fault_states: [768]
+  bits:  # table 5-1; warnings such as a lost string are reported here, not in the fault code
+    x_alarm1: [2001, 2002, 2011, 2012, 2013, 2021, 2031, 2032, 2033, 2034, 2035, 2036, 2037, 2038, 2039, 2040]
+    x_alarm2: [2051, 2061, 2062, 2063, 2064, 2065, 2066, 61440, 2067, 2068, 2070, 2071, 2072, 2075, 2077, 2080]
+    x_alarm3: [2081, 2085, 2014, 2086, 2069, 2082, 2015, 2087, 2088, 2089, 2090, 2091, 2092, 2003, 2093, 2094]
 strings:
   currents:
     "1A": string1_current_a

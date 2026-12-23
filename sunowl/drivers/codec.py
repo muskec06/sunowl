@@ -146,6 +146,9 @@ def decode_block(
         if p.scale_sf is not None and p.name in out:
             sf = out[p.scale_sf] if p.scale_sf in out else (known or {}).get(p.scale_sf)
             out[p.name] = apply_sf(out[p.name], sf, p.sf_step)
+    a = profile.alarms
+    if a.valid_states and a.point in out and a.state_point in out and out[a.state_point] not in a.valid_states:
+        out[a.point] = a.normal[0]  # the register still holds the previous fault
     return out
 
 

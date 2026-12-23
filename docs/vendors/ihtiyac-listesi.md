@@ -1,6 +1,6 @@
 # Diğer markalar — gereken bilgi listesi
 
-ABB TRIO, Entes ve IMT ışınım sensörü profilleri üreticinin kendi belgesinden yazıldı. Diğerleri simülatörde çalışıyor, ama register adresleri
+ABB TRIO, Entes, IMT ışınım sensörü, Huawei ve Sungrow profilleri üreticinin kendi belgesinden yazıldı. Diğerleri simülatörde çalışıyor, ama register adresleri
 gerçek cihazda ya da resmî belgede karşılaştırılmadı. Aşağıdakiler geldikçe profil belgeyle karşılaştırılır ve düzeltilir.
 
 ## Her marka için istenen
@@ -19,8 +19,8 @@ Repo herkese açıkken üretici PDF'i de eklenmez (dağıtım izni belirsiz); so
 | --- | --- | --- | --- |
 | 1 | Entes MPR-3xS/4xS, MPR-60S/63 | Resmî tabloyla yazıldı (ek/18); cihazda denenmedi | Sahadaki tam model, akım/gerilim trafo oranları, akım yönü |
 | 1 | Işınım sensörü | IMT Si-RS485…-MB resmî belgesiyle yazıldı (ek/18); cihazda denenmedi | Sensörün markası ve modeli; IMT değilse kılavuzu |
-| 2 | Huawei SUN2000 | Kamuya açık tanımdan | Belge; SDongle mı SmartLogger mı; iletişim kesilince güvenli mod ayarı |
-| 2 | Sungrow SG CX | Kamuya açık belgeden | Belge; modelin cihaz tip kodu (kimlik denetimi yok); WiNet-S mi Logger mı |
+| 2 | Huawei SUN2000 | Resmî belgeyle karşılaştırıldı (ek/19); cihazda denenmedi | Tam model; SDongle mı SmartLogger mı; iletişim kesilince güvenli mod ayarı |
+| 2 | Sungrow SG CX | Resmî belgeyle karşılaştırıldı (ek/19); cihazda denenmedi | Tam model (CX mi CX-P2 mi); WiNet-S mi Logger mı |
 | 2 | Solis | Bir kısmı bellekten | Belge; kısıtlama register'larının (43052, 43070) modele göre teyidi |
 | 2 | Growatt MAX / MID | V1.24, eski harita | Belge; TL-X / TL3-X ise ayrı profil gerekir |
 | 2 | GoodWe DT / SMT / MT | Yalnız izleme | Belge; güç sınırı register'ı varsa kısıtlama eklenebilir |

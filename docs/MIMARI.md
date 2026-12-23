@@ -166,7 +166,7 @@ Performans kabul süreci: `sunowl bench`, `evals/bench_baseline.json` temeline g
 
 ## 11. Bilinen sınırlar ve riskler
 
-- **Sahada doğrulanmamış:** Hiçbir profil sahada doğrulanmadı. ABB, Entes ve IMT sensör üretici belgesinden;
+- **Sahada doğrulanmamış:** Hiçbir profil sahada doğrulanmadı. ABB, Entes, IMT, Huawei ve Sungrow üretici belgesiyle;
   diğerleri resmî belgeyle karşılaştırılmadı (vendors/ihtiyac-listesi.md). Faz 10 pilotunda cihaz başına doğrulama listesi uygulanacak.
 - **Edge:** Bağlantı kesildiğinde kontrol yok (bilinçli, D-007). Çok kiracılı edge için ingest API gerekiyor.
 - **Lisans:**

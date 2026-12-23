@@ -10,12 +10,13 @@ protocol (0-based) addresses.
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
 from enum import StrEnum
 from pathlib import Path
-from typing import Annotated, Literal
+from typing import Annotated, Literal, cast
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
 from sunowl.drivers.points import check_point_name
 
@@ -251,6 +252,35 @@ class SimHints(_M):
 
 Severity = Literal["info", "warning", "critical"]
 
+_RANGE = re.compile(r"^(\d+)-(\d+)$")
+
+
+def _codes(key: object) -> list[int] | None:
+    """Codes of a "548-563" range key; None for anything else."""
+    m = _RANGE.match(key) if isinstance(key, str) else None
+    return list(range(int(m[1]), int(m[2]) + 1)) if m else None
+
+
+def _expand_table(table: object) -> object:
+    """Enum table with range keys: ``"548-563": "String {1}"`` numbers the texts from 1."""
+    if not isinstance(table, dict):
+        return table
+    out: dict[object, object] = {}
+    for key, text in cast("dict[object, object]", table).items():
+        codes = _codes(key)
+        if codes is None:
+            out[key] = text
+            continue
+        for i, code in enumerate(codes):
+            out[code] = re.sub(r"\{(\d+)\}", lambda m, i=i: str(int(m[1]) + i), str(text))
+    return out
+
+
+def _expand_codes(codes: object) -> object:
+    if not isinstance(codes, list | tuple):
+        return codes
+    return [c for x in cast("list[object]", codes) for c in (_codes(x) or [x])]
+
 
 class Alarms(_M):
     """How the device reports its own alarms (Faz 5). Codes not listed default to ``default_severity``."""
@@ -263,6 +293,21 @@ class Alarms(_M):
     info: tuple[int, ...] = ()
     state_point: str | None = None  # operating state point
     fault_states: tuple[int, ...] = ()  # states that are a fault on their own
+    valid_states: tuple[int, ...] = ()  # ``point`` holds the last code otherwise: read as normal[0] (same block)
+    bits: dict[str, tuple[int, ...]] = {}  # bit field point -> alarm code of bit 0, 1, ... (texts: enum of ``point``)
+
+    @field_validator("normal", "night", "warning", "info", mode="before")
+    @classmethod
+    def _ranges(cls, v: object) -> object:
+        return _expand_codes(v)
+
+    def active_bits(self, values: Mapping[str, object]) -> list[int]:
+        out: list[int] = []
+        for name, codes in self.bits.items():
+            v = values.get(name)
+            if isinstance(v, int):
+                out += [c for i, c in enumerate(codes) if v >> i & 1]
+        return out
 
     def severity(self, code: int) -> Severity:
         if code in self.info:
@@ -298,6 +343,19 @@ class Profile(_M):
     alarms: Alarms = Alarms()
     strings: Strings = Strings()
     sim: SimHints = SimHints()
+
+    @field_validator("enums", mode="before")
+    @classmethod
+    def _enum_ranges(cls, v: object) -> object:
+        return {k: _expand_table(t) for k, t in cast("dict[str, object]", v).items()} if isinstance(v, dict) else v
+
+    @field_validator("enum_text", mode="before")
+    @classmethod
+    def _enum_text_ranges(cls, v: object) -> object:
+        if not isinstance(v, dict):
+            return v
+        langs = cast("dict[str, dict[str, object]]", v)
+        return {lang: {k: _expand_table(t) for k, t in tables.items()} for lang, tables in langs.items()}
 
     def fc_of(self, item: Block | Point | Identity) -> int:
         return item.fc if item.fc is not None else self.transport.default_fc
@@ -337,7 +395,7 @@ class Profile(_M):
         errors: list[str] = []
         names = [p.name for p in self.points]
         errors += [f"tekrar eden nokta: {n}" for n in sorted({n for n in names if names.count(n) > 1})]
-        for ap in (self.alarms.point, self.alarms.state_point):
+        for ap in (self.alarms.point, self.alarms.state_point, *self.alarms.bits):
             if ap is not None and ap not in names:
                 errors.append(f"alarms: bilinmeyen nokta {ap}")
         for sp in [*self.strings.currents.values(), *self.strings.status_points]:
