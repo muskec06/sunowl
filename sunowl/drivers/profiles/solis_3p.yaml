@@ -1,100 +1,213 @@
-# Solis (Ginlong) three-phase string inverters, "RS485 MODBUS Communication Protocol" (Solis inverter, V19+).
-# Protocol addresses as used on the wire (33xxx input registers FC04, 43xxx holding FC03), 32-bit high word
-# first. Summary and connection notes: docs/vendors/solis.md. Verify offsets in the pilot (Faz 10).
+# Solis (Ginlong) three-phase string inverters 50-136 kW, "RS485_MODBUS Communication Protocol" Ver18 (2023), also
+# compared with the 2020-05-27 edition. Grid-tied inverters use the 3xxx tables; 33xxx/43xxx belongs to the hybrid
+# models. Documented addresses are 1-based ("needs to offset one bit": 3071 is sent as 3070), 32-bit high word first.
+# Not yet checked on a real device. Summary and connection notes: docs/vendors/solis.md.
 meta:
   id: solis_3p
   vendor: Solis
   models: [S5-GC50K, S5-GC60K, Solis-110K-5G]
-  description: Solis three-phase string inverter (RS-485 / data logger Modbus TCP)
+  description: Solis three-phase string inverter 50-136 kW (RS-485 / data logger Modbus TCP)
   doc: docs/vendors/solis.md
 transport:
-  address_base: 0
+  address_base: 1
   default_fc: 4
   default_word_order: ABCD
+  min_interval_ms: 300
 blocks:
-  - {name: info, start: 33000, count: 1, group: static}
-  - {name: energy, start: 33029, count: 7, group: fast}
-  - {name: dc_ac, start: 33049, count: 47, group: fast}
-  - {name: faults, start: 33116, count: 6, group: slow}
-  - {name: on_off, fc: 3, start: 43007, count: 1, group: slow}
-  - {name: limit, fc: 3, start: 43052, count: 1, group: slow}
-  - {name: limit_switch, fc: 3, start: 43070, count: 1, group: slow}
+  - {name: type, start: 35001, count: 1, group: static}  # 35000, the only register documented without the offset
+  - {name: main, start: 3005, count: 40, group: fast}
+  - {name: detail, start: 3056, count: 38, group: slow}
+  - {name: strings, start: 3301, count: 20, group: slow}
+  - {name: mppt, start: 3500, count: 45, group: slow}
+  - {name: on_off, fc: 3, start: 3007, count: 1, group: slow}
+  - {name: limit, fc: 3, start: 3052, count: 19, group: slow}
 points:
-  - {name: x_product_model, address: 33000}
-  - {name: energy_total_wh, address: 33029, type: u32, scale: 1000, unit: Wh}
-  - {name: energy_day_wh, address: 33035, scale: 100, unit: Wh}
-  - {name: dc1_voltage_v, address: 33049, scale: 0.1, unit: V}
-  - {name: dc1_current_a, address: 33050, scale: 0.1, unit: A}
-  - {name: dc2_voltage_v, address: 33051, scale: 0.1, unit: V}
-  - {name: dc2_current_a, address: 33052, scale: 0.1, unit: A}
-  - {name: dc3_voltage_v, address: 33053, scale: 0.1, unit: V}
-  - {name: dc3_current_a, address: 33054, scale: 0.1, unit: A}
-  - {name: dc4_voltage_v, address: 33055, scale: 0.1, unit: V}
-  - {name: dc4_current_a, address: 33056, scale: 0.1, unit: A}
-  - {name: dc_power_w, address: 33057, type: u32, unit: W}
-  - {name: ac_voltage_v, address: 33073, scale: 0.1, unit: V}
-  - {name: x_ac_voltage_l2_v, address: 33074, scale: 0.1, unit: V}
-  - {name: x_ac_voltage_l3_v, address: 33075, scale: 0.1, unit: V}
-  - {name: ac_current_a, address: 33076, scale: 0.1, unit: A}
-  - {name: x_ac_current_l2_a, address: 33077, scale: 0.1, unit: A}
-  - {name: x_ac_current_l3_a, address: 33078, scale: 0.1, unit: A}
-  - {name: ac_power_w, address: 33079, type: i32, unit: W}
-  - {name: ac_reactive_power_var, address: 33081, type: i32, unit: var}
-  - {name: temp_inverter_c, address: 33093, type: i16, scale: 0.1, unit: °C}
-  - {name: frequency_hz, address: 33094, scale: 0.01, unit: Hz}
-  - {name: state, address: 33095, enum: inverter_state}
-  - {name: x_fault1, address: 33116}
-  - {name: x_fault2, address: 33117}
-  - {name: x_fault3, address: 33118}
-  - {name: x_fault4, address: 33119}
-  - {name: x_working_status, address: 33121}
-  - {name: x_on_off, address: 43007, fc: 3}
-  - {name: active_power_limit_pct, address: 43052, fc: 3, scale: 0.01, unit: "%"}
-  - {name: x_limit_switch, address: 43070, fc: 3}
+  - {name: x_inverter_type, address: 35001, enum: inverter_type}
+  - {name: ac_power_w, address: 3005, type: i32, unit: W}
+  - {name: dc_power_w, address: 3007, type: u32, unit: W}
+  - {name: energy_total_wh, address: 3009, type: u32, scale: 1000, unit: Wh}
+  - {name: energy_day_wh, address: 3015, scale: 100, unit: Wh}
+  - {name: x_alarm_data, address: 3030}
+  - {name: ac_voltage_v, address: 3034, scale: 0.1, unit: V}
+  - {name: x_ac_voltage_l2_v, address: 3035, scale: 0.1, unit: V}
+  - {name: x_ac_voltage_l3_v, address: 3036, scale: 0.1, unit: V}
+  - {name: ac_current_a, address: 3037, scale: 0.1, unit: A}
+  - {name: x_ac_current_l2_a, address: 3038, scale: 0.1, unit: A}
+  - {name: x_ac_current_l3_a, address: 3039, scale: 0.1, unit: A}
+  - {name: temp_inverter_c, address: 3042, type: i16, scale: 0.1, unit: °C}
+  - {name: frequency_hz, address: 3043, scale: 0.01, unit: Hz}
+  - {name: state, address: 3044, enum: inverter_state}
+  - {name: ac_reactive_power_var, address: 3056, type: i32, unit: var}
+  - {name: x_limit_switch, address: 3090}
+  - {name: iso_resistance_mohm, address: 3092, scale: 0.001, unit: MOhm}
+  - {name: string1_current_a, address: 3301, type: i16, scale: 0.1, unit: A}
+  - {name: string2_current_a, address: 3302, type: i16, scale: 0.1, unit: A}
+  - {name: string3_current_a, address: 3303, type: i16, scale: 0.1, unit: A}
+  - {name: string4_current_a, address: 3304, type: i16, scale: 0.1, unit: A}
+  - {name: string5_current_a, address: 3305, type: i16, scale: 0.1, unit: A}
+  - {name: string6_current_a, address: 3306, type: i16, scale: 0.1, unit: A}
+  - {name: string7_current_a, address: 3307, type: i16, scale: 0.1, unit: A}
+  - {name: string8_current_a, address: 3308, type: i16, scale: 0.1, unit: A}
+  - {name: string9_current_a, address: 3309, type: i16, scale: 0.1, unit: A}
+  - {name: string10_current_a, address: 3310, type: i16, scale: 0.1, unit: A}
+  - {name: string11_current_a, address: 3311, type: i16, scale: 0.1, unit: A}
+  - {name: string12_current_a, address: 3312, type: i16, scale: 0.1, unit: A}
+  - {name: string13_current_a, address: 3313, type: i16, scale: 0.1, unit: A}
+  - {name: string14_current_a, address: 3314, type: i16, scale: 0.1, unit: A}
+  - {name: string15_current_a, address: 3315, type: i16, scale: 0.1, unit: A}
+  - {name: string16_current_a, address: 3316, type: i16, scale: 0.1, unit: A}
+  - {name: string17_current_a, address: 3317, type: i16, scale: 0.1, unit: A}
+  - {name: string18_current_a, address: 3318, type: i16, scale: 0.1, unit: A}
+  - {name: string19_current_a, address: 3319, type: i16, scale: 0.1, unit: A}
+  - {name: string20_current_a, address: 3320, type: i16, scale: 0.1, unit: A}
+  - {name: dc1_voltage_v, address: 3500, scale: 0.1, unit: V}
+  - {name: dc1_current_a, address: 3530, type: i16, scale: 0.1, unit: A}
+  - {name: dc2_voltage_v, address: 3501, scale: 0.1, unit: V}
+  - {name: dc2_current_a, address: 3531, type: i16, scale: 0.1, unit: A}
+  - {name: dc3_voltage_v, address: 3502, scale: 0.1, unit: V}
+  - {name: dc3_current_a, address: 3532, type: i16, scale: 0.1, unit: A}
+  - {name: dc4_voltage_v, address: 3503, scale: 0.1, unit: V}
+  - {name: dc4_current_a, address: 3533, type: i16, scale: 0.1, unit: A}
+  - {name: dc5_voltage_v, address: 3504, scale: 0.1, unit: V}
+  - {name: dc5_current_a, address: 3534, type: i16, scale: 0.1, unit: A}
+  - {name: dc6_voltage_v, address: 3505, scale: 0.1, unit: V}
+  - {name: dc6_current_a, address: 3535, type: i16, scale: 0.1, unit: A}
+  - {name: dc7_voltage_v, address: 3506, scale: 0.1, unit: V}
+  - {name: dc7_current_a, address: 3536, type: i16, scale: 0.1, unit: A}
+  - {name: dc8_voltage_v, address: 3507, scale: 0.1, unit: V}
+  - {name: dc8_current_a, address: 3537, type: i16, scale: 0.1, unit: A}
+  - {name: dc9_voltage_v, address: 3508, scale: 0.1, unit: V}
+  - {name: dc9_current_a, address: 3538, type: i16, scale: 0.1, unit: A}
+  - {name: dc10_voltage_v, address: 3509, scale: 0.1, unit: V}
+  - {name: dc10_current_a, address: 3539, type: i16, scale: 0.1, unit: A}
+  - {name: x_on_off, address: 3007, fc: 3}
+  - {name: active_power_limit_pct, address: 3052, fc: 3, scale: 0.01, unit: "%"}
+  - {name: x_limit_saved, address: 3069, fc: 3}
 enums:
-  inverter_state:
+  inverter_type:  # register 35000
+    0x1120: Üç faz 5-30K
+    0x1121: Üç faz 25-136K
+    0x1123: MAX / PRO
+    0x1124: 320K
+  inverter_state:  # appendix 1
     0: Bekleme
     1: Açık çevrim
     2: Yumuşak başlangıç
     3: Üretim
-    4100: Şebeke aşırı gerilim
-    4101: Şebeke düşük gerilim
-    4102: Şebeke aşırı frekans
-    4103: Şebeke düşük frekans
-    4104: Şebeke empedansı yüksek
-    4105: Şebeke yok
-    4106: Şebeke dengesiz
-    4112: PV aşırı gerilim
-    4128: Aşırı sıcaklık
-    4144: İzolasyon arızası
-    4145: Kaçak akım arızası
-    8192: Uzaktan kapalı
+    0x1004: Şebekeden ayrık
+    0x1010: Şebeke aşırı gerilim
+    0x1011: Şebeke düşük gerilim
+    0x1012: Şebeke aşırı frekans
+    0x1013: Şebeke düşük frekans
+    0x1014: Şebeke ters akımı
+    0x1015: Şebeke yok
+    0x1016: Şebeke dengesiz
+    0x1017: Şebeke frekansı dalgalı
+    0x1018: Şebeke aşırı akım
+    0x1019: Şebeke akımı izleme hatası
+    0x101A: Şebeke faz hatası
+    0x101C: IGBT hatası
+    0x1020: DC aşırı gerilim veya PV toprak hatası
+    0x1021: DC bara aşırı gerilim
+    0x1022: DC bara dengesiz
+    0x1023: DC bara düşük gerilim
+    0x1024: DC bara dengesiz (2)
+    0x1025: DC aşırı akım (A kanalı)
+    0x1026: DC aşırı akım (B kanalı)
+    0x1027: DC girişim
+    0x1028: DC ters bağlı
+    0x1029: PV orta nokta topraklama
+    0x102A: Bara gerilimi ölçümü tutarsız
+    0x1030: Şebeke girişim koruması
+    0x1031: DSP başlatma koruması
+    0x1032: Aşırı sıcaklık koruması
+    0x1033: PV izolasyon arızası
+    0x1034: Kaçak akım koruması
+    0x1035: Röle koruması
+    0x1036: DSP_B haberleşme/ölçüm hatası
+    0x1037: DC enjeksiyon koruması
+    0x1038: 12 V besleme düşük
+    0x1039: Kaçak akım testi hatası
+    0x103A: Düşük sıcaklık koruması
+    0x103D: Faz-toprak arızası
+    0x103E: NTC aşırı sıcaklık
+    0x1040: Ark algılama testi hatası
+    0x1041: DC ark arızası
+    0x1046: Şebeke girişimi (2)
+    0x1047: Şebeke akımı ölçüm hatası
+    0x1048: IGBT aşırı akım
+    0x1050: Şebeke tarafı ani aşırı akım
+    0x1051: DC bara donanım aşırı gerilimi
+    0x1052: LLC donanım aşırı akımı
+    0x1053: EPM donanım sınırı
+    0x1056: Bypass aşırı gerilim
+    0x1057: Bypass aşırı yük
+    0x1058: DSP öz test hatası
+    0x1059: Şebeke gerilimi ölçüm hatası
+    0x105A: DSP donanım uyumsuzluğu
+    "0x2010-0x2011": Güvenli mod (sayaç/EPM haberleşmesi yok)
+    0x2014: DSP haberleşme hatası
+    0x2018: DRM bağlantısı yok
+    0x2019: Sayaç seçimi hatalı
+    0x2040: EPM donanım sınırı koruması
+    0xF010: Şebeke darbe alarmı
+    0xF011: Fan alarmı
+    0xF013: AC parafudr alarmı
+    0xF014: DC parafudr alarmı
+    0xF015: Harici fan alarmı
+    0xF016: Sigorta alarmı
+    0xF017: AC faz-toprak alarmı
 capabilities:
   set_active_power:
-    # 43070 = 0xAA enables the limit in 43052 (0.01 %, 10000 = 100 %); no revert timer (D-074 principle).
+    # 3070 = 0xAA enables the limit in 3052 (0.01 %, 10000 = 100 %). 3069 bit 0 = 0 (default): the limit is not saved,
+    # it is lost when the inverter powers down; saving wears the flash (< 10000 writes), so 3069 is never written.
     params: {percent: {min: 0, max: 100}}
     variants:
-      - steps: [{address: 43070, value: 170}, {address: 43052, value: "$percent*100"}]
-        readback: [{address: 43070, expect: 170}, {address: 43052, expect: "$percent*100", tolerance: 1}]
+      - mode: dynamic
+        steps: [{address: 3070, value: 170}, {address: 3052, value: "$percent*100"}]
+        readback: [{address: 3070, expect: 170}, {address: 3052, expect: "$percent*100", tolerance: 1}]
   reset_active_power:
     variants:
-      - steps: [{address: 43070, value: 85}]
-        readback: [{address: 43070, expect: 85}]
+      - steps: [{address: 3070, value: 85}]
+        readback: [{address: 3070, expect: 85}]
   remote_on_off:
     params: {state: {values: {"on": 190, "off": 222}}}
     variants:
-      - steps: [{address: 43007, value: $state}]
-        readback: [{address: 43007, expect: $state}]
+      - steps: [{address: 3007, value: $state}]
+        readback: [{address: 3007, expect: $state}]
 alarms:
   point: state
-  normal: [0, 1, 2, 3, 8192]
-  warning: [4128]
+  normal: [0, 1, 2, 3]
+  warning: ["0x2010-0x2011", 0x2018, 0x2019, 0x2040, "0xF010-0xF017"]
 sim:
+  strings_always: true
   states:
-    running: {state: 3}
-    idle: {state: 0}
-    remote_off: {state: 8192}
-    fault: {state: 4105}
-  holding_defaults: {43007: 190, 43052: 10000, 43070: 85}
-  control: {limit_pct: 43052, limit_scale: 0.01, limit_enable: 43070, limit_enable_value: 170, connect: 43007,
+    running: {state: 3, x_alarm_data: 0}
+    idle: {state: 0, x_alarm_data: 0}
+    remote_off: {state: 0, x_alarm_data: 1}
+    fault: {state: 0x1015}
+  holding_defaults: {3007: 190, 3052: 10000, 3070: 85}
+  control: {limit_pct: 3052, limit_scale: 0.01, limit_enable: 3070, limit_enable_value: 170, connect: 3007,
             connect_on: 190, connect_off: 222}
+strings:
+  currents:
+    "1A": string1_current_a
+    "1B": string2_current_a
+    "2A": string3_current_a
+    "2B": string4_current_a
+    "3A": string5_current_a
+    "3B": string6_current_a
+    "4A": string7_current_a
+    "4B": string8_current_a
+    "5A": string9_current_a
+    "5B": string10_current_a
+    "6A": string11_current_a
+    "6B": string12_current_a
+    "7A": string13_current_a
+    "7B": string14_current_a
+    "8A": string15_current_a
+    "8B": string16_current_a
+    "9A": string17_current_a
+    "9B": string18_current_a
+    "10A": string19_current_a
+    "10B": string20_current_a

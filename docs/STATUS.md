@@ -23,7 +23,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | 7 | Analitik ve rapor | 7 | tamam |
 | 8 | Çok marka | 8 | tamam |
 | 9 | Ürünleşme | 8 | tamam |
-| 10 | Pilot (gerçek sahalar) | 6 (+22 ek) | aktif |
+| 10 | Pilot (gerçek sahalar) | 6 (+23 ek) | aktif |
 
 ## Faz 10 — Pilot (gerçek sahalar)
 
@@ -53,6 +53,7 @@ docs/steps/<faz>/ dosya adlarından kurulur.
 | [ek/17-kurulum-testi-belgeler](steps/ek/17-kurulum-testi-belgeler.md) (kullanıcı isteği) | tamam | dd1f1e7 |
 | [ek/18-entes-isinim](steps/ek/18-entes-isinim.md) (kullanıcı isteği) | tamam | 5ca7f19 |
 | [ek/19-huawei-sungrow](steps/ek/19-huawei-sungrow.md) (kullanıcı isteği) | tamam | 9f1a70e |
+| [ek/20-solis-growatt-goodwe](steps/ek/20-solis-growatt-goodwe.md) (kullanıcı isteği) | bekliyor | |
 | [01b-salt-okuma-ges01](steps/faz-10/01b-salt-okuma-ges01.md) | bekliyor | |
 | [02-tum-sahalar-okuma](steps/faz-10/02-tum-sahalar-okuma.md) | bekliyor | |
 | [03-tek-inverter-kontrol](steps/faz-10/03-tek-inverter-kontrol.md) | bekliyor | |

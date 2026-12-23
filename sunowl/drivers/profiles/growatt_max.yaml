@@ -1,6 +1,7 @@
-# Growatt MAX / MID three-phase inverters, "Growatt Inverter Modbus RTU Protocol" V1.24 (legacy 0-124 map).
-# Protocol addresses 0-based; input registers FC04, holding FC03; 32-bit high word first.
-# Summary and connection notes: docs/vendors/growatt.md. Verify offsets in the pilot (Faz 10).
+# Growatt MAX / MID / MAC (TL3-X) three-phase inverters, "Growatt Inverter Modbus RTU Protocol II" V1.24, also compared
+# with V1.39 (2024-04-16). Protocol addresses 0-based; input registers FC04, holding FC03; 32-bit high word first.
+# The document splits the map in groups of 125 registers: no block crosses 124/125. Fault texts: MAX 100-150KTL3-X LV
+# manual (200+) and the older TL3 list (24-32). Not yet checked on a real device. Notes: docs/vendors/growatt.md.
 meta:
   id: growatt_max
   vendor: Growatt
@@ -11,10 +12,10 @@ transport:
   address_base: 0
   default_fc: 4
   default_word_order: ABCD
+  min_interval_ms: 850
 blocks:
-  - {name: pv, start: 0, count: 11, group: fast}
-  - {name: ac, start: 35, count: 23, group: fast}
-  - {name: temp_fault, start: 93, count: 18, group: slow}
+  - {name: main, start: 0, count: 114, group: fast}
+  - {name: strings, start: 142, count: 92, group: slow}
   - {name: holding, fc: 3, start: 0, count: 4, group: slow}
 points:
   - {name: state, address: 0, enum: status}
@@ -25,6 +26,24 @@ points:
   - {name: dc2_voltage_v, address: 7, scale: 0.1, unit: V}
   - {name: dc2_current_a, address: 8, scale: 0.1, unit: A}
   - {name: dc2_power_w, address: 9, type: u32, scale: 0.1, unit: W}
+  - {name: dc3_voltage_v, address: 11, scale: 0.1, unit: V}
+  - {name: dc3_current_a, address: 12, scale: 0.1, unit: A}
+  - {name: dc3_power_w, address: 13, type: u32, scale: 0.1, unit: W}
+  - {name: dc4_voltage_v, address: 15, scale: 0.1, unit: V}
+  - {name: dc4_current_a, address: 16, scale: 0.1, unit: A}
+  - {name: dc4_power_w, address: 17, type: u32, scale: 0.1, unit: W}
+  - {name: dc5_voltage_v, address: 19, scale: 0.1, unit: V}
+  - {name: dc5_current_a, address: 20, scale: 0.1, unit: A}
+  - {name: dc5_power_w, address: 21, type: u32, scale: 0.1, unit: W}
+  - {name: dc6_voltage_v, address: 23, scale: 0.1, unit: V}
+  - {name: dc6_current_a, address: 24, scale: 0.1, unit: A}
+  - {name: dc6_power_w, address: 25, type: u32, scale: 0.1, unit: W}
+  - {name: dc7_voltage_v, address: 27, scale: 0.1, unit: V}
+  - {name: dc7_current_a, address: 28, scale: 0.1, unit: A}
+  - {name: dc7_power_w, address: 29, type: u32, scale: 0.1, unit: W}
+  - {name: dc8_voltage_v, address: 31, scale: 0.1, unit: V}
+  - {name: dc8_current_a, address: 32, scale: 0.1, unit: A}
+  - {name: dc8_power_w, address: 33, type: u32, scale: 0.1, unit: W}
   - {name: ac_power_w, address: 35, type: u32, scale: 0.1, unit: W}
   - {name: frequency_hz, address: 37, scale: 0.01, unit: Hz}
   - {name: ac_voltage_v, address: 38, scale: 0.1, unit: V}
@@ -37,16 +56,45 @@ points:
   - {name: energy_total_wh, address: 55, type: u32, scale: 100, unit: Wh}
   - {name: temp_inverter_c, address: 93, type: i16, scale: 0.1, unit: °C}
   - {name: x_temp_ipm_c, address: 94, type: i16, scale: 0.1, unit: °C}
-  - {name: x_derating_mode, address: 104}
+  - {name: x_derating_mode, address: 104, enum: derating}
   - {name: alarm, address: 105, enum: fault}
-  - {name: x_warning_code, address: 110}
+  - {name: x_fault_subcode, address: 107}
+  - {name: x_warning_subcode, address: 111}
+  - {name: x_warning_code, address: 112, enum: warning}
+  - {name: string1_current_a, address: 143, type: i16, scale: 0.1, unit: A}
+  - {name: string2_current_a, address: 145, type: i16, scale: 0.1, unit: A}
+  - {name: string3_current_a, address: 147, type: i16, scale: 0.1, unit: A}
+  - {name: string4_current_a, address: 149, type: i16, scale: 0.1, unit: A}
+  - {name: string5_current_a, address: 151, type: i16, scale: 0.1, unit: A}
+  - {name: string6_current_a, address: 153, type: i16, scale: 0.1, unit: A}
+  - {name: string7_current_a, address: 155, type: i16, scale: 0.1, unit: A}
+  - {name: string8_current_a, address: 157, type: i16, scale: 0.1, unit: A}
+  - {name: string9_current_a, address: 159, type: i16, scale: 0.1, unit: A}
+  - {name: string10_current_a, address: 161, type: i16, scale: 0.1, unit: A}
+  - {name: string11_current_a, address: 163, type: i16, scale: 0.1, unit: A}
+  - {name: string12_current_a, address: 165, type: i16, scale: 0.1, unit: A}
+  - {name: string13_current_a, address: 167, type: i16, scale: 0.1, unit: A}
+  - {name: string14_current_a, address: 169, type: i16, scale: 0.1, unit: A}
+  - {name: string15_current_a, address: 171, type: i16, scale: 0.1, unit: A}
+  - {name: string16_current_a, address: 173, type: i16, scale: 0.1, unit: A}
+  - {name: iso_resistance_mohm, address: 200, scale: 0.001, unit: MOhm}
+  - {name: ac_reactive_power_var, address: 232, type: i32, scale: 0.1, unit: var}
   - {name: x_on_off, address: 0, fc: 3}
-  - {name: active_power_limit_pct, address: 3, fc: 3, unit: "%"}
+  - {name: x_limit_saved, address: 2, fc: 3}
+  - {name: active_power_limit_pct, address: 3, fc: 3, raw_map: {255: 100}, unit: "%"}  # 255 = not limited (default)
 enums:
   status:
     0: Bekleme
     1: Normal
     3: Arıza
+  derating:
+    0: Düşüm yok
+    1: PV
+    3: AC gerilimi
+    4: Frekans
+    5: Yükseltici sıcaklığı
+    6: İnverter sıcaklığı
+    7: Kontrol (güç sınırı)
   fault:
     0: Arıza yok
     24: Otomatik test başarısız
@@ -58,18 +106,99 @@ enums:
     30: AC gerilim aralık dışı
     31: AC frekans aralık dışı
     32: Modül aşırı sıcak
+    200: Ark arızası (AFCI)
+    201: Kaçak akım yüksek
+    202: PV gerilimi yüksek
+    203: PV izolasyon düşük
+    204: PV ters bağlı
+    300: AC gerilim aralık dışı
+    301: AC uçları ters
+    302: AC bağlantısı yok
+    303: Nötr-toprak anormal
+    304: AC frekans aralık dışı
+    400: DC enjeksiyon ofseti anormal
+    401: DC gerilim yüksek
+    402: Çıkış DC akımı yüksek
+    403: Çıkış akımı dengesiz
+    404: Bara ölçüm arızası
+    405: Röle arızası
+    406: Model ayarı arızası
+    407: Otomatik test başarısız
+    408: Sıcaklık çok yüksek
+    409: Bara gerilimi anormal
+    411: Haberleşme arızası
+    412: Sıcaklık sensörü anormal
+    413: IGBT sürücü arızası
+    414: EEPROM arızası
+    415: Dahili besleme testi başarısız
+    416: Aşırı akım koruması
+    417: Sistem protokolü anormal
+    418: Yazılım sürümü anormal
+    420: Kaçak akım modülü arızalı
+    421: CPLD anormal
+    422: Ölçümler tutarsız
+    424: İnverter akımı anormal
+    425: AFCI öz test arızası
+    426: PV akımı anormal
+    427: AC akımı anormal
+    428: Yükseltici kısa devre
+    429: Bara yumuşak başlatma başarısız
+  warning:
+    0: Uyarı yok
+    200: String arızası
+    201: String anormal
+    202: DC parafudr uyarısı
+    203: PV devresi kısa devre
+    204: Kuru kontak işlevi anormal
+    205: PV yükseltici sürücüsü anormal
+    206: AC parafudr uyarısı
+    207: USB aşırı akım
+    208: DC sigorta açık
+    209: PV gerilimi yüksek
+    210: PV ters bağlı
+    219: PID işlevi anormal
+    220: String bağlantısı kopuk
+    221: String akımı dengesiz
+    300: AC bağlantısı yok
+    301: AC gerilim aralık dışı
+    302: AC frekans aralık dışı
+    303: Çıkış aşırı yük
+    304: Akım trafosu açık devre
+    305: Akım trafosu ters
+    306: Akım trafosu haberleşmesi yok
+    307: Kablosuz akım trafosu eşleşmedi
+    308: Sayaç açık devre
+    309: Sayaç ters bağlı
+    310: Nötr-toprak anormal
+    400: Fan uyarısı
+    401: Sayaç anormal
+    402: Optimizer haberleşmesi yok
+    403: String anormal
+    404: EEPROM anormal
+    405: Yazılım sürümü anormal
+    406: Yükseltici modül hatası
+    407: Aşırı sıcaklık
+    408: Sıcaklık sensörü arızalı
+    409: Reaktif güç anormal
+    410: İşlemci çalışması anormal
+    411: Senkronizasyon sinyali anormal
+    412: Şebekeye bağlanma koşulu sağlanmıyor
 capabilities:
   set_active_power:
-    # Holding 3 "active power rate" (%). Holding writes go to EEPROM: no periodic rewrite, permanent only (D-076).
+    # Holding 3 "active power rate" (%). Holding 2 = 0 (default): 3 is not saved and returns to its initial value at the
+    # next power on, so periodic rewriting is allowed; 2 = 1 saves it. 2 is written only when it differs (D-108).
     params: {percent: {min: 0, max: 100}}
     variants:
+      - mode: dynamic
+        steps: [{address: 2, value: 0, if_differs: true}, {address: 3, value: $percent}]
+        readback: [{address: 2, expect: 0}, {address: 3, expect: $percent, tolerance: 0.5}]
       - mode: permanent
-        steps: [{address: 3, value: $percent}]
-        readback: [{address: 3, expect: $percent}]
-  reset_active_power:
+        steps: [{address: 2, value: 1, if_differs: true}, {address: 3, value: $percent}]
+        readback: [{address: 2, expect: 1}, {address: 3, expect: $percent, tolerance: 0.5}]
+  reset_active_power:  # saved, so that an earlier permanent limit does not come back at the next power on
     variants:
-      - steps: [{address: 3, value: 100}]
-        readback: [{address: 3, expect: 100}]
+      - steps: [{address: 2, value: 1, if_differs: true}, {address: 3, value: 100}]
+        readback: [{address: 2, expect: 1}, {address: 3, expect: 100}]
   remote_on_off:
     params: {state: {values: {"on": 1, "off": 0}}}
     variants:
@@ -79,13 +208,33 @@ alarms:
   point: alarm
   normal: [0]
   warning: [32]
+  warning_point: x_warning_code
   state_point: state
   fault_states: [3]
 sim:
+  strings_always: true
   states:
-    running: {state: 1, alarm: 0}
+    running: {state: 1, alarm: 0, x_warning_code: 0}
     idle: {state: 0, alarm: 0}
     remote_off: {state: 0, alarm: 0}
     fault: {state: 3}
-  holding_defaults: {0: 1, 3: 100}
+  holding_defaults: {0: 1, 2: 0, 3: 255}
   control: {limit_pct: 3, connect: 0}
+strings:
+  currents:
+    "1A": string1_current_a
+    "1B": string2_current_a
+    "2A": string3_current_a
+    "2B": string4_current_a
+    "3A": string5_current_a
+    "3B": string6_current_a
+    "4A": string7_current_a
+    "4B": string8_current_a
+    "5A": string9_current_a
+    "5B": string10_current_a
+    "6A": string11_current_a
+    "6B": string12_current_a
+    "7A": string13_current_a
+    "7B": string14_current_a
+    "8A": string15_current_a
+    "8B": string16_current_a

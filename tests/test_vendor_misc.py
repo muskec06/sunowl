@@ -42,7 +42,7 @@ class Rig:
 async def rig(request: pytest.FixtureRequest) -> AsyncIterator[Rig]:
     profile: str = request.param
     fleet = sim_fleet(1, 2, profile=profile, nominal_kw=50)
-    sf = SimFleet(fleet, SimClock(NOON, speed=60), seed=3, delay_ms=1)
+    sf = SimFleet(fleet, SimClock(NOON, speed=1), seed=3, delay_ms=1)
     ports = await sf.start(port_override=0)
     gw = (
         fleet.sites[0].gateways[0].model_copy(update={"port": ports[GW], "timeout_s": 0.3, "inter_request_delay_ms": 0})
@@ -83,11 +83,7 @@ async def test_control(rig: Rig) -> None:
         with pytest.raises(PlanError):
             plan_for(prof, CommandType.SET_POWER, {"pct": 50}, "dynamic")
         return
-    mode = "permanent" if rig.profile == "growatt_max" else "dynamic"
-    if rig.profile == "growatt_max":  # EEPROM: no periodic rewrite
-        with pytest.raises(PlanError):
-            plan_for(prof, CommandType.SET_POWER, {"pct": 50}, "dynamic")
-    res = await ex.execute(CommandType.SET_POWER, {"pct": 45}, mode, [ref])
+    res = await ex.execute(CommandType.SET_POWER, {"pct": 45}, "dynamic", [ref])
     assert res[112].ok, res[112].error
     assert dev.target_pct(rig.sf.clock.now()) == pytest.approx(45)
     v = (await rig.poll())[12]
@@ -98,3 +94,26 @@ async def test_control(rig: Rig) -> None:
     assert res[112].ok and res[112].power_w == 0
     res = await ex.execute(CommandType.REMOTE_ON, {}, None, [ref])
     assert res[112].ok and dev.condition == "running"
+
+
+@pytest.mark.parametrize("rig", ["growatt_max"], indirect=True)
+async def test_growatt_limit_memory(rig: Rig) -> None:
+    """Holding 2 decides whether the limit is stored; it is written only when it has to change (D-108)."""
+    ex = Executor({GW: rig.w}, PROFILES, ExecConfig(settle_s=0.01, verify_timeout_s=8, poll_s=0.1))
+    ref = DeviceRef(112, GW, 12, rig.profile, 50_000)
+    dev = rig.sf.gateways[GW].devices[12]
+    assert (await rig.poll())[12]["active_power_limit_pct"] == 100  # factory value 255 = not limited
+    writes: list[int] = []
+    write = dev.write
+
+    def spy(address: int, values: list[int], now: datetime) -> int | None:
+        writes.append(address)
+        return write(address, values, now)
+
+    dev.write = spy  # type: ignore[method-assign]
+    assert (await ex.execute(CommandType.SET_POWER, {"pct": 60}, "dynamic", [ref]))[112].ok
+    assert writes == [3] and dev.regs[3][2] == 0
+    assert (await ex.execute(CommandType.SET_POWER, {"pct": 55}, "permanent", [ref]))[112].ok
+    assert writes == [3, 2, 3] and dev.regs[3][2] == 1
+    assert (await ex.execute(CommandType.RESET_POWER, {}, None, [ref]))[112].ok
+    assert writes == [3, 2, 3, 3] and dev.regs[3][3] == 100

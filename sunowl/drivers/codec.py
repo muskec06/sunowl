@@ -67,6 +67,8 @@ def decode_raw(point: Point, regs: Sequence[int], order: WordOrder) -> float | i
             return None
     if isinstance(raw, int) and raw in point.nan_values:
         return None
+    if isinstance(raw, int) and raw in point.raw_map:
+        return point.raw_map[raw]
     return raw
 
 

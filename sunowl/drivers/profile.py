@@ -10,7 +10,7 @@ protocol (0-based) addresses.
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from enum import StrEnum
 from pathlib import Path
 from typing import Annotated, Literal, cast
@@ -84,7 +84,13 @@ class Transport(_M):
     address_base: Literal[0, 1] = 0
     default_fc: ReadFc = 3
     default_word_order: WordOrder = WordOrder.ABCD
+    min_interval_ms: int = Field(default=0, ge=0, le=5000, description="shortest pause between requests on the line")
     broadcast_write: bool = Field(default=False, description="FC06/FC16 to unit 0 is applied by every device")
+
+
+def line_interval_s(profiles: Mapping[str, Profile], names: Iterable[str]) -> float:
+    """Pause the slowest device of an RS-485 line needs between two requests."""
+    return max((profiles[n].transport.min_interval_ms for n in names if n in profiles), default=0) / 1000
 
 
 class Block(_M):
@@ -113,6 +119,7 @@ class Point(_M):
     offset: float = 0.0
     unit: str = ""
     nan_values: tuple[int, ...] = ()
+    raw_map: dict[int, int] = Field(default_factory=dict[int, int], description="special raw value -> its meaning")
     enum: str | None = None
     scale_sf: str | None = Field(
         default=None, description="i16 point holding a power-of-ten exponent (SunSpec SF): value *= 10**sf"
@@ -173,6 +180,7 @@ class WriteStep(_M):
     value: StepValue
     fc: WriteFc = 6
     type: StepType = "u16"
+    if_differs: bool = Field(default=False, description="read first; written only when the value changes (flash)")
 
 
 class Readback(_M):
@@ -252,13 +260,13 @@ class SimHints(_M):
 
 Severity = Literal["info", "warning", "critical"]
 
-_RANGE = re.compile(r"^(\d+)-(\d+)$")
+_RANGE = re.compile(r"^(\d+|0x[0-9A-Fa-f]+)-(\d+|0x[0-9A-Fa-f]+)$")
 
 
 def _codes(key: object) -> list[int] | None:
     """Codes of a "548-563" range key; None for anything else."""
     m = _RANGE.match(key) if isinstance(key, str) else None
-    return list(range(int(m[1]), int(m[2]) + 1)) if m else None
+    return list(range(int(m[1], 0), int(m[2], 0) + 1)) if m else None
 
 
 def _expand_table(table: object) -> object:
@@ -291,6 +299,7 @@ class Alarms(_M):
     default_severity: Severity = "critical"
     warning: tuple[int, ...] = ()
     info: tuple[int, ...] = ()
+    warning_point: str | None = None  # second enum point: warning codes (0 = none), always severity warning
     state_point: str | None = None  # operating state point
     fault_states: tuple[int, ...] = ()  # states that are a fault on their own
     valid_states: tuple[int, ...] = ()  # ``point`` holds the last code otherwise: read as normal[0] (same block)
@@ -395,7 +404,7 @@ class Profile(_M):
         errors: list[str] = []
         names = [p.name for p in self.points]
         errors += [f"tekrar eden nokta: {n}" for n in sorted({n for n in names if names.count(n) > 1})]
-        for ap in (self.alarms.point, self.alarms.state_point, *self.alarms.bits):
+        for ap in (self.alarms.point, self.alarms.warning_point, self.alarms.state_point, *self.alarms.bits):
             if ap is not None and ap not in names:
                 errors.append(f"alarms: bilinmeyen nokta {ap}")
         for sp in [*self.strings.currents.values(), *self.strings.status_points]:

@@ -96,8 +96,8 @@ requested ──(onay kuralı)──▶ approved ──▶ queued ──▶ sent
 - **Doğrulama:** Her yazmadan sonra değer geri okunur. Sonuç komut kaydına ve audit'e yazılır (D-012).
 - **Keepalive:** Dinamik sınır zaman aşımının yarısında yeniden yazılır. Süreç durursa inverter kendiliğinden
   %100'e döner (D-007, D-050).
-- **Marka farkları:** Kendi zaman aşımı olmayan markalarda (Huawei, Sungrow, Solis) güvenli mod inverter
-  üzerinde ayarlanmalı. Growatt yalnız kalıcı modda çalışır; GoodWe yalnız izlenir (D-074–D-076).
+- **Marka farkları:** Kendi zaman aşımı olmayan markalarda (Huawei, Sungrow, Solis, Growatt) güvenli mod inverter
+  üzerinde ayarlanmalı. GoodWe yalnız izlenir (D-074–D-076, D-108).
 - **Lisans salt okuma modu:** Sınırı kaldıran komutlar (reset, %100) her zaman serbest kalır (D-085).
 
 ## 7. Güvenlik
@@ -166,7 +166,7 @@ Performans kabul süreci: `sunowl bench`, `evals/bench_baseline.json` temeline g
 
 ## 11. Bilinen sınırlar ve riskler
 
-- **Sahada doğrulanmamış:** Hiçbir profil sahada doğrulanmadı. ABB, Entes, IMT, Huawei ve Sungrow üretici belgesiyle;
+- **Sahada doğrulanmamış:** Hiçbir profil sahada doğrulanmadı. ABB, Entes, IMT, Huawei, Sungrow, Solis ve Growatt üretici belgesiyle;
   diğerleri resmî belgeyle karşılaştırılmadı (vendors/ihtiyac-listesi.md). Faz 10 pilotunda cihaz başına doğrulama listesi uygulanacak.
 - **Edge:** Bağlantı kesildiğinde kontrol yok (bilinçli, D-007). Çok kiracılı edge için ingest API gerekiyor.
 - **Lisans:**

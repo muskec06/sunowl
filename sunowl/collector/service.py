@@ -7,7 +7,7 @@ import asyncio
 from sunowl.collector.poller import GatewayPoller, Reading
 from sunowl.collector.worker import GatewayWorker, TransportFactory, default_transport
 from sunowl.core.models import Fleet
-from sunowl.drivers.profile import Profile
+from sunowl.drivers.profile import Profile, line_interval_s
 
 
 class Collector:
@@ -25,7 +25,11 @@ class Collector:
         self.pollers: dict[str, GatewayPoller] = {}
         for site in fleet.sites:
             for gw in site.gateways:
-                w = GatewayWorker(gw, transport_factory=transport_factory)
+                w = GatewayWorker(
+                    gw,
+                    transport_factory=transport_factory,
+                    min_delay_s=line_interval_s(profiles, (d.profile for d in gw.devices if d.enabled)),
+                )
                 self.workers[gw.code] = w
                 self.pollers[gw.code] = GatewayPoller(gw, w, profiles, self.readings, fleet.polling)
 

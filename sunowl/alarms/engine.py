@@ -33,7 +33,7 @@ SEEN_A = 0.5  # a string that once carried this much current is connected (unuse
 class AlarmKey:
     site: str  # site code
     source: str  # "GW/slave" for devices, gateway code for gateway alarms
-    code: str  # e.g. "alarm:38", "state:9", "comm_lost", "underperf", "iso_low", "temp_high", "gateway_down"
+    code: str  # e.g. "alarm:38", "warning:208", "state:9", "comm_lost", "iso_low", "temp_high", "gateway_down"
 
 
 @dataclass(frozen=True)
@@ -164,6 +164,11 @@ class AlarmEngine:
                 sev = a.severity(c)
                 out[k(f"alarm:{c}")] = Condition(sev, f"{d.name}: {label or c}", p.code_for_s, {"code": c})
                 has_code = has_code or sev == "critical"  # a warning bit does not explain lost power
+            warn = _num(d.values.get(a.warning_point)) if a.warning_point else None
+            if a.warning_point and warn:
+                c = int(warn)
+                label = d.profile.enum_label(a.warning_point, c, "tr")
+                out[k(f"warning:{c}")] = Condition("warning", f"{d.name}: {label or c}", p.code_for_s, {"code": c})
             st = _num(d.values.get(a.state_point)) if a.state_point else None
             # Root cause first: a device alarm code already explains its fault state and lost power.
             if st is not None and int(st) in a.fault_states and not has_code:

@@ -19,7 +19,7 @@ from sunowl.collector.poller import GatewayPoller, Reading
 from sunowl.collector.worker import GatewayWorker, TransportFactory, default_transport
 from sunowl.core.models import Device, Fleet, Gateway, Site
 from sunowl.drivers.codec import Value
-from sunowl.drivers.profile import Group, Profile
+from sunowl.drivers.profile import Group, Profile, line_interval_s
 
 Level = Literal["ok", "warn", "fail"]
 ROUND_ORDER = (Group.STATIC, Group.SLOW, Group.FAST, Group.OPTIONAL)
@@ -244,7 +244,11 @@ async def probe_site(
     async def one(gw: Gateway) -> GatewayResult:
         res = GatewayResult(gw, devices={d.slave_id: DeviceResult(d) for d in gw.devices if d.enabled})
         out: asyncio.Queue[Reading] = asyncio.Queue()
-        w = GatewayWorker(gw, transport_factory=transport_factory)
+        w = GatewayWorker(
+            gw,
+            transport_factory=transport_factory,
+            min_delay_s=line_interval_s(profiles, (d.profile for d in gw.devices if d.enabled)),
+        )
         w.start()
         p = GatewayPoller(gw, w, profiles, out, fleet.polling)
         try:

@@ -7,7 +7,7 @@ Checks:
   1. every device online; each inverter's API power within 3 % (or 300 W) of the simulator truth;
      normalized points present for every brand; site power = inverter sum, meter export ~ sum x 0.985;
   2. a site-wide 40 % dynamic command: every brand with a documented dynamic limit verified (ABB, SunSpec, Huawei,
-     Sungrow, Solis), Growatt (permanent only) and GoodWe (monitoring only) refused per device -> "partial";
+     Sungrow, Solis, Growatt), GoodWe (monitoring only) refused per device -> "partial";
      meter and sensor never targeted; then Growatt 60 % permanent and a site reset;
   3. a Huawei grid-loss fault shows up as an alarm with the vendor label;
   4. screens' endpoints answer for the mixed site (devices, detail, power history, strings, alarms,
@@ -48,8 +48,8 @@ API_PORT, CTL_PORT, BASE_PORT = 18080, 15080, 15180
 PW = "gate-password-1"
 USERS = {"admin": "gate@demo.io", "admin2": "admin2@demo.io", "operator": "op@demo.io", "viewer": "v@demo.io"}
 PCT = 40
-DYNAMIC_OK = {"abb_trio_gt05", "sunspec_sim", "huawei_sun2000", "sungrow_sg_cx", "solis_3p"}
-REFUSED = {"growatt_max", "goodwe_dt"}
+DYNAMIC_OK = {"abb_trio_gt05", "sunspec_sim", "huawei_sun2000", "sungrow_sg_cx", "solis_3p", "growatt_max"}
+REFUSED = {"goodwe_dt"}
 
 
 def mixed_fleet() -> Fleet:
@@ -72,8 +72,16 @@ def mixed_fleet() -> Fleet:
         Gateway(code=f"GES01-GW{n}", host="127.0.0.1", port=BASE_PORT + n, devices=tuple(d)) for n, d in gws.items()
     )
     kw = sum(d.nominal_kw for g in gateways for d in g.devices)
-    site = Site(code="GES01", name="GES 01 karışık (sim)", installed_kw=kw, dc_kwp=round(kw * 1.12, 1),
-                gateways=gateways)  # no lat/lon: the alarm engine's night test would use the real clock  # fmt: skip
+    # simulator on 127.0.0.1 only, so writes are allowed (D-090)
+    # no lat/lon: the alarm engine's night test would use the real clock
+    site = Site(
+        code="GES01",
+        name="GES 01 karışık (sim)",
+        installed_kw=kw,
+        dc_kwp=round(kw * 1.12, 1),
+        writes=True,
+        gateways=gateways,
+    )
     return Fleet(org=Org(id="demo", name="Demo Org"), sites=(site,))
 
 

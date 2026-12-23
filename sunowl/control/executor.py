@@ -222,8 +222,12 @@ class Executor:
     async def _write_steps(self, worker: Worker, slave: int, profile: Profile, plan: Plan) -> None:
         order = profile.transport.default_word_order
         for step in plan.variant.steps:
-            value = resolve_step_number(step.value, plan.params)
-            await worker.write(slave, profile.protocol_address(step.address), encode_step(value, step.type, order))
+            address = profile.protocol_address(step.address)
+            regs = encode_step(resolve_step_number(step.value, plan.params), step.type, order)
+            check = step.if_differs and slave != BROADCAST
+            if check and await worker.read(slave, 3, address, len(regs), Priority.COMMAND) == regs:
+                continue
+            await worker.write(slave, address, regs)
 
     async def _readback(
         self, worker: Worker, d: DeviceRef, profile: Profile, plan: Plan

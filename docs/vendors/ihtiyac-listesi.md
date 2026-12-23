@@ -1,6 +1,6 @@
 # Diğer markalar — gereken bilgi listesi
 
-ABB TRIO, Entes, IMT ışınım sensörü, Huawei ve Sungrow profilleri üreticinin kendi belgesinden yazıldı. Diğerleri simülatörde çalışıyor, ama register adresleri
+ABB TRIO, Entes, IMT ışınım sensörü, Huawei, Sungrow, Solis ve Growatt profilleri üreticinin kendi belgesinden yazıldı. Diğerleri simülatörde çalışıyor, ama register adresleri
 gerçek cihazda ya da resmî belgede karşılaştırılmadı. Aşağıdakiler geldikçe profil belgeyle karşılaştırılır ve düzeltilir.
 
 ## Her marka için istenen
@@ -21,9 +21,9 @@ Repo herkese açıkken üretici PDF'i de eklenmez (dağıtım izni belirsiz); so
 | 1 | Işınım sensörü | IMT Si-RS485…-MB resmî belgesiyle yazıldı (ek/18); cihazda denenmedi | Sensörün markası ve modeli; IMT değilse kılavuzu |
 | 2 | Huawei SUN2000 | Resmî belgeyle karşılaştırıldı (ek/19); cihazda denenmedi | Tam model; SDongle mı SmartLogger mı; iletişim kesilince güvenli mod ayarı |
 | 2 | Sungrow SG CX | Resmî belgeyle karşılaştırıldı (ek/19); cihazda denenmedi | Tam model (CX mi CX-P2 mi); WiNet-S mi Logger mı |
-| 2 | Solis | Bir kısmı bellekten | Belge; kısıtlama register'larının (43052, 43070) modele göre teyidi |
-| 2 | Growatt MAX / MID | V1.24, eski harita | Belge; TL-X / TL3-X ise ayrı profil gerekir |
-| 2 | GoodWe DT / SMT / MT | Yalnız izleme | Belge; güç sınırı register'ı varsa kısıtlama eklenebilir |
+| 2 | Solis | Resmî belgeyle yeniden yazıldı (ek/20); cihazda denenmedi | Tam model (50 kW altı ayrı profil ister) |
+| 2 | Growatt MAX / MID | Resmî belgeyle karşılaştırıldı (ek/20); cihazda denenmedi | Tam model; TL-X / TL3-XH ise ayrı profil gerekir |
+| 2 | GoodWe DT / SDT | Yalnız izleme; üretici belgesi bulunamadı | [Resmî PDF](https://api.library.loxone.com/downloader/file/1432/GoodWe%20Modbus%20Protocol%20Customer%20Version.pdf) (bu ortamdan inmiyor) ve tam model |
 | 3 | Janitza UMG | Kamuya açık adres listesinden | Tam model, akım trafosu yönü |
 | 3 | SunSpec uyumlu | Standarttan | Cihazın desteklediği model listesi (özellikle 123 / 704) |
 | — | Listede olmayan marka | Profil yok | Yukarıdaki 5 madde; yeni marka = yeni profil dosyası |

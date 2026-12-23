@@ -102,6 +102,7 @@ class GatewayWorker:
         transport_factory: TransportFactory = default_transport,
         offline_after: int = 3,
         offline_retry_s: float = 60.0,
+        min_delay_s: float = 0.0,  # slowest device on the line (profile ``transport.min_interval_ms``)
         backoff_initial_s: float = 0.5,
         backoff_max_s: float = 30.0,
         monotonic: Callable[[], float] = time.monotonic,
@@ -120,7 +121,7 @@ class GatewayWorker:
         self._seq = itertools.count()
         self._task: asyncio.Task[None] | None = None
         self._in_flight = 0
-        self.delay_s = gateway.inter_request_delay_ms / 1000
+        self.delay_s = max(gateway.inter_request_delay_ms / 1000, min_delay_s)
         self.health: dict[int, DeviceHealth] = {d.slave_id: DeviceHealth() for d in gateway.devices}
         self.stats = GatewayStats()
 

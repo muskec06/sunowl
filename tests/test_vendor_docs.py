@@ -1,4 +1,4 @@
-"""Huawei / Sungrow profiles against the manufacturers' documents: values a real device sends that the simulator
+"""Vendor profiles against the manufacturers' documents: values a real device sends that the simulator
 does not (missing inputs, stale fault codes, alarm bit fields)."""
 
 from datetime import UTC, datetime
@@ -7,9 +7,10 @@ import pytest
 
 from sunowl.alarms.engine import AlarmEngine
 from sunowl.collector.poller import Reading
+from sunowl.collector.worker import GatewayWorker
 from sunowl.core.fleet import sim_fleet
 from sunowl.drivers.codec import Value, decode_block
-from sunowl.drivers.profile import Alarms, Group, Profile, load_profiles
+from sunowl.drivers.profile import Alarms, Group, Profile, line_interval_s, load_profiles
 
 PROFILES = load_profiles()
 SG = PROFILES["sungrow_sg_cx"]
@@ -72,6 +73,36 @@ def test_huawei_alarm_bits_raise_alarms(bits: dict[str, int]) -> None:
     assert {k: c.severity for k, c in conds.items()} == want
     if want:
         assert "PV string kaybı" in conds["alarm:2015"].message
+
+
+def test_solis_frame_addresses() -> None:
+    """Ver18 section 6: register 3071 is sent as 0x0BFE, 3000 as 0x0BB7; 35000 is sent as it is."""
+    so = PROFILES["solis_3p"]
+    assert so.protocol_address(3071) == 0x0BFE and so.protocol_address(3000) == 0x0BB7
+    assert so.protocol_address(so.point("x_inverter_type").address) == 35000
+    assert so.enum_label("state", 0x1015) == "Şebeke yok" and so.alarms.severity(0xF014) == "warning"
+    assert all(b.count <= 50 for b in so.blocks)  # section 3.2
+
+
+def test_growatt_blocks_and_warning_alarm() -> None:
+    gr = PROFILES["growatt_max"]
+    assert all(b.start // 125 == (b.end - 1) // 125 for b in gr.blocks)
+    v = decode_block(gr, 0, 3, [1, 0, 0, 255])
+    assert v["active_power_limit_pct"] == 100
+    eng = AlarmEngine(sim_fleet(1, 1, profile="growatt_max", nominal_kw=100), PROFILES)
+    dev = next(iter(eng.devs))
+    values: dict[str, Value] = {"ac_power_w": 50_000.0, "alarm": 0, "state": 1, "x_warning_code": 208}
+    eng.observe(Reading(dev, NOON, Group.FAST, values, ()))
+    conds = {k.code: c for k, c in eng.conditions(NOON).items()}
+    assert {k: c.severity for k, c in conds.items()} == {"warning:208": "warning"}
+    assert "DC sigorta açık" in conds["warning:208"].message
+
+
+def test_line_interval_is_the_slowest_device() -> None:
+    assert line_interval_s(PROFILES, ["solis_3p", "growatt_max", "abb_trio_gt05"]) == 0.85
+    assert line_interval_s(PROFILES, ["abb_trio_gt05"]) == 0
+    gw = sim_fleet(1, 1, profile="growatt_max").sites[0].gateways[0]
+    assert GatewayWorker(gw, min_delay_s=0.85).delay_s == 0.85
 
 
 def test_range_expansion_is_optional() -> None:
